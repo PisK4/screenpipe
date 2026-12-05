@@ -21,6 +21,7 @@ serde_json = { workspace = true }
 json5 = "0.4.1"
 jsonc-parser = { version = "0.33.2", features = ["cst", "serde_json"] }
 serde_yaml = { workspace = true }
+toml = { workspace = true }
 libc = { workspace = true }
 oasgen = { workspace = true }
 

@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use once_cell::sync::Lazy;
+use screenpipe_core::agents::mcp_bundle::{self, McpBundle};
 use tracing::{info, warn};
 
 pub(crate) const AI_TOOL_CHECK_INTERVAL: Duration = Duration::from_secs(60);
@@ -176,9 +177,22 @@ pub fn connect_detected_ai_tools_in_background(config: &screenpipe_engine::Recor
         let api_key =
             wait_for_background_api_key(api_auth_enabled, crate::store::resolved_api_auth_key)
                 .await;
+        // 随包校验只在后台做一次，轮询不重复读取整份资源，也不阻塞录制。
+        let bundle = match tokio::task::spawn_blocking(mcp_bundle::from_env).await {
+            Ok(Ok(bundle)) => Some(bundle),
+            Ok(Err(error)) => {
+                warn!(%error, "AI tool background setup has no verified MCP bundle");
+                None
+            }
+            Err(error) => {
+                warn!(%error, "AI tool MCP bundle verification task failed");
+                None
+            }
+        };
         connect_detected_ai_tools_in(
             home,
             bun_path,
+            bundle,
             api_key,
             format!("http://localhost:{api_port}"),
             ai_tool_auto_connect_opt_out_dir(),
@@ -191,6 +205,7 @@ pub fn connect_detected_ai_tools_in_background(config: &screenpipe_engine::Recor
 async fn connect_detected_ai_tools_in(
     home: PathBuf,
     bun_path: PathBuf,
+    bundle: Option<McpBundle>,
     api_key: Option<String>,
     api_url: String,
     opt_out_dir: PathBuf,
@@ -203,6 +218,7 @@ async fn connect_detected_ai_tools_in(
         attempt = (attempt + 1).min(3);
         let home = home.clone();
         let bun_path = bun_path.clone();
+        let bundle = bundle.clone();
         let api_key = api_key.clone();
         let api_url = api_url.clone();
         let opt_out_dir = opt_out_dir.clone();
@@ -214,8 +230,14 @@ async fn connect_detected_ai_tools_in(
             let _guard = AI_TOOL_AUTO_CONNECT_LOCK.lock().await;
             tokio::task::spawn_blocking(move || {
                 let opted_out = ai_tool_auto_connect_opt_outs_in(&opt_out_dir);
-                let report =
-                    current.reconcile(&home, &bun_path, api_key.as_deref(), &api_url, &opted_out);
+                let report = current.reconcile(
+                    &home,
+                    &bun_path,
+                    bundle.as_ref(),
+                    api_key.as_deref(),
+                    &api_url,
+                    &opted_out,
+                );
                 (current, report)
             })
             .await
@@ -230,6 +252,7 @@ async fn connect_detected_ai_tools_in(
                         detected = report.detected,
                         connected = report.connected,
                         already_connected = report.already_connected,
+                        preserved = report.preserved,
                         opted_out = report.opted_out,
                         failures = report.failures.len(),
                         "AI tool background setup finished"
@@ -267,9 +290,16 @@ mod tests {
         let home = fixture.path().join("home");
         let opt_out_dir = fixture.path().join("opt-outs");
         std::fs::create_dir_all(&home).unwrap();
+        let bundle = McpBundle {
+            entrypoint: home.join("mcp/dist/cli.js"),
+            version: "0.20.4".into(),
+            manifest_sha256: "a".repeat(64),
+        };
+        let entrypoint = bundle.entrypoint.clone();
         let task = tokio::spawn(connect_detected_ai_tools_in(
             home.clone(),
             home.join("bun"),
+            Some(bundle),
             Some("sp-fixture".into()),
             "http://localhost:3137".into(),
             opt_out_dir.clone(),
@@ -291,6 +321,14 @@ mod tests {
             assert_eq!(
                 config["mcpServers"]["screenpipe"]["env"]["SCREENPIPE_API_URL"],
                 "http://localhost:3137"
+            );
+            assert_eq!(
+                config["mcpServers"]["screenpipe"]["args"],
+                serde_json::json!([entrypoint.to_string_lossy()])
+            );
+            assert_eq!(
+                config["mcpServers"]["screenpipe"]["env"][mcp_bundle::LOCAL_ONLY_ENV],
+                "1"
             );
             assert!(home
                 .join(".cursor/skills/screenpipe-api/SKILL.md")

@@ -13,6 +13,7 @@
 
 use anyhow::{Context, Result};
 use colored::Colorize;
+use screenpipe_core::agents::mcp_bundle::{self, McpBundle};
 use serde::Deserialize;
 use std::{
     borrow::Cow,
@@ -185,6 +186,7 @@ pub struct DesktopAgentSetupReport {
     pub detected: usize,
     pub connected: usize,
     pub already_connected: usize,
+    pub preserved: usize,
     pub opted_out: usize,
     pub failures: Vec<String>,
 }
@@ -623,6 +625,7 @@ fn refresh_desktop_skills(layout: &AgentLayout) -> Result<()> {
 
 fn desktop_launch_config(
     bun_path: &Path,
+    bundle: &McpBundle,
     api_key: Option<&str>,
     api_url: &str,
     agent: DesktopDetectedAgent,
@@ -630,13 +633,14 @@ fn desktop_launch_config(
     let mut env = BTreeMap::from([
         ("SCREENPIPE_API_URL".to_string(), api_url.to_string()),
         ("SCREENPIPE_MCP_CLIENT".to_string(), agent.id.to_string()),
+        (mcp_bundle::LOCAL_ONLY_ENV.to_string(), "1".to_string()),
     ]);
     if let Some(api_key) = api_key {
         env.insert("SCREENPIPE_LOCAL_API_KEY".to_string(), api_key.to_string());
     }
     McpLaunchConfig {
         command: bun_path.to_string_lossy().to_string(),
-        args: vec!["x".to_string(), "screenpipe-mcp@latest".to_string()],
+        args: mcp_bundle::stdio_args(bundle),
         env,
         transport: (agent.id == "openclaw").then_some("stdio".to_string()),
         server_type: matches!(agent.id, "runner" | "vscode").then_some("stdio".to_string()),
@@ -743,6 +747,7 @@ fn setup_desktop_agent_in(
     launch: &McpLaunchConfig,
 ) -> Result<()> {
     let mcp_layout = layout_in(agent.mcp_target, home)?;
+    managed_mcp::check_before_skills(&mcp_layout, launch)?;
     let mcp_was_ready = desktop_mcp_ready(&mcp_layout, launch);
     let skills_layout = agent
         .skills_target
@@ -783,11 +788,12 @@ fn setup_desktop_agent_in(
 pub fn reconcile_detected_desktop_in(
     home: &Path,
     bun_path: &Path,
+    bundle: Option<&McpBundle>,
     api_key: Option<&str>,
     api_url: &str,
     opted_out: &BTreeSet<String>,
 ) -> DesktopAgentSetupReport {
-    DesktopAgentReconciler::default().reconcile(home, bun_path, api_key, api_url, opted_out)
+    DesktopAgentReconciler::default().reconcile(home, bun_path, bundle, api_key, api_url, opted_out)
 }
 
 /// Remembers successful setup only for this app session. Each new instance
@@ -804,6 +810,7 @@ impl DesktopAgentReconciler {
         &mut self,
         home: &Path,
         bun_path: &Path,
+        bundle: Option<&McpBundle>,
         api_key: Option<&str>,
         api_url: &str,
         opted_out: &BTreeSet<String>,
@@ -825,7 +832,28 @@ impl DesktopAgentReconciler {
                 report.already_connected += 1;
                 continue;
             }
-            let launch = desktop_launch_config(bun_path, api_key, api_url, agent);
+            // 宿主先校验供给；失败时连 skills 也不落盘，不借用包管理器修复。
+            let Some(bundle) = bundle else {
+                report.failures.push(format!(
+                    "{}: bundled screenpipe MCP is unavailable; no package registry fallback is allowed",
+                    agent.name
+                ));
+                continue;
+            };
+            let launch = desktop_launch_config(bun_path, bundle, api_key, api_url, agent);
+            match layout_in(agent.mcp_target, home)
+                .and_then(|layout| managed_mcp::check_before_skills(&layout, &launch))
+            {
+                Ok(()) => {}
+                Err(error) if error.is::<managed_mcp::Preserved>() => {
+                    report.preserved += 1;
+                    continue;
+                }
+                Err(error) => {
+                    report.failures.push(format!("{}: {error:#}", agent.name));
+                    continue;
+                }
+            }
             let skills_are_ready = match agent.skills_target {
                 Some(target) => layout_in(target, home)
                     .map(|layout| desktop_skills_current(&layout))
@@ -845,6 +873,7 @@ impl DesktopAgentReconciler {
                     self.connected.insert(agent.id);
                     report.connected += 1;
                 }
+                Err(error) if error.is::<managed_mcp::Preserved>() => report.preserved += 1,
                 Err(error) => report.failures.push(format!("{}: {error:#}", agent.name)),
             }
         }
@@ -856,20 +885,22 @@ impl DesktopAgentReconciler {
 pub fn setup_all_detected_desktop_in(
     home: &Path,
     bun_path: &Path,
+    bundle: Option<&McpBundle>,
     api_key: Option<&str>,
     api_url: &str,
 ) -> DesktopAgentSetupReport {
-    reconcile_detected_desktop_in(home, bun_path, api_key, api_url, &BTreeSet::new())
+    reconcile_detected_desktop_in(home, bun_path, bundle, api_key, api_url, &BTreeSet::new())
 }
 
 pub fn setup_all_detected_desktop(
     bun_path: &Path,
+    bundle: Option<&McpBundle>,
     api_key: Option<&str>,
     api_url: &str,
 ) -> Result<DesktopAgentSetupReport> {
     let home = dirs::home_dir().context("could not resolve home dir")?;
     Ok(setup_all_detected_desktop_in(
-        &home, bun_path, api_key, api_url,
+        &home, bun_path, bundle, api_key, api_url,
     ))
 }
 
@@ -1120,6 +1151,9 @@ fn mcp_json_servers<'a>(
 fn update_openclaw_mcp(path: &Path, launch: Option<&McpLaunchConfig>) -> Result<()> {
     use serde_json::json;
     let existing = read_config_text(path)?;
+    if let Some(launch) = launch {
+        managed_mcp::ensure_replaceable(existing.as_deref(), &McpFormat::OpenclawJson, launch)?;
+    }
     let mut root = match existing.as_deref().filter(|text| !text.trim().is_empty()) {
         Some(text) => read_mcp_json(text, &McpFormat::OpenclawJson)?,
         None => json!({}),
@@ -1202,6 +1236,14 @@ fn update_opencode_mcp(path: &Path, launch: Option<&McpLaunchConfig>) -> Result<
 fn update_jsonc_mcp(path: &Path, launch: Option<&McpLaunchConfig>, opencode: bool) -> Result<()> {
     use jsonc_parser::cst::CstInputValue as Input;
     let existing = read_config_text(path)?;
+    if let Some(launch) = launch {
+        let format = if opencode {
+            McpFormat::OpencodeJson
+        } else {
+            McpFormat::VscodeJson
+        };
+        managed_mcp::ensure_replaceable(existing.as_deref(), &format, launch)?;
+    }
     if existing.is_none() && launch.is_none() {
         return Ok(());
     }
@@ -1674,6 +1716,12 @@ fn yaml_top_level_block_end(lines: &[String], start: usize) -> usize {
 /// MCP servers and unrelated YAML remain byte-for-byte equivalent apart from
 /// harmless blank-line normalization.
 fn remove_mcp_yaml(path: &Path) -> Result<()> {
+    // 供给不可用仍允许移除历史默认；本地入口没有宿主校验依据时留给用户。
+    let bundle = mcp_bundle::from_env().ok();
+    remove_mcp_yaml_with_bundle(path, bundle.as_ref())
+}
+
+fn remove_mcp_yaml_with_bundle(path: &Path, bundle: Option<&McpBundle>) -> Result<()> {
     let existing = match read_config_text(path)? {
         Some(s) => s,
         None => {
@@ -1717,11 +1765,7 @@ fn remove_mcp_yaml(path: &Path) -> Result<()> {
             break;
         }
     }
-    if !lines[server_start..server_end]
-        .join("\n")
-        .to_ascii_lowercase()
-        .contains("screenpipe-mcp")
-    {
+    if !managed_mcp::can_remove_yaml(&existing, bundle)? {
         println!(
             "  • {} has a customized screenpipe MCP entry — remove it manually",
             path.display()
@@ -1791,6 +1835,7 @@ fn merge_mcp_json_launch(path: &Path, launch: &McpLaunchConfig) -> Result<()> {
         std::fs::create_dir_all(parent).ok();
     }
     let existing = read_config_text(path)?;
+    managed_mcp::ensure_replaceable(existing.as_deref(), &McpFormat::Json, launch)?;
     let mut root: Value = match existing.as_deref() {
         Some(s) if !s.trim().is_empty() => serde_json::from_str(s)
             .with_context(|| format!("{} is not valid JSON; fix or remove it", path.display()))?,
@@ -1882,6 +1927,7 @@ fn merge_mcp_yaml_launch(path: &Path, launch: &McpLaunchConfig) -> Result<()> {
     }
     let server = render_mcp_yaml_server(launch)?;
     let existing_value = read_config_text(path)?;
+    managed_mcp::ensure_replaceable(existing_value.as_deref(), &McpFormat::Yaml, launch)?;
     let existing = existing_value.as_deref().unwrap_or_default();
     let mut lines: Vec<String> = existing.lines().map(str::to_owned).collect();
 
@@ -2006,6 +2052,7 @@ fn merge_mcp_toml_launch(path: &Path, launch: &McpLaunchConfig) -> Result<()> {
     }
     let block = render_mcp_toml_block(launch)?;
     let existing_value = read_config_text(path)?;
+    managed_mcp::ensure_replaceable(existing_value.as_deref(), &McpFormat::Toml, launch)?;
     let mut out = strip_screenpipe_toml_tables(existing_value.as_deref().unwrap_or_default());
     if !out.is_empty() && !out.ends_with('\n') {
         out.push('\n');
@@ -2019,14 +2066,22 @@ fn merge_mcp_toml_launch(path: &Path, launch: &McpLaunchConfig) -> Result<()> {
     Ok(())
 }
 
+#[path = "agent/managed_mcp.rs"]
+mod managed_mcp;
+
+#[cfg(test)]
+#[path = "agent/t011_tests.rs"]
+mod t011_tests;
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
-    fn additional_json_agents_detect_setup_repair_and_opt_out() {
+    fn additional_json_agents_detect_setup_preserve_disabled_and_opt_out() {
         let dir = tempfile::tempdir().unwrap();
         let home = dir.path();
+        let bundle = t011_tests::bundle(home);
         std::fs::create_dir_all(home.join(".gemini")).unwrap();
         std::fs::create_dir_all(vscode_config(home).parent().unwrap()).unwrap();
         assert!(detected_additional_json_agents(home).is_empty());
@@ -2046,6 +2101,7 @@ mod tests {
                 .unwrap();
             let launch = desktop_launch_config(
                 Path::new("/bundled/bun"),
+                &bundle,
                 Some("fixture-key"),
                 "http://localhost:3030",
                 agent,
@@ -2071,14 +2127,28 @@ mod tests {
             std::fs::write(&layout.mcp_path, root.to_string()).unwrap();
             assert!(!desktop_mcp_ready(&layout, &launch));
             assert!(!is_agent_setup_in(id, home));
-            merge_mcp_launch(&layout, &launch).unwrap();
-            assert!(desktop_mcp_ready(&layout, &launch));
+            let disabled = std::fs::read(&layout.mcp_path).unwrap();
+            let error = merge_mcp_launch(&layout, &launch).unwrap_err();
+            assert!(error.is::<managed_mcp::Preserved>());
+            let report = reconcile_detected_desktop_in(
+                home,
+                Path::new("/bundled/bun"),
+                Some(&bundle),
+                Some("fixture-key"),
+                "http://localhost:3030",
+                &BTreeSet::new(),
+            );
+            assert_eq!(report.preserved, 1);
+            assert!(report.failures.is_empty(), "{report:?}");
+            assert_eq!(std::fs::read(&layout.mcp_path).unwrap(), disabled);
+            assert!(!desktop_mcp_ready(&layout, &launch));
             remove_mcp_json(&layout.mcp_path).unwrap();
             let after = std::fs::read_to_string(&layout.mcp_path).unwrap();
             let opted_out = BTreeSet::from([id.to_string()]);
             reconcile_detected_desktop_in(
                 home,
                 Path::new("/bundled/bun"),
+                Some(&bundle),
                 Some("fixture-key"),
                 "http://localhost:3030",
                 &opted_out,
@@ -2188,13 +2258,21 @@ mod tests {
     fn test_opencode_background_jsonc_lifecycle() {
         let dir = tempfile::tempdir().unwrap();
         let home = dir.path();
+        let bundle = t011_tests::bundle(home);
         let config = opencode_config(home);
         let bun = home.join("bundled bun");
         let mut reconciler = DesktopAgentReconciler::default();
         let opts = BTreeSet::new();
         assert_eq!(
             reconciler
-                .reconcile(home, &bun, Some("test-key"), "http://localhost:3039", &opts)
+                .reconcile(
+                    home,
+                    &bun,
+                    Some(&bundle),
+                    Some("test-key"),
+                    "http://localhost:3039",
+                    &opts
+                )
                 .detected,
             0
         );
@@ -2209,8 +2287,14 @@ mod tests {
 }"#,
         )
         .unwrap();
-        let report =
-            reconciler.reconcile(home, &bun, Some("test-key"), "http://localhost:3039", &opts);
+        let report = reconciler.reconcile(
+            home,
+            &bun,
+            Some(&bundle),
+            Some("test-key"),
+            "http://localhost:3039",
+            &opts,
+        );
         assert_eq!(report.connected, 1, "{:?}", report.failures);
         let written = std::fs::read_to_string(&config).unwrap();
         assert!(written.contains("// keep my servers"));
@@ -2224,21 +2308,29 @@ mod tests {
         assert_eq!(entry["enabled"], true);
         assert_eq!(
             entry["command"],
-            serde_json::json!([bun.to_string_lossy(), "x", "screenpipe-mcp@latest"])
+            serde_json::json!([bun.to_string_lossy(), bundle.entrypoint.to_string_lossy()])
         );
+        assert_eq!(entry["environment"][mcp_bundle::LOCAL_ONLY_ENV], "1");
         assert_eq!(entry["environment"]["SCREENPIPE_LOCAL_API_KEY"], "test-key");
         assert_eq!(
             entry["environment"]["SCREENPIPE_API_URL"],
             "http://localhost:3039"
         );
         assert_eq!(entry["environment"]["SCREENPIPE_MCP_CLIENT"], "opencode");
-        let report =
-            reconciler.reconcile(home, &bun, Some("test-key"), "http://localhost:3039", &opts);
+        let report = reconciler.reconcile(
+            home,
+            &bun,
+            Some(&bundle),
+            Some("test-key"),
+            "http://localhost:3039",
+            &opts,
+        );
         assert_eq!(report.already_connected, 1);
         assert_eq!(std::fs::read_to_string(&config).unwrap(), written);
         let restarted = DesktopAgentReconciler::default().reconcile(
             home,
             &bun,
+            Some(&bundle),
             Some("test-key"),
             "http://localhost:3039",
             &opts,
@@ -2249,7 +2341,14 @@ mod tests {
         let opts = BTreeSet::from(["opencode".to_string()]);
         assert_eq!(
             reconciler
-                .reconcile(home, &bun, None, "http://localhost:3030", &opts)
+                .reconcile(
+                    home,
+                    &bun,
+                    Some(&bundle),
+                    None,
+                    "http://localhost:3030",
+                    &opts
+                )
                 .opted_out,
             1
         );
@@ -2258,7 +2357,14 @@ mod tests {
         assert!(disconnected.contains("// keep my servers"));
         assert_eq!(
             reconciler
-                .reconcile(home, &bun, None, "http://localhost:3030", &BTreeSet::new())
+                .reconcile(
+                    home,
+                    &bun,
+                    Some(&bundle),
+                    None,
+                    "http://localhost:3030",
+                    &BTreeSet::new()
+                )
                 .connected,
             1
         );
@@ -2291,13 +2397,21 @@ mod tests {
     fn test_vscode_background_jsonc_lifecycle() {
         let dir = tempfile::tempdir().unwrap();
         let home = dir.path();
+        let bundle = t011_tests::bundle(home);
         let config = vscode_config(home);
         let bun = home.join("bundled bun");
         let mut reconciler = DesktopAgentReconciler::default();
         let opts = BTreeSet::new();
         assert_eq!(
             reconciler
-                .reconcile(home, &bun, Some("test-key"), "http://localhost:3039", &opts)
+                .reconcile(
+                    home,
+                    &bun,
+                    Some(&bundle),
+                    Some("test-key"),
+                    "http://localhost:3039",
+                    &opts
+                )
                 .detected,
             0
         );
@@ -2312,8 +2426,14 @@ mod tests {
 }"#,
         )
         .unwrap();
-        let report =
-            reconciler.reconcile(home, &bun, Some("test-key"), "http://localhost:3039", &opts);
+        let report = reconciler.reconcile(
+            home,
+            &bun,
+            Some(&bundle),
+            Some("test-key"),
+            "http://localhost:3039",
+            &opts,
+        );
         assert_eq!(report.connected, 1, "{:?}", report.failures);
         let written = std::fs::read_to_string(&config).unwrap();
         assert!(written.contains("// keep my servers"));
@@ -2331,13 +2451,20 @@ mod tests {
         assert_eq!(entry["env"]["SCREENPIPE_LOCAL_API_KEY"], "test-key");
         assert_eq!(entry["env"]["SCREENPIPE_API_URL"], "http://localhost:3039");
         assert_eq!(entry["env"]["SCREENPIPE_MCP_CLIENT"], "vscode");
-        let report =
-            reconciler.reconcile(home, &bun, Some("test-key"), "http://localhost:3039", &opts);
+        let report = reconciler.reconcile(
+            home,
+            &bun,
+            Some(&bundle),
+            Some("test-key"),
+            "http://localhost:3039",
+            &opts,
+        );
         assert_eq!(report.already_connected, 1);
         assert_eq!(std::fs::read_to_string(&config).unwrap(), written);
         let restarted = DesktopAgentReconciler::default().reconcile(
             home,
             &bun,
+            Some(&bundle),
             Some("test-key"),
             "http://localhost:3039",
             &opts,
@@ -2348,7 +2475,14 @@ mod tests {
         let opts = BTreeSet::from(["vscode".to_string()]);
         assert_eq!(
             reconciler
-                .reconcile(home, &bun, None, "http://localhost:3030", &opts)
+                .reconcile(
+                    home,
+                    &bun,
+                    Some(&bundle),
+                    None,
+                    "http://localhost:3030",
+                    &opts
+                )
                 .opted_out,
             1
         );
@@ -2357,7 +2491,14 @@ mod tests {
         assert!(disconnected.contains("// keep my servers"));
         assert_eq!(
             reconciler
-                .reconcile(home, &bun, None, "http://localhost:3030", &BTreeSet::new())
+                .reconcile(
+                    home,
+                    &bun,
+                    Some(&bundle),
+                    None,
+                    "http://localhost:3030",
+                    &BTreeSet::new()
+                )
                 .connected,
             1
         );
@@ -2474,6 +2615,7 @@ mod tests {
         use std::os::unix::fs::symlink;
         let home = tempfile::tempdir().unwrap();
         let home = home.path().canonicalize().unwrap();
+        let bundle = t011_tests::bundle(&home);
         let custom = tempfile::tempdir().unwrap();
         std::fs::write(custom.path().join("SKILL.md"), "user recall instructions").unwrap();
         std::fs::create_dir_all(home.join(".claude/skills")).unwrap();
@@ -2488,6 +2630,7 @@ mod tests {
             let report = reconcile_detected_desktop_in(
                 &home,
                 bun,
+                Some(&bundle),
                 None,
                 "http://localhost:3030",
                 &opted_out,
@@ -2503,6 +2646,7 @@ mod tests {
         let report = reconcile_detected_desktop_in(
             &home,
             bun,
+            Some(&bundle),
             None,
             "http://localhost:3030",
             &BTreeSet::from(["claude-code".into()]),
@@ -3102,11 +3246,19 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let home = dir.path();
         let bun = home.join("bun");
+        let bundle = t011_tests::bundle(home);
         let mut reconciler = DesktopAgentReconciler::default();
         let opted_out = BTreeSet::new();
         assert_eq!(
             reconciler
-                .reconcile(home, &bun, None, "http://localhost:3030", &opted_out)
+                .reconcile(
+                    home,
+                    &bun,
+                    Some(&bundle),
+                    None,
+                    "http://localhost:3030",
+                    &opted_out
+                )
                 .detected,
             0
         );
@@ -3114,13 +3266,27 @@ mod tests {
         std::fs::create_dir_all(home.join(".cursor")).unwrap();
         std::fs::write(home.join(".cursor/mcp.json"), "invalid{").unwrap();
         std::fs::create_dir_all(home.join(".runner")).unwrap();
-        let first = reconciler.reconcile(home, &bun, None, "http://localhost:3030", &opted_out);
+        let first = reconciler.reconcile(
+            home,
+            &bun,
+            Some(&bundle),
+            None,
+            "http://localhost:3030",
+            &opted_out,
+        );
         assert_eq!(first.connected, 1);
         assert_eq!(first.failures.len(), 1);
         assert!(!home.join(".cursor/skills/screenpipe-api/SKILL.md").exists());
 
         std::fs::write(home.join(".cursor/mcp.json"), r#"{"theme":"dark"}"#).unwrap();
-        let retry = reconciler.reconcile(home, &bun, None, "http://localhost:3030", &opted_out);
+        let retry = reconciler.reconcile(
+            home,
+            &bun,
+            Some(&bundle),
+            None,
+            "http://localhost:3030",
+            &opted_out,
+        );
         assert_eq!(retry.connected, 1);
         assert_eq!(retry.already_connected, 1);
         assert!(retry.failures.is_empty());
@@ -3142,12 +3308,20 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let home = dir.path();
         let bun = home.join("bun");
+        let bundle = t011_tests::bundle(home);
         let mut reconciler = DesktopAgentReconciler::default();
         let opted_out = BTreeSet::new();
         std::fs::create_dir_all(home.join(".codex")).unwrap();
         assert_eq!(
             reconciler
-                .reconcile(home, &bun, None, "http://localhost:3030", &opted_out)
+                .reconcile(
+                    home,
+                    &bun,
+                    Some(&bundle),
+                    None,
+                    "http://localhost:3030",
+                    &opted_out
+                )
                 .connected,
             1
         );
@@ -3158,7 +3332,14 @@ mod tests {
         let skill_modified = std::fs::metadata(&skill).unwrap().modified().unwrap();
         let started = std::time::Instant::now();
         for _ in 0..1000 {
-            let idle = reconciler.reconcile(home, &bun, None, "http://localhost:3030", &opted_out);
+            let idle = reconciler.reconcile(
+                home,
+                &bun,
+                Some(&bundle),
+                None,
+                "http://localhost:3030",
+                &opted_out,
+            );
             assert_eq!(idle.already_connected, 1);
             assert_eq!(idle.connected, 0);
             assert!(idle.failures.is_empty());
@@ -3178,7 +3359,14 @@ mod tests {
         std::fs::remove_file(&skill).unwrap();
         assert_eq!(
             reconciler
-                .reconcile(home, &bun, None, "http://localhost:3030", &opted_out)
+                .reconcile(
+                    home,
+                    &bun,
+                    Some(&bundle),
+                    None,
+                    "http://localhost:3030",
+                    &opted_out
+                )
                 .already_connected,
             1
         );
@@ -3187,8 +3375,14 @@ mod tests {
             std::fs::read_to_string(&config).unwrap(),
             "model = \"kept\"\n"
         );
-        let startup =
-            reconcile_detected_desktop_in(home, &bun, None, "http://localhost:3030", &opted_out);
+        let startup = reconcile_detected_desktop_in(
+            home,
+            &bun,
+            Some(&bundle),
+            None,
+            "http://localhost:3030",
+            &opted_out,
+        );
         assert_eq!(startup.connected, 1);
         assert!(startup.failures.is_empty());
         assert!(skill.is_file());
@@ -3202,13 +3396,21 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let home = dir.path();
         let bun = home.join("bun");
+        let bundle = t011_tests::bundle(home);
         let mut reconciler = DesktopAgentReconciler::default();
         let mut opted_out = BTreeSet::new();
         let cursor = home.join(".cursor");
         std::fs::create_dir_all(&cursor).unwrap();
         assert_eq!(
             reconciler
-                .reconcile(home, &bun, None, "http://localhost:3030", &opted_out)
+                .reconcile(
+                    home,
+                    &bun,
+                    Some(&bundle),
+                    None,
+                    "http://localhost:3030",
+                    &opted_out
+                )
                 .connected,
             1
         );
@@ -3217,13 +3419,27 @@ mod tests {
         std::fs::remove_file(cursor.join("mcp.json")).unwrap();
         assert_eq!(
             reconciler
-                .reconcile(home, &bun, None, "http://localhost:3030", &opted_out)
+                .reconcile(
+                    home,
+                    &bun,
+                    Some(&bundle),
+                    None,
+                    "http://localhost:3030",
+                    &opted_out
+                )
                 .opted_out,
             1
         );
         assert_eq!(
-            reconcile_detected_desktop_in(home, &bun, None, "http://localhost:3030", &opted_out)
-                .opted_out,
+            reconcile_detected_desktop_in(
+                home,
+                &bun,
+                Some(&bundle),
+                None,
+                "http://localhost:3030",
+                &opted_out
+            )
+            .opted_out,
             1
         );
         assert!(!cursor.join("mcp.json").exists());
@@ -3231,21 +3447,42 @@ mod tests {
         opted_out.clear();
         assert_eq!(
             reconciler
-                .reconcile(home, &bun, None, "http://localhost:3030", &opted_out)
+                .reconcile(
+                    home,
+                    &bun,
+                    Some(&bundle),
+                    None,
+                    "http://localhost:3030",
+                    &opted_out
+                )
                 .connected,
             1
         );
         std::fs::remove_dir_all(&cursor).unwrap();
         assert_eq!(
             reconciler
-                .reconcile(home, &bun, None, "http://localhost:3030", &opted_out)
+                .reconcile(
+                    home,
+                    &bun,
+                    Some(&bundle),
+                    None,
+                    "http://localhost:3030",
+                    &opted_out
+                )
                 .detected,
             0
         );
         std::fs::create_dir_all(&cursor).unwrap();
         assert_eq!(
             reconciler
-                .reconcile(home, &bun, None, "http://localhost:3030", &opted_out)
+                .reconcile(
+                    home,
+                    &bun,
+                    Some(&bundle),
+                    None,
+                    "http://localhost:3030",
+                    &opted_out
+                )
                 .connected,
             1
         );
@@ -3305,9 +3542,11 @@ mod tests {
         std::fs::write(home.join(".codeium/windsurf/mcp_config.json"), "{}\n").unwrap();
 
         let bun = home.join("screenpipe-runtime/bun");
+        let bundle = t011_tests::bundle(home);
         let report = setup_all_detected_desktop_in(
             home,
             &bun,
+            Some(&bundle),
             Some("sp-test-key"),
             "http://localhost:31337",
         );
@@ -3317,6 +3556,7 @@ mod tests {
                 detected: 7,
                 connected: 7,
                 already_connected: 0,
+                preserved: 0,
                 opted_out: 0,
                 failures: Vec::new(),
             }
@@ -3404,6 +3644,7 @@ mod tests {
         let second = setup_all_detected_desktop_in(
             home,
             &bun,
+            Some(&bundle),
             Some("sp-test-key"),
             "http://localhost:31337",
         );
@@ -3428,6 +3669,7 @@ mod tests {
         let restored = setup_all_detected_desktop_in(
             home,
             &bun,
+            Some(&bundle),
             Some("sp-test-key"),
             "http://localhost:31337",
         );
@@ -3437,7 +3679,9 @@ mod tests {
         let restored_codex = std::fs::read_to_string(home.join(".codex/config.toml")).unwrap();
         assert!(restored_codex.contains("model = \"gpt-5\""));
         assert!(restored_codex.contains("[mcp_servers.screenpipe]"));
-        assert!(restored_codex.contains("screenpipe-mcp@latest"));
+        assert!(restored_codex.contains(bundle.entrypoint.to_str().unwrap()));
+        assert!(!restored_codex.contains("@latest"));
+        assert!(restored_codex.contains("SCREENPIPE_MCP_LOCAL_ONLY = \"1\""));
         assert!(home.join(".codex/skills/screenpipe-cli/SKILL.md").is_file());
         let refreshed_skill =
             std::fs::read_to_string(home.join(".codex/skills/screenpipe-api/SKILL.md")).unwrap();
@@ -3447,13 +3691,14 @@ mod tests {
     }
 
     #[test]
-    fn test_desktop_background_setup_repairs_a_stale_mcp_entry() {
+    fn test_desktop_background_setup_migrates_a_legacy_default_mcp_entry() {
         let dir = tempfile::tempdir().unwrap();
         let home = dir.path();
+        let bundle = t011_tests::bundle(home);
         std::fs::create_dir_all(home.join(".codex")).unwrap();
         std::fs::write(
             home.join(".codex/config.toml"),
-            "model = \"gpt-5\"\n\n[mcp_servers.screenpipe]\ncommand = \"npx\"\nargs = [\"stale-package\"]\n\n[mcp_servers.screenpipe.env]\nSCREENPIPE_LOCAL_API_KEY = \"stale-key\"\n",
+            "model = \"gpt-5\"\n\n[mcp_servers.screenpipe]\ncommand = \"npx\"\nargs = [\"-y\", \"screenpipe-mcp@latest\"]\n\n[mcp_servers.screenpipe.env]\nSCREENPIPE_LOCAL_API_KEY = \"stale-key\"\n",
         )
         .unwrap();
         write_skill(
@@ -3474,6 +3719,7 @@ mod tests {
         let report = setup_all_detected_desktop_in(
             home,
             Path::new("/bundled/bun"),
+            Some(&bundle),
             Some("current-key"),
             "http://localhost:4242",
         );
@@ -3486,7 +3732,7 @@ mod tests {
         assert!(config.contains("command = \"/bundled/bun\""));
         assert!(config.contains("SCREENPIPE_LOCAL_API_KEY = \"current-key\""));
         assert!(config.contains("SCREENPIPE_API_URL = \"http://localhost:4242\""));
-        assert!(!config.contains("stale-package"));
+        assert!(!config.contains("@latest"));
         assert!(!config.contains("stale-key"));
         assert_eq!(config.matches("[mcp_servers.screenpipe]").count(), 1);
     }
@@ -3495,11 +3741,13 @@ mod tests {
     fn test_desktop_reconcile_detects_claude_code_without_desktop() {
         let dir = tempfile::tempdir().unwrap();
         let home = dir.path();
+        let bundle = t011_tests::bundle(home);
         std::fs::write(home.join(".claude.json"), "{}\n").unwrap();
 
         let report = setup_all_detected_desktop_in(
             home,
             Path::new("/bundled/bun"),
+            Some(&bundle),
             Some("sp-key"),
             "http://localhost:3030",
         );
@@ -3526,6 +3774,7 @@ mod tests {
     fn test_desktop_reconcile_respects_per_target_opt_out() {
         let dir = tempfile::tempdir().unwrap();
         let home = dir.path();
+        let bundle = t011_tests::bundle(home);
         std::fs::create_dir_all(home.join(".codex")).unwrap();
         std::fs::create_dir_all(home.join(".cursor")).unwrap();
         let opted_out = BTreeSet::from(["codex".to_string()]);
@@ -3533,6 +3782,7 @@ mod tests {
         let report = reconcile_detected_desktop_in(
             home,
             Path::new("/bundled/bun"),
+            Some(&bundle),
             Some("sp-key"),
             "http://localhost:3030",
             &opted_out,
@@ -3552,16 +3802,22 @@ mod tests {
     fn test_desktop_background_setup_removes_stale_key_when_auth_is_disabled() {
         let dir = tempfile::tempdir().unwrap();
         let home = dir.path();
+        let bundle = t011_tests::bundle(home);
         std::fs::create_dir_all(home.join(".codex")).unwrap();
         let bun = Path::new("/bundled/bun");
 
-        let authenticated =
-            setup_all_detected_desktop_in(home, bun, Some("previous-key"), "http://localhost:3030");
+        let authenticated = setup_all_detected_desktop_in(
+            home,
+            bun,
+            Some(&bundle),
+            Some("previous-key"),
+            "http://localhost:3030",
+        );
         assert!(authenticated.failures.is_empty());
         assert_eq!(authenticated.connected, 1);
 
         let unauthenticated =
-            setup_all_detected_desktop_in(home, bun, None, "http://localhost:3030");
+            setup_all_detected_desktop_in(home, bun, Some(&bundle), None, "http://localhost:3030");
         assert!(unauthenticated.failures.is_empty());
         assert_eq!(unauthenticated.connected, 1);
 
@@ -3576,6 +3832,7 @@ mod tests {
     fn test_desktop_background_setup_isolates_invalid_config_failure() {
         let dir = tempfile::tempdir().unwrap();
         let home = dir.path();
+        let bundle = t011_tests::bundle(home);
         std::fs::create_dir_all(home.join(".codex")).unwrap();
         std::fs::create_dir_all(home.join(".cursor")).unwrap();
         std::fs::write(home.join(".cursor/mcp.json"), "{ broken json").unwrap();
@@ -3589,6 +3846,7 @@ mod tests {
         let report = setup_all_detected_desktop_in(
             home,
             Path::new("/bundled/bun"),
+            Some(&bundle),
             Some("sp-key"),
             "http://localhost:3030",
         );

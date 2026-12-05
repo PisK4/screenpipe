@@ -173,7 +173,9 @@ core 共用 `resolve_in/from_env/stdio_args/http_args`，固定逻辑身份 `scr
 
 **T025 调用方预期身份校验切片（2026-12-04）**：在 `bedb3f8d069e52041890c5be91b627786efe6433` 加本次差异上，显式校验命令消费成对的 `--expect-mcp-manifest-sha256`／`--expect-mcp-version`；共享 `verifyMcpBundle()` 比较同次读取的 manifest 原始字节摘要与版本，拒绝不完整／无效参数、错身份、同版本重封及 JSON 字节变化，不传时保留既有内容与许可门禁。stage 另外在清理旧输出前比对仓内 MCP package 版本。初始红测验证参数会被接收但忽略，并非 unknown argument；最终 payload 56 项／188 expect 与共享 stage 16 项／94 expect 通过，精确失败轨迹与源码摘要另见 acceptance 新节。调用方持有的期望值不是已核实的宿主编译身份；不改 workflow、不重建真实 stage，不解除固定 Bun、真实材料、平台运行或分发阻塞，T025／FR／SC 状态不提升。
 
-T025 供给成立后再实施 T010 的 agent setup 与 `screenpipe mcp setup` 切换：共用经校验本地入口，local-only 且只接受显式本地 key；缺 bundle／Bun／必要认证时先失败，不写配置或 skills，也不回退 registry／GitHub 分支／uv 或包内 discovery。保留 JSON/JSONC/TOML/YAML、其他 MCP、用户修改、owner-only 权限、备份／原子替换／并发保护和无 bundle 时仍可解绑。当前未改 CLI setup／桌面自动连接消费代码，避免在尚无可用供给时把原有 setup 一律改坏；这意味着浮动来源风险仍在，T010/T011/T025 均未完成。T009 的真实 bundle 和原生阻塞不因这份设计解除。
+T025 供给成立后再实施 T010 的 agent setup 与 `screenpipe mcp setup` 切换：共用经校验本地入口，local-only 且只接受显式本地 key；缺 bundle／Bun／必要认证时先失败，不写配置或 skills，也不回退 registry／GitHub 分支／uv 或包内 discovery。保留 JSON/JSONC/TOML/YAML、其他 MCP、用户修改、owner-only 权限、备份／原子替换／并发保护和无 bundle 时仍可解绑。本段前置设计时尚未改 CLI setup／桌面自动连接消费代码；后续 Rust 桌面切片进展见下段，CLI 两条消费路径仍浮动，T010/T011/T025 均未完成。T009 的真实 bundle 和原生阻塞不因这份设计解除。
+
+**T011 Rust 桌面后台配置切片（2026-12-05）**：上方 2026-12-03／`923c11181` 的静态条目保留历史含义；当前 `desktop_launch_config()` 已改为 `mcp_bundle::stdio_args()`，不再生成 `bun x @latest`。宿主一次性后台校验后传入 `Option<McpBundle>`，缺失／损坏时不写配置或 skills；local-only、显式本地 key、client 与 API URL 保留。六格式先解析识别归属，再复用原写入器保注释／加锁／比较／备份／原子替换；预检和写入器读取的快照分别检查，用户自定义和禁用条目计 `preserved`，不报连接成功。OpenClaw 两处键都保护，Hermes 本地解绑要求当前可信入口，无供给仍允许历史默认解绑；未验证的相似路径不取得归属。专项 8 项与包含这 8 项的 Agent 57 项通过，不相加，精确命令和十四项身份见 [T011 验收](acceptance.md#t011-rust-桌面后台配置切片2026-12-05)。新增 engine workspace `toml = "0.8"` 直接依赖；根 lock 的 `toml 0.8.23` 经 `--locked` 验证，Tauri lock 仅手工补其已锁定的 `toml 0.8.2` 引用，未执行其 Cargo／原生验证。TS 生成／迁移、持久 opt-out 的 Tauri 测试、实际 Bun／MCP 运行与分发仍未由本切片证明；本会话成功缓存不会每轮重读用户编辑，路径／URL 等不再匹配时保留旧条目而不自动改绑。
 
 ### 2.3 D3 模型与二进制
 

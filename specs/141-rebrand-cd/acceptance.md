@@ -759,6 +759,95 @@ python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py engine-resolve-review3-ru
 
 本次仅交付 **Zendesk 机制切片（含手工连接兼容修复）**。Tauri 六支仍未编译／执行，真实新 app／后台 callback／重新授权、固定生产端点、成功外部代理、scheduler 生产整链、真实 App 和其他平台仍未验；T006 保持 `[ ]`，默认 broker、C／SC-001、FR／SC 与 D 状态均不提升。
 
+## T011 Rust 桌面后台配置切片（2026-12-05）
+
+**范围与基线**：在 `feature/rebrand-cd`、HEAD `ad32d677c297e1aa9d5927a5ab314c2841c731a5` 上验证本次未提交实现。仅交付 Rust 桌面后台配置生成及其调用方源码，不代表 T011 整体完成。以下 T023 汇总表和 T010／T025 前置核查中的“Rust 桌面仍生成 bun x @latest”是各自核对版本的历史事实；当前 `desktop_launch_config()` 已切本地入口，`cli_launch_config()`、`cli/mcp.rs` 与 TS 生成面仍未切换。历史节正文和所有 Task checkbox 行保持原样，当前进展以本节为准。
+
+### 行为与保真合同
+
+- `desktop_launch_config()` 接收宿主校验后的 `McpBundle`，通过 `mcp_bundle::stdio_args()` 生成 Bun 直接运行的绝对本地入口，设置 `SCREENPIPE_MCP_LOCAL_ONLY=1`，保留本地 key、API URL、client、OpenClaw transport 和 VS Code／Runner type。
+- `auto_connect.rs` 源码在独立 blocking 任务中校验一次，轮询只传递结果，不反复读取整份 bundle。缺失／损坏供给时配置和 skills 零写入，不借 registry 或任意缓存修复；opt-out 和本会话成功缓存仍保留。
+- JSON、OpenClaw JSON5、VS Code／OpenCode JSONC、Codex TOML、Hermes YAML 复用已有解析器判断完整启动信息。只有精确历史默认或当前入口允许迁移；自定义启动器／包／参数／环境／远端 URL／未经验证的本地路径及禁用条目保留，独立计为 `preserved`，不计连接成功、不加入成功缓存。
+- 归属预检发生在安装 skills 之前；六种格式的写入器还会检查自身实际读到的快照，避免预检后用户编辑仍被覆盖。原有 symlink、写前比较、备份、owner-only 和原子替换机制继续使用。OpenClaw 的旧 `mcpServers` 与原生 `mcp.servers` 两处都检查。
+- Hermes YAML 解绑只移除已识别的历史默认，或匹配当前可信入口且带 local-only 的条目。无供给仍能移除历史默认；普通 CLI 没有宿主供给环境时，本地条目保留并提示手动处理。JSON／TOML 显式 remove 仍按原有 key／表名删除，本切片没有为它们增加归属保护。
+
+### 红测与修正历史
+
+证据目录为 `target/t011-native-mcp-eval.obu9n14j/`。早期十项源码身份的 `run-eval.py` 与最终十四项身份的 `run-final-eval.py` 分开保留，不修改旧记录：
+
+| 记录 | 实际结果 | 解释 |
+|---|---|---|
+| `desktop-red-list/run` | list exit 0；run exit 101，0 passed／4 failed／1758 filtered | 断言证实旧 launch 仍用浮动包、缺供给覆盖配置、实际 argv 没有 local-only；不是编译失败 |
+| `desktop-green1-list/run` | 均 exit 0；4 passed／1758 filtered | 最初四支转绿，仍未保护有效供给下的自定义配置 |
+| `agent-green1-list/run` | 均 exit 0；53 passed／1709 filtered | 历史 49 项与当时四支新测试的包含关系，不累加 |
+| `desktop-own-red-list/run` | list exit 0；run exit 101，4 passed／2 failed／1758 filtered | 36 组合被覆盖及 Hermes 本地条目删不掉的行为红 |
+| `desktop-own-green1-list/run` | 均 exit 0；6 passed／1758 filtered | 两支保真红测转绿 |
+| `agent-own-green1-list/run` | list exit 0；run exit 101，54 passed／1 failed／1709 filtered | 旧测试要求重新启用 disabled 条目，与现行保真合同冲突 |
+| `agent-own-green2-list/run` | 均 exit 0；55 passed／1709 filtered | 改为断言 disabled 字节不变、计 preserved、不自动重连；旧默认迁移能力仍另有测试 |
+
+随后增加 OpenClaw 双位置保真及预检成功后写入器快照复检两支测试。`desktop-final3-list/run` 与 `agent-final3-list/run` 均 exit 0，分别收集并执行 8／57 项，但其十四项身份包含一处错误的手工 Tauri lock 引用：误填根 lock 的 `toml 0.8.23`，而独立 Tauri lock 实际只有 `0.8.2`。这不会被 engine workspace 测试发现；提交前静态核验在“引用须对应已锁 package”的断言失败后发现错误。修正为 Tauri 已锁定的 `toml 0.8.2`，根 lock 不变，再以全新的 `final4` 记录重新列举和执行。所有历史红绿及 `final3` 身份保持原样，不改绑为当前源码或更大的测试数。
+
+### 最终命令与结果
+
+精确执行入口（先列举，再执行断言）：
+
+```bash
+python3 -I target/t011-native-mcp-eval.obu9n14j/run-final-eval.py desktop-final4-list cli::agent::t011_tests:: --list
+python3 -I target/t011-native-mcp-eval.obu9n14j/run-final-eval.py desktop-final4-run cli::agent::t011_tests::
+python3 -I target/t011-native-mcp-eval.obu9n14j/run-final-eval.py agent-final4-list cli::agent:: --list
+python3 -I target/t011-native-mcp-eval.obu9n14j/run-final-eval.py agent-final4-run cli::agent::
+```
+
+runner 对应的实际 Cargo 命令为：
+
+```bash
+cargo test --locked --offline -q -p screenpipe-engine --lib cli::agent::t011_tests:: -- --list
+cargo test --locked --offline -q -p screenpipe-engine --lib cli::agent::t011_tests::
+cargo test --locked --offline -q -p screenpipe-engine --lib cli::agent:: -- --list
+cargo test --locked --offline -q -p screenpipe-engine --lib cli::agent::
+```
+
+| 记录 | list 收集 | run 结果 | exit／源码稳定性／stderr |
+|---|---:|---|---|
+| `desktop-final4-list/run` | 8 | `8 passed; 0 failed; 0 ignored; 0 measured; 1758 filtered out` | 两条均 exit 0、sources_unchanged=true，各 2661 B 既有告警 |
+| `agent-final4-list/run` | 57 | `57 passed; 0 failed; 0 ignored; 0 measured; 1709 filtered out` | 两条均 exit 0、sources_unchanged=true，各 2661 B 同类告警 |
+
+**57 项包含这 8 项，不相加。** `-- --list` 只证明编译和非零收集，不作为执行断言通过。八支覆盖本地 launch／local-only、缺供给保真及 opt-out、坏 manifest、六格式各六种自定义启动信息（36 组合仍只算一支）、OpenClaw 两处键、六格式写入器快照复检、Hermes 可信解绑及逐字节还原其他内容、Unix 假 Bun 的序列化 argv／隔离 env。
+
+四条记录的 cwd／HEAD 一致，使用 `rustc 1.94.0 (4a4ef493e 2026-03-02)`；PATH 首段为 `/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin`，`CARGO_NET_OFFLINE=true`，每条独占 `SCREENPIPE_DATA_DIR=<证据目录>/<记录名>-data`。移除 `ORT_PREFER_DYNAMIC_LINK` 后确认其缺失，命令级设置 `ORT_LIB_PATH=/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4`；这只是借用现存本机静态 ORT 解除链接阻塞，不证明其供给／许可。
+
+六个大小写 proxy 变量指向同一个 bind 但不 listen 的 loopback socket，socket 持续至子进程退出，`NO_PROXY=no_proxy=localhost,127.0.0.1,::1`。记录原文为 `bound loopback socket without listen; held for the subprocess lifetime; not OS-level network isolation`。**这是代理变量守卫，不是 OS 级断网隔离。** 测试只使用临时目录、合成 key／bundle 与假 Bun，没有读取真实用户配置、SecretStore、录制数据或执行真实供应商授权。
+
+### 最终源码身份
+
+最终 runner 扩为十四项，包含独立 Tauri manifest／lock 及新增生产模块；四条最终记录采用同一份身份，当前磁盘与下表一致。把路径纳入身份不表示编译了该路径，特别是 `src-tauri` 不在 engine workspace 内。
+
+```text
+c1d7ff99d79e20762b6e22987738b845eecc10774c3b968dde9aff3ad9daf3e3  crates/screenpipe-engine/src/cli/agent.rs
+accc5edd463ec8ab7d9412d572b1881c5ca552d3aee97f9b28255d76e70133cc  crates/screenpipe-engine/src/cli/agent/t011_tests.rs
+e7fa1c3b50094290e9a16200d298181cf3e8f83aeeecd6a31412f79649a95512  crates/screenpipe-engine/src/cli/agent/managed_mcp.rs
+1e10935142e70b6c722b526f2a12f5f92f9d451306674a1cf9c6579b02ec3a08  crates/screenpipe-engine/src/cli/mcp_bundle.rs
+7af9653c00e497e4c4a7dff18405eea07aaf6ed070f3de35e3e664c9c1b4c668  crates/screenpipe-engine/build.rs
+d70f9e8f8b45c6de07239b62dee608450b20a5621acdcab4eb6582c23ce77723  crates/screenpipe-engine/Cargo.toml
+ac5fb45bde3f8a928d79bc78fae06dc5e5ea6e7b7713e8f6b0989743d351f65b  crates/screenpipe-core/src/agents/mcp_bundle.rs
+8b2721152eb04fbc9bc26bc4a279ea20629b4240cc3d10a38d86eda4db5bf03a  crates/screenpipe-core/Cargo.toml
+c26c637231c6f3de84bdbd8f587ab200a64787967e9bb1b509075fab6562a6c9  crates/screenpipe-core/src/agents/acp/runtime.rs
+d9a7a70b06d5c518909f8b2112f7b52d64a63052b92fe907cc7ac9bfbcedef71  apps/screenpipe-app-tauri/src-tauri/src/skills/auto_connect.rs
+3cf8224df168f3b93287fc0877fbd883630c7dde1c2dd36529f8424db2bb237a  apps/screenpipe-app-tauri/src-tauri/Cargo.toml
+ef13952ef5ea239582170002d3e5d7d877b271e19a1bf7e2bd0fb06724302e49  apps/screenpipe-app-tauri/src-tauri/Cargo.lock
+0f3d4728e065c92b5229a5c2fafaf45b215a0d143e8efcba38abf341b6e1442f  Cargo.toml
+096a3bb09b6413f3a76ad324e1d82c5d23bdb85757fc6415bdca2df50fbd2507  Cargo.lock
+```
+
+### 未验证部分与剩余边界
+
+- engine 新增 workspace `toml = "0.8"` 直接依赖。根 lock 已锁 `toml 0.8.23`，独立 Tauri lock 已锁 `toml 0.8.2`；各自在 engine 依赖数组补本份 lock 中已有版本的引用，没有新增 package 或改版本。静态检查确认两份 TOML 可解析，引用各自对应唯一已锁 package；根 lock 经上述 `cargo test --locked --offline` 验证，独立 `src-tauri/Cargo.lock` 仅手工对齐，**未由其 Cargo／原生构建验证**。
+- 本次没有申请官方原生队列时段，没有运行 `test:tauri`、原生构建或 bindings。`auto_connect.rs` 源码和三支 `skills::auto_connect::tests` 未编译／执行；engine 57 项不能代替持久 opt-out、轮询与显式 disconnect 的 Tauri 验收。
+- `should_preserve_text()` 只认当前精确 launch 或已知历史默认。Bun 路径、MCP 入口或 API URL 变化时旧本地条目保留而不自动改绑；不是所有版本变化都会改变入口路径。本会话成功缓存不会每轮重读用户编辑，供给也只在后台启动时校验一次。
+- Bun 仍由既有存在性发现获得，未验证固定实体 size／hash／CPU 或原始许可；假 Bun argv 不等于真实 Bun／MCP 运行。真实 App 资源复制、Windows／Linux 和分发审核仍按 T009／T025 保持未完成；`@hono/node-server@1.19.9` 缺 LICENSE／NOTICE 正文的问题未关闭。
+- `lib/ai-tools-mcp.ts` 仍生成浮动包配置，`lib/hooks/use-hardcoded-tiles.ts` 的四条历史默认识别表保留，TS 生成／迁移未切换；T010 的 `cli_launch_config()` 仍用 npx，`cli/mcp.rs` 仍走 GitHub main＋uv。本切片不把 `from_env()` 当 standalone CLI 信任根。
+- `.specify/extensions.yml` 不存在，没有 extension hooks 可执行；没有 push／merge／发布／上传／安装／重启 App，没有修改真实用户配置或凭据。**T011 保持 `[ ]`，T009／T025／T010、FR／SC、C＋D 与 140 T020／T021 的状态均不提升。**
+
 ## T023 状态汇总与保真边界（2026-12-04）
 
 **核对版本**：`210bc7e92cda080f1f0a4801c129f08579a9045f`。本 Task 只汇总已有证据、补正现行文档；没有改产品、manifest／lock 或用户文件，没有重新运行产品测试、真实授权、下载、推理、原生构建或 App。下表的测试数沿用各 Task 的被测版本与实际命令，不是 HEAD 复测，也不相加作为新通过数。`passed` 仅限括号内的证据范围，`partial` 表示局部已有证据，`blocked` 表示缺必要条件，`not-run` 表示未执行；文档汇总完成不代表 C＋D 完成。
