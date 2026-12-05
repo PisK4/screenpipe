@@ -2087,6 +2087,44 @@ python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py cancellation-g
 
 日志／JSON 位于忽略目录 `target/t026-silero-supply.pcc1y4b1/logs/cancellation-*`，清理 target 后不能假定附件仍存在。未运行四支 ignored 项、真实语音／持续采集、完整 TESTING §4、Windows／Linux 或 Tauri 原生；最后一个 manager 释放的直接恢复任务夹具、原生日志、下载到激活整链和分发材料仍欠，T026 保持 `[ ]`。
 
+### T026 manager 克隆与恢复任务释放守卫（2026-12-06）
+
+**测试补充，Task 仍未完成**：被测基线为取消一致性修复提交 `9ebb0982eebd72c53817754e909283c7fe21dc3e` 加 `crates/screenpipe-audio/src/audio_manager/manager.rs` 新增测试。生产实现未改；上节 `cancellation-green1-*` 对应的三份摘要和结果保留原身份，不与本节结果相加，也不把生命周期守卫称为发现并修复新缺陷的红绿循环。
+
+新增 `t026_manager_clones_keep_recovery_until_last_release`，使用真实 `AudioManager` 对象，以禁用音频、显式 WebRTC、禁用转写且不选系统默认设备构造；随后只注入带调用计数和释放信号的永久 pending 假加载工厂，不调用 `SileroVad::new()`、`start()` 或 `apply_options()`。分别覆盖仅 manager 持有 VAD，以及合成接收任务另持 VAD Arc 两种情况；后一分支把 pending 任务句柄交给真实 `recording_receiver_handle`，经真实 `AudioManager::Drop` 的异步 teardown 路径取消。
+
+- 保留一个 manager clone 时，释放原实例后检查 VAD 强引用计数、恢复等待仍在及 WebRTC 480 窗口可用；合成接收任务持有引用的分支也必须保留该引用。
+- 释放最后一个 manager 后，最多等待 5 秒观察假加载 future 的释放信号，而非只观察 abort 请求；随后 Weak 无法升级，加载工厂始终只调用一次，不重启等待。加载及合成接收任务启动也各有 5 秒测试上限，不改变产品时限。
+- 这是既有所有权与取消接线的**结构性回归守卫，不是行为红测**。未启动真实接收循环、设备或录制；合成持有任务只覆盖句柄取消到 VAD 引用释放的接线。生产中的最后释放时序仍依赖接收任务取消和调度，不等于真实录制退出、设备清理或全局 monitor 隔离验收；不对 monitor／设备状态作断言。
+
+复用前节未修改的运行器及 Rust 1.94、`--locked --offline`、命令级 ORT／数据目录／代理变量守卫；不安装依赖、不读取真实模型缓存。代理变量守卫不是 OS 级断网；未运行模型推理、真实下载或四支 ignored 项。每组先列举再执行，命令如下：
+
+```bash
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py lifecycle-guard1-manager-list audio_manager::manager::tests::t026_ --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py lifecycle-guard1-manager-run audio_manager::manager::tests::t026_
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py lifecycle-guard1-recovery-list audio_manager::vad_recovery::tests:: --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py lifecycle-guard1-recovery-run audio_manager::vad_recovery::tests::
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py lifecycle-guard1-speaker-list speaker:: --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py lifecycle-guard1-speaker-run speaker::
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py lifecycle-guard1-continuity-list vad_frame_continuity_test --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py lifecycle-guard1-continuity-run vad_frame_continuity_test
+```
+
+| 本补充过滤器 | 列举 | 实跑结果 |
+|---|---:|---|
+| `audio_manager::manager::tests::t026_` | 2 | 2 passed／0 failed，含已提交的取消一致性回归 |
+| `audio_manager::vad_recovery::tests::` | 7 | 7 passed／0 failed |
+| `speaker::` | 39 | 36 passed／0 failed／3 ignored |
+| `--test vad_frame_continuity_test` | 10 | 9 passed／0 failed／1 ignored |
+
+八份记录均 exit 0、`sources_unchanged=true`、stderr 为空，17 项输入摘要跨记录一致并已与磁盘逐一核对；运行器 SHA-256 仍为 `e49310a9d2e62b516054bebd70a35653dcdca50464a8ab7f237798b0c1d21027`。相对基线 `9ebb0982e` 只有以下被测文件变化，其余 16 项（含恢复实现、模型／许可与 manifest／lock）未变：
+
+| 本补充变化的输入 | SHA-256 |
+|---|---|
+| `crates/screenpipe-audio/src/audio_manager/manager.rs` | `57940747aba38bc76e2217a4e893c6ebd46d3526719049fca89c238e3fb4f316` |
+
+记录位于忽略目录 `target/t026-silero-supply.pcc1y4b1/logs/lifecycle-guard1-*`，清理 target 后不能假定附件仍在；上节的 `13499af2…` 属于 `9ebb0982e` 的取消修复字节，不改绑为本轮字节。提交前另检查 Rust 格式与 `git diff --check`。本补充仅补齐 manager 对象和合成持有任务的释放守卫；原生预下载误导日志、非 manager 直接 `new()` 的等待语义、真实语音精度／持续采集／资源竞争、完整 TESTING §4、Windows／Linux、Tauri 原生和网络中断后真实下载到激活整链仍未验收。模型 MIT 不补齐 vad-rs 代码许可或 ORT 供给／实际分发材料，T026 保持 `[ ]`。
+
 ## T012 speaker 模型固定来源与运行期内容校验（2026-12-03）
 
 **未完成 Task 的完整性切片**：实现已提交于 `c5e2ca017`；测试时为 `599790d35` + 该提交的 `crates/screenpipe-audio/src/models/download.rs`、`src/speaker/models.rs` 产品／测试差异。固定内容、运行期校验与缓存保护已实施；模型导出链、专用许可／归属、真实录音和平台验收仍缺证，T012 保持 `[ ]`，不以局部通过关闭整个 FR-009／FR-012。

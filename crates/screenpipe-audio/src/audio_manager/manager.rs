@@ -2734,6 +2734,97 @@ mod tests {
         assert_eq!(manager.vad_engine.lock().await.frame_size(), 480);
     }
 
+    #[tokio::test]
+    async fn t026_manager_clones_keep_recovery_until_last_release() {
+        use crate::vad::VadEngineEnum;
+        use tokio::sync::oneshot;
+
+        struct OnDrop(Option<oneshot::Sender<()>>);
+        impl Drop for OnDrop {
+            fn drop(&mut self) {
+                // 用信号观察 pending future 确实释放，而非仅请求 abort。
+                if let Some(send) = self.0.take() {
+                    let _ = send.send(());
+                }
+            }
+        }
+
+        for handler_holds_vad in [false, true] {
+            let db = Arc::new(
+                DatabaseManager::new("sqlite::memory:", Default::default())
+                    .await
+                    .unwrap(),
+            );
+            let manager = AudioManager::new(
+                AudioManagerOptions {
+                    is_disabled: true,
+                    vad_engine: VadEngineEnum::WebRtc,
+                    use_system_default_audio: false,
+                    transcription_engine: Arc::new(AudioTranscriptionEngine::Disabled),
+                    ..Default::default()
+                },
+                db,
+            )
+            .await
+            .unwrap();
+            let (cancelled, mut observed) = oneshot::channel();
+            let (started, loading) = oneshot::channel();
+            let loads = Arc::new(AtomicUsize::new(0));
+            let calls = loads.clone();
+            *manager.vad_engine.lock().await = super::super::vad_recovery::configured_vad(
+                &VadEngineEnum::Silero,
+                false,
+                move || {
+                    calls.fetch_add(1, Ordering::SeqCst);
+                    async move {
+                        let _on_drop = OnDrop(Some(cancelled));
+                        let _ = started.send(());
+                        std::future::pending().await
+                    }
+                },
+            );
+            tokio::time::timeout(Duration::from_secs(5), loading)
+                .await
+                .unwrap()
+                .unwrap();
+            assert_eq!(loads.load(Ordering::SeqCst), 1);
+            assert_eq!(manager.vad_engine.lock().await.frame_size(), 480);
+
+            if handler_holds_vad {
+                // 模拟接收循环持有 VAD；走真实 manager Drop 的 handle.abort() 分支。
+                let vad = manager.vad_engine.clone();
+                let (started, running) = oneshot::channel();
+                *manager.recording_receiver_handle.write().await = Some(tokio::spawn(async move {
+                    let _vad = vad;
+                    let _ = started.send(());
+                    std::future::pending::<()>().await;
+                }));
+                tokio::time::timeout(Duration::from_secs(5), running)
+                    .await
+                    .unwrap()
+                    .unwrap();
+            }
+            let weak = Arc::downgrade(&manager.vad_engine);
+            let clone = manager.clone();
+            assert_eq!(weak.strong_count(), if handler_holds_vad { 3 } else { 2 });
+            drop(manager);
+            tokio::task::yield_now().await;
+            assert_eq!(weak.strong_count(), if handler_holds_vad { 2 } else { 1 });
+            assert!(matches!(
+                observed.try_recv(),
+                Err(oneshot::error::TryRecvError::Empty)
+            ));
+            assert_eq!(clone.vad_engine.lock().await.frame_size(), 480);
+            drop(clone);
+            tokio::time::timeout(Duration::from_secs(5), &mut observed)
+                .await
+                .unwrap()
+                .unwrap();
+            assert!(weak.upgrade().is_none());
+            assert_eq!(loads.load(Ordering::SeqCst), 1);
+        }
+    }
+
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn recovery_hands_replacement_stream_to_live_recorder_and_rejects_stale_cleanup() {
         let db = Arc::new(
