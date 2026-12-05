@@ -939,6 +939,7 @@ ef13952ef5ea239582170002d3e5d7d877b271e19a1bf7e2bd0fb06724302e49  apps/screenpip
 - 调用面：配置安装器、`buildPerplexitySetupCommand()` 及 `connections-section.tsx` 的 Grok／Claude 两处共享该函数。后续切换须一起验证，保留 `use-hardcoded-tiles.ts` 的四条历史识别与自定义配置守卫；目标见 [UI 可信启动接口](contracts/supply-resources.md#t011-ui-可信启动接口待实现)。
 - 前置核实：`package.json` 中 `bindings:generate` 为 `UPDATE_TAURI_BINDINGS=1 bun scripts/native-build-queue.ts test export_typescript_bindings -- --nocapture`，`bindings:check` 为 `bun scripts/native-build-queue.ts test tauri_bindings_are_current -- --nocapture`；二者都需要原生队列，不能靠手改绑定或直接 invoke 绕过。
 - **状态：blocked**。AB 联系窗口确认自身无运行／计划中的原生工作，但明确不是全机协调负责人、不能承诺时段；历史 `build:tauri:status` 的 idle 仅为观测，未获得机器级时段。本轮不启动 bindings／`test:tauri`／原生构建，不安装或启动 App。
+- **协调复核（2026-12-06）**：在 `7a8200121` 干净工作树上，再向已知联系会话 `screenpipe-c9` 核实协调渠道与时段。对方明确回复不是机器级协调人，无权批准队列时段，也没有已确认的协调联系人或全机排期；其当前无构建／测试计划仅说明该会话无冲突。对方转述的 140／AB 目标已清除不视为本会话用户撤销预约前置或 140 T020／T021 验收义务的指令。此渠道未能解除阻塞，不再重复向其请求审批；需由本会话用户明确协调渠道或调整预约前置，随后仍只走官方队列并要求共享缓存可用。本次未探测队列／缓存、未运行原生命令，不增加产品测试通过数，也不提升任何 Task／FR／SC。
 - **解除条件**：确认官方机器级时段与可用共享缓存后，按红测先行新增宿主可信 launch、官方生成并检查绑定，完成定向前端与原生验证；实际资源复制、固定 Bun 和许可证据仍分别验收，不将接口测试算作供给完成。
 - 本次只检查文档差异、唯一标题／链接及历史正文与 Task 勾选行保真；无新增产品测试通过数。`auto_connect.rs` 日志接线继续为未编译／执行，T011 仍 `[ ]`；T009／T010／T025、FR／SC、C＋D 与 140 T020／T021 状态不提升。
 
