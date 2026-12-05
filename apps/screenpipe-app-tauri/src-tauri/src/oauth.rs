@@ -147,31 +147,7 @@ pub async fn oauth_connect(
         .unwrap_or_default()
         .unwrap_or_default();
 
-    // Per-account providers (Zendesk) host OAuth on the customer's own subdomain,
-    // so the authorization + token endpoints are per-account. When the auth_url
-    // carries a `{subdomain}` placeholder, the subdomain arrives as `instance`
-    // and is templated in here. Validate up front — before registering the
-    // pending callback — so a bad subdomain fails fast, and so we never build a
-    // request to an attacker-controlled host.
     let needs_subdomain = config.auth_url.contains("{subdomain}");
-    let auth_url_str = if needs_subdomain {
-        let sub = instance.as_deref().map(str::trim).unwrap_or("");
-        if sub.is_empty() {
-            return Err(format!(
-                "{} needs your subdomain — enter it before connecting",
-                integration_id
-            ));
-        }
-        if !sub.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
-            return Err(format!(
-                "invalid subdomain '{}' — use only letters, numbers and hyphens (e.g. 'acme' for acme.zendesk.com)",
-                sub
-            ));
-        }
-        config.auth_url.replace("{subdomain}", sub)
-    } else {
-        config.auth_url.to_string()
-    };
 
     // 存储故障不能被当作“未配置 app”，否则会悄悄换回旧授权路线。
     let user_app_store = if oauth::user_app::supports_user_app(&integration_id) {
@@ -187,6 +163,13 @@ pub async fn oauth_connect(
             .map_err(|e| e.to_string())?,
         None => None,
     };
+    // 先绑定并校验租户，再登记回调；新路线不沿用旧模板的宽松校验。
+    let mut auth_url = prepare_authorization_url(
+        &integration_id,
+        config.auth_url,
+        instance.as_deref(),
+        user_app_flow.as_mut(),
+    )?;
     let effective_port = std::env::var("SCREENPIPE_PORT")
         .ok()
         .and_then(|v| v.parse::<u16>().ok())
@@ -201,8 +184,6 @@ pub async fn oauth_connect(
     )
     .await?;
 
-    let mut auth_url =
-        reqwest::Url::parse(&auth_url_str).map_err(|e| format!("bad auth_url: {}", e))?;
     {
         let mut pairs = auth_url.query_pairs_mut();
         pairs
@@ -439,12 +420,11 @@ pub async fn oauth_connect(
     // user connected with, and use it as the workspace display name + the
     // per-account instance key (oauth:zendesk:{subdomain}).
     if integration_id == "zendesk" {
-        if let Some(sub) = instance.as_deref() {
-            token_data["subdomain"] = serde_json::Value::String(sub.to_string());
-            if token_data["workspace_name"].is_null() {
-                token_data["workspace_name"] = serde_json::Value::String(sub.to_string());
-            }
-        }
+        stamp_zendesk_metadata(
+            &mut token_data,
+            instance.as_deref(),
+            user_app_flow.is_some(),
+        )?;
     }
 
     // Slack's OAuth response nests team metadata plus either a user token
@@ -784,6 +764,59 @@ impl OAuthCallbackWait {
     }
 }
 
+fn prepare_authorization_url(
+    integration_id: &str,
+    template: &str,
+    instance: Option<&str>,
+    flow: Option<&mut oauth::user_app::UserAppFlow>,
+) -> Result<reqwest::Url, String> {
+    if integration_id == "zendesk" {
+        if let Some(flow) = flow {
+            return flow
+                .bind_zendesk_subdomain(instance.unwrap_or(""))
+                .map_err(|e| e.to_string());
+        }
+    }
+    let auth_url = if template.contains("{subdomain}") {
+        let sub = instance.map(str::trim).unwrap_or("");
+        if sub.is_empty() {
+            return Err(format!(
+                "{} needs your subdomain — enter it before connecting",
+                integration_id
+            ));
+        }
+        if !sub.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+            return Err(format!(
+                "invalid subdomain '{}' — use only letters, numbers and hyphens (e.g. 'acme' for acme.zendesk.com)", sub
+            ));
+        }
+        template.replace("{subdomain}", sub)
+    } else {
+        template.to_owned()
+    };
+    reqwest::Url::parse(&auth_url).map_err(|e| format!("bad auth_url: {}", e))
+}
+
+fn stamp_zendesk_metadata(
+    token: &mut serde_json::Value,
+    instance: Option<&str>,
+    user_app: bool,
+) -> Result<(), String> {
+    if user_app && (instance.is_none() || token["subdomain"].as_str() != instance) {
+        return Err("OAuth app token changed Zendesk tenant; authorize again".to_owned());
+    }
+    if let Some(sub) = instance {
+        // 新换码已盖上租户绑定，桌面只能核对，不能重新指定租户。
+        if !user_app {
+            token["subdomain"] = serde_json::Value::String(sub.to_owned());
+        }
+        if token["workspace_name"].is_null() {
+            token["workspace_name"] = serde_json::Value::String(sub.to_owned());
+        }
+    }
+    Ok(())
+}
+
 async fn prepare_oauth_callback(
     integration_id: &str,
     state: &str,
@@ -970,6 +1003,127 @@ mod tests {
                 .is_err()
         );
         assert!(!PENDING_OAUTH.lock().unwrap().contains_key(invalid));
+    }
+
+    #[tokio::test]
+    async fn t006_zendesk_authorization_binds_tenant_before_shared_callback() {
+        let data = tempfile::tempdir().unwrap();
+        let database = data.path().join("secrets.sqlite");
+        let store = screenpipe_secrets::SecretStore::open(database.to_str().unwrap(), None)
+            .await
+            .unwrap();
+        oauth::user_app::save_user_app(
+            &store,
+            "zendesk",
+            oauth::user_app::UserOAuthApp {
+                client_id: "zendesk-fixture".into(),
+                client_secret: None,
+            },
+        )
+        .await
+        .unwrap();
+        let template = "https://{subdomain}.zendesk.com/oauth/authorizations/new";
+        for tenant in [None, Some(" Upper "), Some("-tenant"), Some("a.b")] {
+            let mut flow = oauth::user_app::begin_user_app_oauth(&store, "zendesk")
+                .await
+                .unwrap()
+                .unwrap();
+            assert!(
+                super::prepare_authorization_url("zendesk", template, tenant, Some(&mut flow))
+                    .is_err()
+            );
+        }
+        let mut flow = oauth::user_app::begin_user_app_oauth(&store, "zendesk")
+            .await
+            .unwrap()
+            .unwrap();
+        let mut url = super::prepare_authorization_url(
+            "zendesk",
+            template,
+            Some("acme-123"),
+            Some(&mut flow),
+        )
+        .unwrap();
+        assert_eq!(
+            url.as_str(),
+            "https://acme-123.zendesk.com/oauth/authorizations/new"
+        );
+        assert!(super::prepare_authorization_url(
+            "zendesk",
+            template,
+            Some("other"),
+            Some(&mut flow)
+        )
+        .is_err());
+        let state = "t006-tauri-zendesk-port-guard";
+        let legacy = Some("https://screenpi.pe/api/oauth/callback");
+        assert!(
+            super::prepare_oauth_callback("zendesk", state, Some(&mut flow), legacy, 4040)
+                .await
+                .is_err()
+        );
+        assert!(!PENDING_OAUTH.lock().unwrap().contains_key(state));
+        let (redirect, callback) =
+            super::prepare_oauth_callback("zendesk", state, Some(&mut flow), legacy, 3030)
+                .await
+                .unwrap();
+        assert_eq!(redirect, super::OAUTH_REDIRECT_URI);
+        assert!(matches!(&callback, super::OAuthCallbackWait::Shared(_)));
+        url.query_pairs_mut().append_pair("redirect_uri", &redirect);
+        flow.apply_to_authorization_url(&mut url);
+        let query: std::collections::HashMap<_, _> = url.query_pairs().into_owned().collect();
+        assert_eq!(query["client_id"], "zendesk-fixture");
+        assert_eq!(query["redirect_uri"], redirect);
+        assert_eq!(query["code_challenge_method"], "S256");
+        let pending = PENDING_OAUTH.lock().unwrap().remove(state).unwrap();
+        pending
+            .sender
+            .send(OAuthCallbackResult::Success {
+                code: "local-code".into(),
+                realm_id: None,
+            })
+            .unwrap();
+        assert!(matches!(
+            callback
+                .wait("zendesk", std::time::Duration::from_secs(1))
+                .await
+                .unwrap(),
+            OAuthCallbackResult::Success { .. }
+        ));
+        let legacy_url =
+            super::prepare_authorization_url("zendesk", template, Some(" Legacy "), None).unwrap();
+        assert_eq!(legacy_url.host_str(), Some("legacy.zendesk.com"));
+        assert_eq!(
+            super::oauth_redirect_uri(legacy, false, 4040).unwrap(),
+            legacy.unwrap()
+        );
+    }
+
+    #[test]
+    fn t006_zendesk_metadata_preserves_bound_tenant_and_slot() {
+        let mut token = json!({"subdomain":"acme", "_screenpipe_oauth_app":"bound", "custom":true});
+        let original = token.clone();
+        for tenant in [None, Some("other"), Some(" acme ")] {
+            assert!(super::stamp_zendesk_metadata(&mut token, tenant, true).is_err());
+            assert_eq!(token, original);
+        }
+        super::stamp_zendesk_metadata(&mut token, Some("acme"), true).unwrap();
+        assert_eq!(token["subdomain"], "acme");
+        assert_eq!(token["workspace_name"], "acme");
+        assert_eq!(token["_screenpipe_oauth_app"], "bound");
+        assert_eq!(
+            derive_effective_instance("zendesk", None, &token).as_deref(),
+            Some("acme")
+        );
+        assert_eq!(
+            derive_effective_instance("zendesk", Some("acme".into()), &token).as_deref(),
+            Some("acme")
+        );
+        let mut legacy = json!({"subdomain":"old", "workspace_name":"keep"});
+        super::stamp_zendesk_metadata(&mut legacy, Some("Legacy"), false).unwrap();
+        assert_eq!(legacy["subdomain"], "Legacy");
+        assert_eq!(legacy["workspace_name"], "keep");
+        assert!(legacy.get("_screenpipe_oauth_app").is_none());
     }
 
     #[tokio::test]

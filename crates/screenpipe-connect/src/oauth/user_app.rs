@@ -40,11 +40,16 @@ enum TokenMetadata {
     Github,
     Slack,
     Zoom,
+    Zendesk,
 }
 
 pub(super) mod slack;
+pub(super) mod zendesk;
 pub(super) mod zoom;
 pub use slack::load_oauth_json as load_slack_oauth_json;
+pub use zendesk::{
+    bound_subdomain as bound_zendesk_subdomain, load_oauth_json as load_zendesk_oauth_json,
+};
 pub use zoom::{cancel_loopback, ZoomLoopback};
 
 #[derive(Clone, Copy)]
@@ -108,6 +113,11 @@ fn provider(integration_id: &str) -> Result<Provider> {
             policy.metadata = TokenMetadata::Zoom;
             "https://zoom.us/oauth/token"
         }
+        "zendesk" => {
+            policy.metadata = TokenMetadata::Zendesk;
+            policy.encoding = TokenEncoding::Json;
+            "https://{subdomain}.zendesk.com/oauth/tokens"
+        }
         "github" => {
             policy.metadata = TokenMetadata::Github;
             policy.secret_required = true;
@@ -155,6 +165,7 @@ pub struct UserAppFlow {
     verifier: String,
     pkce: bool,
     redirect_uri: Option<String>,
+    subdomain: Option<String>,
 }
 
 impl UserAppFlow {
@@ -189,12 +200,26 @@ impl UserAppFlow {
     }
 }
 
-fn token_endpoint(integration_id: &str) -> Result<&'static str> {
+fn endpoint_template(integration_id: &str) -> Result<&'static str> {
     Ok(provider(integration_id)?.endpoint)
 }
 
+fn token_endpoint(integration_id: &str) -> Result<&'static str> {
+    if integration_id == "zendesk" {
+        bail!("OAuth app requires a bound Zendesk subdomain");
+    }
+    endpoint_template(integration_id)
+}
+
+fn endpoint_for(integration_id: &str, subdomain: Option<&str>) -> Result<String> {
+    if integration_id == "zendesk" {
+        return zendesk::endpoint(subdomain.unwrap_or(""));
+    }
+    Ok(token_endpoint(integration_id)?.to_owned())
+}
+
 pub fn supports_user_app(integration_id: &str) -> bool {
-    token_endpoint(integration_id).is_ok()
+    provider(integration_id).is_ok()
 }
 
 pub fn validate_user_app(app: &UserOAuthApp) -> Result<()> {
@@ -225,7 +250,7 @@ pub fn validate_user_app_for(integration_id: &str, app: &UserOAuthApp) -> Result
 }
 
 async fn load_user_app(store: &SecretStore, integration_id: &str) -> Result<Option<UserOAuthApp>> {
-    token_endpoint(integration_id)?;
+    provider(integration_id)?;
     let app: Option<UserOAuthApp> = store
         .get_json(&format!("{APP_PREFIX}{integration_id}"))
         .await
@@ -261,7 +286,7 @@ pub async fn user_app_status(
 }
 
 pub async fn delete_user_app(store: &SecretStore, integration_id: &str) -> Result<()> {
-    token_endpoint(integration_id)?;
+    provider(integration_id)?;
     store
         .delete(&format!("{APP_PREFIX}{integration_id}"))
         .await
@@ -274,7 +299,7 @@ fn fingerprint(integration_id: &str, app: &UserOAuthApp) -> Result<String> {
         "user-app-v1",
         integration_id,
         &app.client_id,
-        token_endpoint(integration_id)?,
+        endpoint_template(integration_id)?,
         app.client_secret.is_some(),
     ))?;
     Ok(format!("{:x}", Sha256::digest(identity)))
@@ -296,6 +321,7 @@ pub async fn begin_user_app_oauth(
         client_id: app.client_id,
         verifier: URL_SAFE_NO_PAD.encode(random),
         redirect_uri: None,
+        subdomain: None,
     }))
 }
 
@@ -313,15 +339,39 @@ async fn bound_app(
     Ok(app)
 }
 
+async fn bound_token_app(
+    store: &SecretStore,
+    integration_id: &str,
+    token: &Value,
+) -> Result<UserOAuthApp> {
+    let binding = token
+        .get(APP_FIELD)
+        .ok_or_else(|| anyhow!("OAuth app binding is missing; authorize again"))?;
+    if integration_id != "zendesk" {
+        return bound_app(store, integration_id, binding).await;
+    }
+    let app = load_user_app(store, integration_id)
+        .await?
+        .ok_or_else(|| anyhow!("OAuth app is missing; authorize again with your app"))?;
+    let expected = zendesk::binding(
+        &fingerprint(integration_id, &app)?,
+        zendesk::subdomain(token)?,
+    )?;
+    if binding.as_str() != Some(expected.as_str()) {
+        bail!("OAuth app changed; authorize again with your app");
+    }
+    Ok(app)
+}
+
 pub(super) async fn validate_token_binding(
     store: Option<&SecretStore>,
     integration_id: &str,
     token: &Value,
 ) -> Result<()> {
-    if let Some(binding) = token.get(APP_FIELD) {
+    if token.get(APP_FIELD).is_some() {
         let store = store
             .ok_or_else(|| anyhow!("OAuth app requires the credential store; authorize again"))?;
-        bound_app(store, integration_id, binding).await?;
+        bound_token_app(store, integration_id, token).await?;
     }
     Ok(())
 }
@@ -377,7 +427,10 @@ async fn token_request(
     let request = match policy.metadata {
         TokenMetadata::Notion => request.header("Notion-Version", "2026-12-01"),
         TokenMetadata::Github => request.header(reqwest::header::ACCEPT, "application/json"),
-        TokenMetadata::Common | TokenMetadata::Slack | TokenMetadata::Zoom => request,
+        TokenMetadata::Common
+        | TokenMetadata::Slack
+        | TokenMetadata::Zoom
+        | TokenMetadata::Zendesk => request,
     };
     let request = match policy.encoding {
         TokenEncoding::Form => request.form(&form),
@@ -408,6 +461,10 @@ async fn token_request(
             } else if policy.metadata == TokenMetadata::Slack {
                 serde_json::from_slice::<Value>(&bytes)
                     .is_ok_and(|value| slack::invalid_refresh(&value))
+            } else if policy.metadata == TokenMetadata::Zendesk {
+                matches!(status.as_u16(), 400 | 401)
+                    && serde_json::from_slice::<Value>(&bytes)
+                        .is_ok_and(|value| value["error"].as_str() == Some("invalid_grant"))
             } else {
                 super::looks_like_invalid_grant(status, &String::from_utf8_lossy(&bytes))
             },
@@ -434,6 +491,14 @@ async fn token_request(
         return zoom::project(&value).ok_or_else(|| {
             failure(
                 "OAuth app token response has invalid Zoom credentials",
+                Some(status),
+            )
+        });
+    }
+    if policy.metadata == TokenMetadata::Zendesk {
+        return zendesk::project(&value).ok_or_else(|| {
+            failure(
+                "OAuth app token response has invalid Zendesk credentials",
                 Some(status),
             )
         });
@@ -575,15 +640,8 @@ pub async fn exchange_user_app_code(
     code: &str,
     redirect_uri: &str,
 ) -> Result<Value> {
-    exchange_user_app_code_at(
-        store,
-        integration_id,
-        flow,
-        code,
-        redirect_uri,
-        token_endpoint(integration_id)?,
-    )
-    .await
+    let endpoint = endpoint_for(integration_id, flow.subdomain.as_deref())?;
+    exchange_user_app_code_at(store, integration_id, flow, code, redirect_uri, &endpoint).await
 }
 
 async fn exchange_user_app_code_at(
@@ -603,6 +661,14 @@ async fn exchange_user_app_code_at(
         bail!("OAuth app authorization flow does not match this connector");
     }
     let binding = Value::String(flow.fingerprint.clone());
+    let token_binding = if integration_id == "zendesk" {
+        Value::String(zendesk::binding(
+            &flow.fingerprint,
+            flow.subdomain.as_deref().unwrap_or(""),
+        )?)
+    } else {
+        binding.clone()
+    };
     let app = bound_app(store, integration_id, &binding).await?;
     let policy = provider(integration_id)?;
     let mut form = vec![("code", code), ("redirect_uri", redirect_uri)];
@@ -611,6 +677,9 @@ async fn exchange_user_app_code_at(
     }
     if flow.pkce {
         form.push(("code_verifier", flow.verifier.as_str()));
+    }
+    if integration_id == "zendesk" {
+        form.push(("scope", zendesk::SCOPE));
     }
     let mut token = token_request(endpoint, &form, &app, policy, false)
         .await
@@ -623,7 +692,10 @@ async fn exchange_user_app_code_at(
         token = request_installation_token(endpoint, &app, installation).await?;
     }
     bound_app(store, integration_id, &binding).await?;
-    token[APP_FIELD] = binding;
+    if integration_id == "zendesk" {
+        token["subdomain"] = Value::String(flow.subdomain.clone().expect("validated Zendesk flow"));
+    }
+    token[APP_FIELD] = token_binding;
     Ok(token)
 }
 
@@ -753,14 +825,15 @@ pub(super) async fn refresh_bound_token(
     instance: Option<&str>,
     stored: Value,
 ) -> Result<String> {
-    refresh_bound_token_at(
-        store,
+    let endpoint = endpoint_for(
         integration_id,
-        instance,
-        stored,
-        token_endpoint(integration_id)?,
-    )
-    .await
+        if integration_id == "zendesk" {
+            Some(zendesk::subdomain(&stored)?)
+        } else {
+            None
+        },
+    )?;
+    refresh_bound_token_at(store, integration_id, instance, stored, &endpoint).await
 }
 
 async fn refresh_bound_token_at(
@@ -784,9 +857,14 @@ async fn refresh_bound_token_at(
     if is_zoom {
         zoom::validate_stored(&stored)?;
     }
+    let is_zendesk = integration_id == "zendesk";
+    if is_zendesk {
+        zendesk::validate_stored(&stored)?;
+        zendesk::validate_slot(&stored, instance)?;
+    }
     let coordinated = matches!(
         integration_id,
-        "notion" | "jira" | "github" | "slack" | "zoom"
+        "notion" | "jira" | "github" | "slack" | "zoom" | "zendesk"
     );
     let lock = if coordinated {
         Some(refresh_lock(store, integration_id, instance, None)?)
@@ -802,7 +880,7 @@ async fn refresh_bound_token_at(
         let binding = stored
             .get(APP_FIELD)
             .ok_or_else(|| anyhow!("OAuth app binding is missing; authorize again"))?;
-        bound_app(store, integration_id, binding).await?;
+        bound_token_app(store, integration_id, &stored).await?;
         // 锁内精确重读，不用默认槽回退，也不复活已被断开的账号。
         let current: Value = store
             .get_json(&key)
@@ -821,6 +899,11 @@ async fn refresh_bound_token_at(
         if is_zoom {
             zoom::validate_stored(&current)?;
         }
+        if is_zendesk {
+            zendesk::validate_stored(&current)?;
+            zendesk::validate_slot(&current, instance)?;
+            bound_token_app(store, integration_id, &current).await?;
+        }
         if current != stored && super::oauth_json_has_valid_access_token(&current) {
             return Ok(current["access_token"]
                 .as_str()
@@ -830,18 +913,18 @@ async fn refresh_bound_token_at(
         stored = current;
     }
     for attempt in 0..2 {
-        let binding = stored
-            .get(APP_FIELD)
-            .ok_or_else(|| anyhow!("OAuth app binding is missing; authorize again"))?;
-        let app = bound_app(store, integration_id, binding).await?;
+        let app = bound_token_app(store, integration_id, &stored).await?;
         let refresh = stored["refresh_token"]
             .as_str()
             .ok_or_else(|| anyhow!("OAuth app token has no refresh_token"))?;
-        let form = [("grant_type", "refresh_token"), ("refresh_token", refresh)];
+        let mut form = vec![("grant_type", "refresh_token"), ("refresh_token", refresh)];
+        if is_zendesk {
+            form.push(("scope", zendesk::SCOPE));
+        }
         match token_request(endpoint, &form, &app, policy, true).await {
             Ok(response) => {
                 if coordinated {
-                    bound_app(store, integration_id, binding).await?;
+                    bound_token_app(store, integration_id, &stored).await?;
                     let latest: Option<Value> = store
                         .get_json(&key)
                         .await
@@ -856,6 +939,8 @@ async fn refresh_bound_token_at(
                     .to_owned();
                 let merged = if is_slack {
                     slack::merge_refresh(&stored, &response)?
+                } else if is_zendesk {
+                    zendesk::merge_refresh(&stored, &response)
                 } else {
                     super::merge_refresh_response(&stored, &response)
                 };
@@ -878,6 +963,10 @@ async fn refresh_bound_token_at(
                             && (!is_slack
                                 || (slack::validate_stored(&fresh).is_ok()
                                     && slack::same_identity(&stored, &fresh)))
+                            && (!is_zendesk
+                                || (zendesk::validate_stored(&fresh).is_ok()
+                                    && zendesk::validate_slot(&fresh, instance).is_ok()
+                                    && zendesk::subdomain(&stored)? == zendesk::subdomain(&fresh)?))
                         {
                             stored = fresh;
                             continue;
@@ -902,6 +991,9 @@ mod t006_slack_tests;
 
 #[cfg(test)]
 mod t006_zoom_tests;
+
+#[cfg(test)]
+mod t006_zendesk_tests;
 
 #[cfg(test)]
 mod tests {

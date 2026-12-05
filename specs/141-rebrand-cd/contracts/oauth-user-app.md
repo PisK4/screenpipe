@@ -200,3 +200,36 @@ Tauri 回调优先级与端口守卫另有源码测试，仅可经获准的官�
 ### 验证与交付
 
 先入口行为红，再实现协议与真实 loopback 生命周期测试；先 list 后 run，Rust 1.94、locked／offline、独占数据目录及代理变量守卫（非 OS 级断网）。覆盖授权／换码同 URI、S256、请求字段、坏 app／错配零请求、精确槽位并发与写前保护、旧十三家指纹、旧 Zoom 路线、超时／取消／错误关闭、HTTP 边界与秘密不回显。engine 配置单独验证，Tauri 源码测试未获原生队列排期仍 blocked，不裸跑。同步 feature／索引、research／plan／tasks／acceptance 并独立提交；T006 仍 `[ ]`，FR／SC 不提升，生产默认 broker 未退出。
+
+## T006 Zendesk 租户绑定切片（2026-12-05，实施合同）
+
+### 官方依据与外部前提
+
+四份官方原页分别保存于独占目录，不执行下载内容：
+
+| 原页 | 本机文件 | SHA-256 |
+|---|---|---|
+| [注册](https://support.zendesk.com/hc/en-us/articles/4408845965210-Using-OAuth-authentication-with-your-application) | `target/t006-zendesk-setup-source.CfIgAZ/page.html` | `cc508cfb941254889e389747c62a270eac2d943e032d88db8d6b12d172da793c` |
+| [PKCE](https://developer.zendesk.com/documentation/authentication/oauth-pkce/) | `target/t006-zendesk-pkce-source.d69PSP/page.html` | `6f3ef053ab0b7a1d5c7de0c80609f78c50318dd4dd3c57d65e9675da7d390f75` |
+| [Grant API](https://developer.zendesk.com/api-reference/ticketing/oauth/grant_type_tokens/) | `target/t006-zendesk-grant-source.xcI8oc/page.html` | `b84adb34b393fd6c81687fd07ff75791ebdf317c365cb6736b9b874ca794bd33` |
+| [刷新](https://developer.zendesk.com/documentation/authentication/refresh-token/) | `target/t006-zendesk-refresh-source.hdGASr/page.html` | `34bdf18cbf7eb608c627a94daaf28bafb73f01d512c43aa0b144f115a548410a` |
+
+注册页明确允许 localhost／127.0.0.1 使用 HTTP；不外推动态端口规则。新路线沿用固定 `http://localhost:3030/connections/oauth/callback` 与登记 pending 前的 3030 守卫，完整 URI 的供应商匹配规则未核实。public client 必须 PKCE，可以省略 secret；本片 public／带 secret 配置均使用 S256，secret 可选而非禁止。用户须自行创建可用 client、登记本地 callback、允许现有 `read write` scopes 并重新授权；真实前提仍 blocked，不把本地测试样例当 global app 的生产成功证据。
+
+Grant API 明写 token 请求必须指定 scope，支持 JSON 或 form；交换／刷新均发送现有 `read write`，不扩权。刷新单次消费，同时使旧 access／refresh 失效。access TTL 对部分旧 client 可以为 null；采用实际正整数 TTL，不伪造过期时间，不把缺 TTL 与缺 refresh 混为一谈。
+
+### 最小完整实现
+
+- app 配置保持 `client_id`／可选 `client_secret` 两字段，不新增子域或任意 endpoint 输入。`provider` 支持判断与端点渲染分开；静态 `token_endpoint` 不返回可被误执行的模板。仅 Zendesk 由严格子域渲染 `https://<subdomain>.zendesk.com/oauth/tokens`，拒空、超过 63 字节、非小写 ASCII 字母数字／中间连字符及首尾连字符，拒 URL、点号、端口、空格和路径。
+- `UserAppFlow.bind_zendesk_subdomain` 只能绑定一次，返回由同一已校验子域生成的授权 URL。token 绑定为 `SHA-256(JSON(["user-app-zendesk-v1", 原 app 指纹, 完整租户 token endpoint]))`；原 app 指纹以端点模板作逻辑身份，旧十四家的指纹字节不变。同一 global app 可绑定多个租户；每个 token 单独核对子域摘要，改 token.subdomain 而不重绑即拒绝。
+- 换码前后核对当前 app，绑定未就绪或 callback 不是固定同值 URI时请求前拒绝。使用 flow 子域渲染端点，并由 connect crate 写入相同 token.subdomain／绑定；Tauri 不覆盖新绑定子域，保存槽位必须是该子域。旧无绑定 relay 仍按原代码写入，不迁移旧账号。
+- JSON body 交换发送 client_id、code、redirect_uri、grant_type=authorization_code、code_verifier、scope；刷新发送 client_id、grant_type=refresh_token、refresh_token、scope。配置 secret 时追加 client_secret，不发 Basic／Authorization；刷新不发 redirect_uri 或 PKCE。继承禁重定向、10s connect／30s request、1 MiB 和固定安全错误。
+- 小型 Zendesk 投影只保留 access／refresh／bearer、可选 scope、expires_in／refresh_token_expires_in；access 与 refresh 必需且非空，TTL 若非 null 必须正整数且加法不溢出。未知 metadata 与伪造子域／绑定不落盘；响应未给 access TTL 时移除旧 expires_in／expires_at，避免沿用失效的旧截止时间。已有账号 metadata 保留。
+- 刷新从已存 token 的已绑定子域渲染端点，不从请求 instance 或手工凭据取。纳入同进程同一 SecretStore 精确槽位锁，锁内重读、成功写前再比对；仅精确 invalid_grant 且同步到同绑定／同子域的不同 refresh token 时重试一次，invalid_scope 不重试。断开、重连、换 app 或同步替换时不覆盖最后字节；不宣称跨进程锁或数据库原子 CAS。
+- 新绑定缓存读取也先验证 app／子域／精确槽位。test 和代理共用按需刷新后精确重读的完整 token 快照，不把旧子域与另一时刻的 access token 拼起来；已选中绑定 OAuth 时，显式 instance 或非空手工子域冲突固定错误拒绝，不降级手工 Basic。代理仅用该快照的子域渲染 host。旧无绑定 OAuth 路线保留。
+- 仅在没有选中 OAuth 账号时，非空手工子域若不匹配任何绑定槽名或其 token 子域，才返回 None 交回原 Basic 路线；存在绑定账号但手工子域缺失／为空，或匹配任一绑定槽／子域时仍拒绝，存储故障也不能降级。唯一可恢复绑定账号且 instance=None 时，既有 Fallback B 会先选中该账号，另一租户的手工子域仍作为冲突拒绝；不复刻原实现静默优先 OAuth 的行为。独立审查发现并红测复现的无关手工租户误拒，只修 selector 无结果分支，已选中 token 后的槽位／子域／app 校验不变。
+- owner-only、拒 Pipe、GET 不回显 secret、DELETE 只删 app 沿用；配置接口支持集扩到十五家。Calendly／QuickBooks 不在本片改路线。
+
+### 验证与交付
+
+先入口行为红，再补逐协议、子域摘要／越界、并发／同步轮换／写前保护、缓存和消费读取、owner 与旧路线测试。使用新记录名先 list 后 run，Rust 1.94、locked／offline、独占数据目录、代理变量守卫（非 OS 级断网）；engine 仅命令级借现有 ORT。Tauri 接线有源码测试但未经官方排期即未编译／未执行，保持 blocked。同步 feature／索引、research／plan／tasks／acceptance 后独立提交；T006 保持 `[ ]`，真实生产 endpoint、浏览器与 scheduler 整链未验，C／FR／SC 不提升。

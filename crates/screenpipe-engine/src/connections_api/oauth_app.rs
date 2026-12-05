@@ -331,6 +331,7 @@ mod tests {
             "github",
             "slack",
             "zoom",
+            "zendesk",
         ] {
             let (status, value, _) = call(
                 &app,
@@ -352,7 +353,7 @@ mod tests {
             "github_issues",
             "slack:injected",
             "zoom:injected",
-            "zendesk",
+            "zendesk:injected",
             "calendly",
             "quickbooks",
             "not-a-provider",
@@ -388,15 +389,21 @@ mod tests {
 
     #[tokio::test]
     async fn t006_slack_public_app_keeps_owner_boundary_and_preserves_accounts() {
-        assert_public_app_owner_boundary("slack").await;
+        assert_public_app_owner_boundary("slack", false).await;
     }
 
     #[tokio::test]
     async fn t006_zoom_public_app_keeps_owner_boundary_and_preserves_accounts() {
-        assert_public_app_owner_boundary("zoom").await;
+        assert_public_app_owner_boundary("zoom", false).await;
     }
 
-    async fn assert_public_app_owner_boundary(id: &str) {
+    #[tokio::test]
+    async fn t006_zendesk_public_app_keeps_owner_boundary_and_preserves_accounts() {
+        // Zendesk 的 client_secret 可选：省略、null、带 secret 都必须能保存。
+        assert_public_app_owner_boundary("zendesk", true).await;
+    }
+
+    async fn assert_public_app_owner_boundary(id: &str, secret_allowed: bool) {
         let (store, _pool) = memory_store().await;
         let app_key = format!("oauth-app:{id}");
         let account_keys = [format!("oauth:{id}"), format!("oauth:{id}:named-account")];
@@ -469,18 +476,34 @@ mod tests {
             Some(&valid_put_body()),
         )
         .await;
-        assert_eq!(status, StatusCode::BAD_REQUEST);
-        assert_eq!(value, json!({"error":"invalid OAuth app configuration"}));
-        assert!(!text.contains(SYNTHETIC_SECRET));
-        assert_eq!(store.get(&app_key).await.unwrap(), before);
-        let (status, value, text) = call(&app, Method::GET, &uri, Some(OWNER_KEY), None).await;
-        assert_eq!(status, StatusCode::OK);
-        assert_eq!(
-            value,
-            json!({"configured":true, "client_id":"public-client", "has_client_secret":false})
-        );
-        assert!(!text.contains(SYNTHETIC_SECRET));
-        assert!(!text.contains("keep-owner-user"));
+        if secret_allowed {
+            // Zendesk 允许 secret；保存后 GET 只报告存在性，不回显 secret 或账号。
+            assert_eq!(status, StatusCode::OK);
+            assert_eq!(value, json!({"configured":true}));
+            assert!(!text.contains(SYNTHETIC_SECRET));
+            assert_ne!(store.get(&app_key).await.unwrap(), before);
+            let (status, value, text) = call(&app, Method::GET, &uri, Some(OWNER_KEY), None).await;
+            assert_eq!(status, StatusCode::OK);
+            assert_eq!(
+                value,
+                json!({"configured":true, "client_id":"client-id-123", "has_client_secret":true})
+            );
+            assert!(!text.contains(SYNTHETIC_SECRET));
+            assert!(!text.contains("keep-owner-user"));
+        } else {
+            assert_eq!(status, StatusCode::BAD_REQUEST);
+            assert_eq!(value, json!({"error":"invalid OAuth app configuration"}));
+            assert!(!text.contains(SYNTHETIC_SECRET));
+            assert_eq!(store.get(&app_key).await.unwrap(), before);
+            let (status, value, text) = call(&app, Method::GET, &uri, Some(OWNER_KEY), None).await;
+            assert_eq!(status, StatusCode::OK);
+            assert_eq!(
+                value,
+                json!({"configured":true, "client_id":"public-client", "has_client_secret":false})
+            );
+            assert!(!text.contains(SYNTHETIC_SECRET));
+            assert!(!text.contains("keep-owner-user"));
+        }
         let (status, value, _) = call(&app, Method::DELETE, &uri, Some(OWNER_KEY), None).await;
         assert_eq!(status, StatusCode::OK);
         assert_eq!(value, json!({"success":true}));

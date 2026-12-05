@@ -133,7 +133,7 @@ async fn t006_slack_public_config_rejects_secret_without_replacing_app() {
     for id in [
         "slack:injected",
         "slack-gov",
-        "zendesk",
+        "zendesk:injected",
         "zoom:injected",
         "calendly",
         "quickbooks",

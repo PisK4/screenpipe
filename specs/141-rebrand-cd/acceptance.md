@@ -578,6 +578,187 @@ PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" rustf
 
 **保留边界**：成功 provider 请求为 loopback mock，未实测真实 Zoom app、固定生产 endpoint、scheduler 整链、真实 App 或其他平台。没有 push／merge／发布／安装，没有读取、迁移或清理真实 SecretStore、用户配置、MCP、Pipe、workflow 或录制。普通 OAuth 默认仍为 `https://screenpi.pe/api/oauth/exchange`，未配置 app 的新授权与无绑定旧 token 保持旧路线；T006 仍 `[ ]`，FR／SC 矩阵、其他 Task 勾选、C／SC-001 与 140 T020／T021 义务不提升。以上新增节之外的历史验收原文保持不变。
 
+## T006 Zendesk 租户绑定切片（2026-12-05）
+
+**范围与基线**：在 Zoom 机制提交 `6f9f9ce640a711421d4f1701097af33629cb5545` 上增加 Zendesk 自带 app 的租户绑定、直连交换／刷新及完整消费快照；支持配置从十四家扩到十五家，app 仍只有 client_id／可选 secret，不新增子域配置或任意 URL。实施依据见 [Zendesk 合同](contracts/oauth-user-app.md#t006-zendesk-租户绑定切片2026-12-05实施合同)。下述 check2 记录在同一基线 HEAD、同一组二十项源码字节下分别编译收集和执行；Tauri 文件纳入身份不表示被 workspace crate 测试编译。Zoom 节及 T023 等历史节保持原文，其中 Zendesk 当时的 blocked 描述只适用于该历史切片；本节新增的机制通过不回写历史状态。
+
+### 现行机制与用户边界
+
+- 严格子域只接受 1–63 字节的小写 ASCII 字母、数字及中间连字符，拒绝首尾连字符、URL、点号、路径、端口、空格和大写。flow 只绑定一次；授权 URL 与换码 endpoint 来自同一子域。provider 支持判断、静态模板与可执行 endpoint 分离，不能执行未绑定模板。
+- 原 app 指纹使用固定 endpoint 模板，旧十四家指纹不变；Zendesk token 另摘要 app 指纹与完整租户 endpoint。同一 global app 可用于多个租户，但改 token.subdomain、错实例槽或换 app 不能沿用旧绑定。secret 原地轮换仍使用新 secret，不摘要 secret 原文。
+- 沿用 `http://localhost:3030/connections/oauth/callback`；Tauri 在登记 pending 前绑定严格子域、检查 3030，保存槽位＝子域，metadata 只核对不改绑。官方注册页允许 localhost／127.0.0.1 使用 HTTP，但完整 URI／端口匹配规则和真实 client 接受性未核实，不套用 Zoom 忽略端口规则。
+- JSON 直连 `https://<subdomain>.zendesk.com/oauth/tokens`，S256、既有 `read write` scope；secret 可选，不发 Basic／Authorization。刷新不发 redirect_uri 或 PKCE。10 秒 connect／30 秒 request、禁 redirect、1 MiB 响应上限与固定安全错误沿用共享实现。
+- 严格投影有效 access／refresh／bearer、可选 scope 和实际 TTL；非 null TTL 必须正整数且安全相加。缺失／null access TTL 清旧 expires_in／expires_at，缺 refresh TTL 清旧字段，不伪造期限。未知回显、伪造子域／绑定不落盘，已有账号 metadata 保留。
+- 刷新 endpoint 只从已存 token 子域生成；同进程同一 SecretStore 的精确槽位锁内重读、复用有效结果、请求后重查 app 与槽位，断开／重连／换租户／同步替换不覆盖。仅 400／401 JSON error 精确等于 invalid_grant，且同步到同绑定／租户的不同 refresh token 时重试一次；invalid_scope、仅正文包含 invalid_grant、403 不重试。不宣称跨进程锁或数据库原子 CAS。
+- 连接 Test 与 proxy 共用完整快照 loader，刷新后只精确重读原槽；地址子域与 Bearer 从同一份 JSON 取得。绑定、显式实例／非空手工子域冲突、歧义及存储读取失败直接报错，不降级 Basic。通用 resolve_base_url 仍是 creds 优先，Zendesk loader 在此前拒绝冲突，不宣称全局解析规则已改。
+- owner-only 配置保留拒 Pipe、GET 不泄 secret、DELETE 只删 app，默认／具名账号字节不变；无绑定旧 OAuth、纯手工凭据、未配置 app 的旧 relay／broker 均保留，不自动迁移或接管。
+
+### check2 二十项源码身份
+
+十二条记录中的 sources_sha256 完全相同，最终提交必须与下列被测字节一致；不是 Zoom final4 的十二项，也不是早期 Zendesk 的十五／十六项集合。
+
+| 路径 | SHA-256 |
+|---|---|
+| `crates/screenpipe-connect/src/oauth.rs` | `114dc39e37f1d9d38d039f9240a726ec5de3e505efa4b7c831ee2f03dc6f89ec` |
+| `crates/screenpipe-connect/src/oauth/user_app.rs` | `ef56f2c9d815d4c17ccbae3d4aa7df9490e3f8458383e0c7ecf302efdffe8147` |
+| `crates/screenpipe-connect/src/oauth_refresh_scheduler.rs` | `02be222883d0ec87d7cad0adffd19f473b722e1c7a9ba50e8b31e3383bfe0c73` |
+| `crates/screenpipe-connect/src/connections/zendesk.rs` | `57f5acc3d8af010f633c1e236fa7422236e2e6d2b42e47a2787c2c6a17fbe678` |
+| `crates/screenpipe-connect/src/connections/mod.rs` | `574bf9d44ec3e66d5ba485d8589f68774bf1419d82e6f185adb22f0745e5ccbb` |
+| `crates/screenpipe-connect/Cargo.toml` | `77eac91194eba0ba59a4130175d7ad1183ec064c69950965711b943cec7a05a8` |
+| `crates/screenpipe-engine/src/connections_api.rs` | `f1163040ee44d1b5fd2535543c45754a83e5e6bfe6c8fccd6f2785cd6c5af767` |
+| `crates/screenpipe-engine/Cargo.toml` | `35ae830a016387ae47f5b0bac31027f889f03f2acbcb1d34e5843e640b16e918` |
+| `crates/screenpipe-engine/src/connections_api/oauth_app.rs` | `896540ef8ed8a364278fcc0edbce8c43fc4d562af826215dc44e6c60b7f4d9e1` |
+| `crates/screenpipe-engine/src/connections_api/credential_proxy.rs` | `529eaaebf2f03afb00e52a3aad9790520d48cdfda4a1f2faf177e60a1293fc18` |
+| `apps/screenpipe-app-tauri/src-tauri/src/oauth.rs` | `034fbd2fb75367ee3b76e1346613180ea590a00e0eae8a6ba771acb25fe54066` |
+| `Cargo.lock` | `83a750557e1404638d3cb5506895e6e4cec36ad4292642bcd5a54a322c69eece` |
+| `crates/screenpipe-connect/src/oauth/user_app/provider_tests.rs` | `f1e996651694b536e8e9426dd861080870b722b6780fee5f1afd12b5b5b59960` |
+| `crates/screenpipe-connect/src/oauth/user_app/slack.rs` | `d50973ae3e7b744755a485f0c73c3d38e466e5051a98059031f305f6d8880271` |
+| `crates/screenpipe-connect/src/oauth/user_app/t005_tests.rs` | `29ee8e93ed70cdd559201e9bd25b3dbc97fc6b9bdced19e41c879eef753abd90` |
+| `crates/screenpipe-connect/src/oauth/user_app/t006_slack_tests.rs` | `ae26f6cad90e04cf5d5d95a003801ce688f4b3498d338b5a03d0b070ba8b16dd` |
+| `crates/screenpipe-connect/src/oauth/user_app/t006_zendesk_tests.rs` | `e59a8237124d0e8403d3e570449b4e86afe2791551cefde7e1ccc59189f13b5b` |
+| `crates/screenpipe-connect/src/oauth/user_app/t006_zoom_tests.rs` | `8a1aaffaefc89a16355ddf8145f7457c48b676210382f58bdda20c888f0755fc` |
+| `crates/screenpipe-connect/src/oauth/user_app/zendesk.rs` | `9185790ec85fb5f9980eabb38543fc206b7cb157b4cf70f55d288fa440e5d4f3` |
+| `crates/screenpipe-connect/src/oauth/user_app/zoom.rs` | `e3bb42f248a7b696ac209d819bb22bc54690976c8774d1952ea7582e8d20db16` |
+
+### 精确命令、环境与实际结果
+
+runner 为 ignored 本机证据工具 `target/t006-zendesk-eval.OPwsjZ/run-eval.py`，每次新建独占 `<name>-data`，记录 argv／cwd／HEAD／rustc／环境白名单／二十项摘要／exit／stdout／stderr／sources_unchanged。工作目录是本 worktree，工具链 `rustc 1.94.0 (4a4ef493e 2026-03-02)`，PATH 前置对应 bin，CARGO_NET_OFFLINE=true；没有安装依赖。六个大小写 proxy 变量指向本次 bind 但不 listen、持有至子进程退出的 loopback socket，NO_PROXY/no_proxy=localhost,127.0.0.1,::1；这是代理变量守卫，**不是 OS 级断网**。engine 仅命令级借本机 ORT，并移除 ORT_PREFER_DYNAMIC_LINK；ORT_LIB_PATH 为 `/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4`，静态库 SHA-256 沿用 `4d53c916ea95f09203324f9aad7b76f75c16d8a4bc98f8a949ea0ac73c07604d`，不代表来源／许可／可分发已验。
+
+```bash
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py zd-check2-list screenpipe-connect oauth::user_app::t006_zendesk_tests:: --list
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py zd-check2-run screenpipe-connect oauth::user_app::t006_zendesk_tests::
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py connect-check2-list screenpipe-connect oauth:: --list
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py connect-check2-run screenpipe-connect oauth::
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py scheduler-check2-list screenpipe-connect oauth_refresh_scheduler::tests:: --list
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py scheduler-check2-run screenpipe-connect oauth_refresh_scheduler::tests::
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py engine-app-check2-list screenpipe-engine connections_api::oauth_app::tests:: --list
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py engine-app-check2-run screenpipe-engine connections_api::oauth_app::tests::
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py engine-proxy-check2-list screenpipe-engine connections_api::credential_proxy::tests:: --list
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py engine-proxy-check2-run screenpipe-engine connections_api::credential_proxy::tests::
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py engine-resolve-check2-list screenpipe-engine connections_api::tests::test_resolve_ --list
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py engine-resolve-check2-run screenpipe-engine connections_api::tests::test_resolve_
+```
+
+底层 argv 为 `cargo test --locked --offline -q -p <package> --lib <filter>`，list 命令末尾追加 `-- --list`；list 只证明编译／收集，不计为断言执行。十二条记录全部 exit 0、sources_unchanged=true：
+
+| 记录前缀（均含 list／run） | 实际收集 | run 断言结果 | list／run stderr |
+|---|---:|---|---|
+| `zd-check2` | 17 | `17 passed; 0 failed; 312 filtered out` | 各 0 B |
+| `connect-check2` | 148 | `148 passed; 0 failed; 181 filtered out` | 各 0 B |
+| `scheduler-check2` | 15 | `15 passed; 0 failed; 314 filtered out` | 各 0 B |
+| `engine-app-check2` | 14 | `14 passed; 0 failed; 1744 filtered out` | 各 2661 B，既有 unused／dead_code 告警 |
+| `engine-proxy-check2` | 5 | `5 passed; 0 failed; 1753 filtered out` | 各 2661 B，同上 |
+| `engine-resolve-check2` | 22 | `22 passed; 0 failed; 1736 filtered out` | 各 2661 B，同上 |
+
+**148 项共享 OAuth 已包含 Zendesk 17 项、Zoom 16 项和 Slack 20 项；六组不相加，历史 16／131／13、20／115／3／12／5、95、77／10、65／9 不累加也不改绑。**
+
+### 红绿、消费错误与编译失败轨迹
+
+| 独立记录 | 实际结果与修复 |
+|---|---|
+| `zendesk-red-list` | exit 101，E0428：测试模块挂载重复；未执行断言，只删除重复声明、保留一份 |
+| `zendesk-red2-list`／`zendesk-red2-run` | list exit 0 收集 8；run exit 101，`0 passed; 8 failed; 312 filtered out`，是入口行为红 |
+| `zendesk-impl1-list`／`zendesk-impl1-run` | 旧八项身份下 list／run 均 exit 0，`8 passed; 0 failed; 312 filtered out`，不替代当前十七项 |
+| `zendesk-consumer-red-list`／`zendesk-consumer-red-run` | list exit 0 收集 13；run exit 101，`11 passed; 2 failed; 312 filtered out`：子域实例身份为 None 而不是 t006-zd-write，以及坏候选 JSON 被 Option 回退吞掉；分别补带绑定 Zendesk identity／写槽验证和候选键逐个 get_json 的固定错误传播 |
+| `engine-impl1-list` | exit 0 收集 11 项 resolve_base_url，只是历史编译收集，不冒充执行或本轮 22 项 |
+| `zd-check1-list` | exit 101，E0603：父层 oauth.rs 不能调用 pub(super) subdomain；最小改为 pub(in crate::oauth)，后续链未执行，不称行为红 |
+| 十二条 `*-check2-*` | 扩为二十项身份并完成最小可见性修复后，六组先 list 再 run，结果见上表 |
+
+以上红／旧绿／check1 JSON、stdout、stderr、exit 与摘要保留原字节；不使用 check2 SHA 覆盖它们。Slack／Zoom 旧拒绝集只将合法 zendesk 改为 zendesk:injected，不改变两家产品语义。
+
+### 格式与证据自检
+
+`python3 -I target/t006-zendesk-eval.OPwsjZ/check-zendesk-final-evidence.py` exit **0**，实际输出：
+
+```text
+evidence-check: PASS; 12 records; 20 source hashes; 17 focused / 148 shared / 15 scheduler / 14 config / 5 proxy / 22 resolve tests; historical acceptance and task checkboxes unchanged; 17 changed paths; existing format debt unchanged; Tauri blocked
+```
+
+结果独占保存为同目录 `zd-final-evidence-check.json`、`zd-final-evidence-check.sources.sha256` 与 `zd-final-evidence-check.format.log`，不覆盖任何历史记录。追加验收说明后又以 `zd-submit-evidence-check` 前缀运行，同样 exit **0**；两次报告的文档摘要分别绑定各自执行时的字节，不改绑到后续追加内容。核验十二条 argv／cwd／HEAD／rustc／环境／exit、非零收集与实际断言结果、二十项身份等于当前源码，以及验收新节之外正文逐字节等于 `acceptance-base-zd-final.md`、Task checkbox 行等于 `tasks-base-zd-final.md`；两份基线与 HEAD 中原文一致。改动限本片十个源码／测试路径和七个功能／SDD 文档；Cargo manifest／lock、其余 provider 产品模块不变。Slack／Zoom 两份旧拒绝集仅替换非法别名。静态核对共有六支 t006_、其中 Zendesk 两支，不把数到源码当原生收集或执行。
+
+最终文档与暂存区使用新的 `zd-precommit-evidence-check` 输出身份核对，不覆盖前两次报告；核验后不再向验收文件追加结果，避免文档摘要因自述而再次变化。复核命令：`python3 -I target/t006-zendesk-eval.OPwsjZ/check-zendesk-final-evidence.py zd-precommit-evidence-check`；随后比较暂存区二十项源码与七份文档摘要。
+
+脚本实际以 Rust 1.94 的 `rustfmt --check --edition 2021 --config skip_children=true` 检查本片九个改动文件（共享 `oauth.rs` 除外），exit **0**。共享 `crates/screenpipe-connect/src/oauth.rs` 的整文件检查 exit **1**：与 `oauth-base-zd-final.rs` 相比，仍只有两处相同的既有 highwater 换行差异；脚本对基线和当前分别格式化到 stdout，比较差异片段而不改源码。不能宣称十文件格式全绿；`git diff --check` exit **0**。`.specify/extensions.yml` 不存在，没有执行扩展 hook。Trace Canvas 的 MCP 连接返回 ECONNREFUSED，本片未能写入 trace，不伪造日志或将连接故障解释为能力未配置。
+
+### 验证覆盖与未验收边界
+
+- 17 支 Zendesk 回归覆盖可选 secret／旧配置形状、独立复算 app＋租户摘要、一次 flow 绑定／非法子域／未绑定交换拒绝、JSON／S256／精确请求字段、交换前后 app 重查、严格投影／TTL 清理、精确槽位并发、精确 invalid_grant 一次同步轮换重试及反例、请求期间删 token／重连／换 app／换租户不覆盖、旧 broker／手工配置保真、坏绑定／错槽零 broker、快照冲突／歧义／坏候选／pool closed，以及真实调用 Zendesk.test() 的坏绑定不降级 Basic。mock 请求等待有 2 秒上限，合成实例键独占，成功轮换 generation 断言不放宽。
+- engine 配置 14 项包含十五家支持、非法别名、owner／Pipe 边界；参数化 helper 只新增 secret_allowed，Slack／Zoom 仍拒 secret，Zendesk omitted／null／提供 secret 均允许。GET 不回显、DELETE 只删 app、账号原始字节保留。
+- proxy 5 项中四项真实调用 `/zendesk/proxy/...` Router，验证坏绑定／手工子域冲突／显式实例冲突／多账号歧义返回 401 且不泄合成 secret；一项仅校验成功完整快照的 URL／Bearer 解析，**不是成功的外部 HTTP 转发**。地址／认证解析 22 项与 scheduler 15 项是共享合成回归，不是生产 provider 或 scheduler 整链。
+- 新增 Zendesk 两支 Tauri 源码测试，连同 Slack／Zoom 四支共有六支 `oauth::tests::t006_`；本片未获官方原生排期，**六支均未编译／执行**。未来只有在获准队列时，从 `apps/screenpipe-app-tauri` 先执行 `bun run test:tauri oauth::tests::t006_ -- --list` 核实六项，再执行 `bun run test:tauri oauth::tests::t006_ -- --nocapture`；本片没有执行，不裸 Cargo／Tauri、不以 rustfmt 代替原生编译。
+
+| 项目 | 本片结论 | 解除条件／仍待验证 |
+|---|---|---|
+| Zendesk | 机制合成 passed；真实授权 blocked | 用户新 app、后台 callback／read write、重新授权、固定生产 endpoint 交换／刷新；旧 broker 零请求的真实证据 |
+| Slack／Zoom | 已提交机制与各自历史证据保留 | 真实 app／后台配置／重新授权、scheduler 生产整链及 Tauri 原生 |
+| Calendly／QuickBooks | 结构性路线仍 blocked | 分别落实生产 HTTPS callback、实际认证／轮换与环境凭据／realmId；不套本片 localhost 路线 |
+| Tauri／真实 App／其他平台 | blocked／not-run | 官方队列原生验证及实际运行分别承接 |
+
+**保留边界**：没有真实 provider client、浏览器授权、固定生产 endpoint 或 App 运行证据。没有 push／merge／发布／安装，没有读取、迁移或清理真实凭据、SecretStore、用户配置、MCP、Pipe、workflow 或录制。普通 OAuth 默认仍为 `https://screenpi.pe/api/oauth/exchange`；未配置 app 的新授权与无绑定旧 token 保留旧路线。T006 保持 `[ ]`，其他 Task checkbox、FR／SC 矩阵、C／SC-001 与 D、140 T020／T021 义务均不提升。本节之外的历史验收正文不改写。
+
+### 独立审查修复与 review3 最终身份
+
+独立只读审查发现一处兼容性回归：已有 alpha／beta 两个绑定 OAuth 账号时，对无关 gamma 租户使用手工凭据，selector 未选中 OAuth，但 loader 因存在任意绑定账号而拒绝。没有通过收窄“手工路径保留”的合同接受该问题，而是补两支回归、先观察行为红，再只修 selector 无结果分支。
+
+- 没有选中 OAuth 时，非空手工子域不匹配任何绑定槽名或其 token 子域，才返回 None 交回原 Basic 路线；存在绑定账号但手工子域缺失／为空、匹配任一绑定槽／子域，或存储读取失败时仍拒绝。测试也覆盖 token 子域被改为不同于槽名的情形：原槽名和被改子域均不能掩盖绑定错误。
+- 已选中 token 后的 validate_slot／bound_subdomain／bound_token_app 校验不变。唯一可恢复绑定账号且 instance=None 时，既有 Fallback B 会先选中该账号；另一租户的手工子域仍作为冲突拒绝，不复刻原实现静默优先 OAuth 的行为。这是明确保留的安全边界，不宣称所有手工输入都优先于 OAuth。
+- 新增两支为 t006_zendesk_review_manual_route_with_unselected_unrelated_oauth 与 t006_zendesk_review_manual_rejects_matching_bound_tenant_and_store_errors。前者验证无关租户可回原手工路线及账号／app 字节保真；后者验证缺失／空子域、匹配槽名／token 子域、错位租户、坏 JSON 和 pool closed 仍失败。原有冲突／歧义等断言未放宽。
+
+定向红绿命令（底层 argv、环境与证据格式仍按上述 runner 合同）：
+
+```bash
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py zd-manual-red-list screenpipe-connect oauth::user_app::t006_zendesk_tests::t006_zendesk_review_manual_ --list
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py zd-manual-red-run screenpipe-connect oauth::user_app::t006_zendesk_tests::t006_zendesk_review_manual_
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py zd-manual-green-list screenpipe-connect oauth::user_app::t006_zendesk_tests::t006_zendesk_review_manual_ --list
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py zd-manual-green-run screenpipe-connect oauth::user_app::t006_zendesk_tests::t006_zendesk_review_manual_
+```
+
+| 独立记录 | 收集与实际断言 | exit／stderr |
+|---|---|---|
+| `zd-manual-red-list`／`zd-manual-red-run` | list 收集 2；run 为 `1 passed; 1 failed; 329 filtered out`，唯一失败是无关手工租户用例得到 OAuth app token changed Zendesk tenant | 0／101；list 0 B，run 64 B（Cargo test failed 提示） |
+| `zd-manual-green-list`／`zd-manual-green-run` | list 收集 2；run 为 `2 passed; 0 failed; 329 filtered out` | 均 0；各 0 B |
+
+四条记录 sources_unchanged=true。首次新 checker 错把 red-run stderr 也要求为零，exit 1；实际 64 B 仅为 `error: test failed, to rerun pass ` 后接 Cargo 的 `-p screenpipe-connect --lib` 提示，未增加产品错误。只修该核验断言并保留实际失败记录，不覆盖红测。定向红使用新增测试摘要与 check2 的旧 loader 摘要；定向绿和下述 review3 使用同一组最终二十项身份。相对 check2，仅以下两项改变，其余十八项逐字节相同；完整集合仍为上表二十项，不混用 Zoom final4 或更早集合：
+
+| 路径 | SHA-256 |
+|---|---|
+| `crates/screenpipe-connect/src/oauth/user_app/t006_zendesk_tests.rs` | `cfeb7db805be6dd9b3fa774dc0d0d1436d9663410d2c0775ffe2b57458def103` |
+| `crates/screenpipe-connect/src/oauth/user_app/zendesk.rs` | `afaf54448579b5620f9315608241008031948c6b90bc34760bdd465ce6a45de4` |
+
+**最终提交身份以 review3 为准**：本小节之前的 check2 身份表、17／148 计数、旧 checker 与三次旧证据报告原样保留，属于修复前历史；其中“最终提交必须与下列被测字节一致”及旧 precommit 的表述不再约束修复后提交，不把旧报告改绑到本轮字节。修复前 Zendesk 验收节另存 `acceptance-zd-pre-review3.md`（17005 B，SHA-256 `598e030931d8b0b7cf3270dca2cb65a695b7e9445fcdbd11850052b26a7413f8`），供核验原节未被改写。
+
+修复后完整回归使用全新记录名，每组先收集再执行：
+
+```bash
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py zd-review3-list screenpipe-connect oauth::user_app::t006_zendesk_tests:: --list
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py zd-review3-run screenpipe-connect oauth::user_app::t006_zendesk_tests::
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py connect-review3-list screenpipe-connect oauth:: --list
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py connect-review3-run screenpipe-connect oauth::
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py scheduler-review3-list screenpipe-connect oauth_refresh_scheduler::tests:: --list
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py scheduler-review3-run screenpipe-connect oauth_refresh_scheduler::tests::
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py engine-app-review3-list screenpipe-engine connections_api::oauth_app::tests:: --list
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py engine-app-review3-run screenpipe-engine connections_api::oauth_app::tests::
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py engine-proxy-review3-list screenpipe-engine connections_api::credential_proxy::tests:: --list
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py engine-proxy-review3-run screenpipe-engine connections_api::credential_proxy::tests::
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py engine-resolve-review3-list screenpipe-engine connections_api::tests::test_resolve_ --list
+python3 -I target/t006-zendesk-eval.OPwsjZ/run-eval.py engine-resolve-review3-run screenpipe-engine connections_api::tests::test_resolve_
+```
+
+| 记录前缀（均含 list／run） | 实际收集 | run 断言结果 | list／run stderr |
+|---|---:|---|---|
+| `zd-review3` | 19 | `19 passed; 0 failed; 312 filtered out` | 各 0 B |
+| `connect-review3` | 150 | `150 passed; 0 failed; 181 filtered out` | 各 0 B |
+| `scheduler-review3` | 15 | `15 passed; 0 failed; 316 filtered out` | 各 0 B |
+| `engine-app-review3` | 14 | `14 passed; 0 failed; 1744 filtered out` | 各 2661 B，与 check2 相同的既有告警 |
+| `engine-proxy-review3` | 5 | `5 passed; 0 failed; 1753 filtered out` | 各 2661 B，同上 |
+| `engine-resolve-review3` | 22 | `22 passed; 0 failed; 1736 filtered out` | 各 2661 B，同上 |
+
+十二条记录均 exit 0、sources_unchanged=true、相同二十项源码摘要；cwd／HEAD／rustc、独占数据目录、代理变量守卫及 engine 命令级 ORT 条件与上述合同一致。**150 项共享 OAuth 已包含 Zendesk 19、Zoom 16、Slack 20；六组不相加，也不与 check2 或其他历史计数累加。** scheduler 的 filtered 为 316，不沿用 check2 的 314。代理变量守卫仍不是 OS 级断网，engine 仍仅借现存 ORT。
+
+最终核验使用新脚本与新输出，不修改旧 checker 或报告：`python3 -I target/t006-zendesk-eval.OPwsjZ/check-zd-review3-evidence.py zd-review3-final-evidence-check`。核验内容包括十二条最终记录、四条定向红绿记录、二十项当前源码身份、原 check2 表和修复前验收节保真、Zendesk 节外历史正文与 Task checkbox 行不变、17 路径范围、格式债与六支 Tauri 源码边界；报告保存七份最终文档摘要，冻结后再比较暂存区及提交字节，不向文档追加自身报告结果造成摘要循环。
+
+本次仅交付 **Zendesk 机制切片（含手工连接兼容修复）**。Tauri 六支仍未编译／执行，真实新 app／后台 callback／重新授权、固定生产端点、成功外部代理、scheduler 生产整链、真实 App 和其他平台仍未验；T006 保持 `[ ]`，默认 broker、C／SC-001、FR／SC 与 D 状态均不提升。
+
 ## T023 状态汇总与保真边界（2026-12-04）
 
 **核对版本**：`210bc7e92cda080f1f0a4801c129f08579a9045f`。本 Task 只汇总已有证据、补正现行文档；没有改产品、manifest／lock 或用户文件，没有重新运行产品测试、真实授权、下载、推理、原生构建或 App。下表的测试数沿用各 Task 的被测版本与实际命令，不是 HEAD 复测，也不相加作为新通过数。`passed` 仅限括号内的证据范围，`partial` 表示局部已有证据，`blocked` 表示缺必要条件，`not-run` 表示未执行；文档汇总完成不代表 C＋D 完成。

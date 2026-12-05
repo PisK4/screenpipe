@@ -9,8 +9,8 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；通用凭据代理、四种授权入口、两条后台流与 `/add` 已有实现；逐 provider 未穷举，写回边界仍待逐项裁决 |
-| 最近核对 | 2026-12-05；141 T006 Zoom 切片：Zoom 定向 16 项、共享 OAuth 131 项（已含这 16 项）、engine 配置路由 13 项合成通过；各组不相加，Slack 等历史结果保留各自身份；Tauri 回调测试未获原生排期、未编译或运行，真实授权与 scheduler 整链未验；MCP 与 Composio 合同不变 |
-| 代码基线 | 原剖面 `e81e5e300fe199330291f88c2db465ee721c5a39`；保存边界补核 `ee4c766b3b37615989be8ef42a0ecc715906716a`；Composio consumer MCP 沿用 `5a8f3076a`；141 T023 核对版本 `210bc7e92`；T003 机制提交 `d57988a4d`，engine 历史复验版本 `19de377a7`；T004 提交 `92ff70f50`；T005 机制与补测提交 `de4acf023`／`44ae07798`；T006 Slack 提交 `d2dbcb6c2`；本轮基于该提交加 Zoom 产品／测试差异，十二项身份与各轮历史证据分别见 141 acceptance；其他范围沿用原证据 |
+| 最近核对 | 2026-12-05；141 T006 Zendesk 切片：审查修复后 Zendesk 19 项、共享 OAuth 150 项（已含 Zendesk 19、Zoom 16、Slack 20 项）、刷新调度 15 项；engine 配置／代理边界／地址与认证解析分别 14／5／22 项合成通过，各组不相加；历史结果保留各自身份；Tauri 六支 t006_ 源码测试未获原生排期、未编译或运行，真实授权与 scheduler 生产整链未验；MCP 与 Composio 合同不变 |
+| 代码基线 | 原剖面 `e81e5e300fe199330291f88c2db465ee721c5a39`；保存边界补核 `ee4c766b3b37615989be8ef42a0ecc715906716a`；Composio consumer MCP 沿用 `5a8f3076a`；141 T023 核对版本 `210bc7e92`；T003 机制提交 `d57988a4d`，engine 历史复验版本 `19de377a7`；T004 提交 `92ff70f50`；T005 机制与补测提交 `de4acf023`／`44ae07798`；T006 Slack／Zoom 提交 `d2dbcb6c2`／`6f9f9ce64`；本轮基于 Zoom 提交加 Zendesk 产品／测试差异，二十项身份与各轮历史证据分别见 141 acceptance；其他范围沿用原证据 |
 | 平台 | 仅 macOS 及其共享实现；不评价其他平台 |
 | 范围 | 静态阅读源码、配置与已有测试；OAuth 脱敏/失败保真另有合成 crate 测试（不访问真实 broker、凭据或录制） |
 | 相关规格 | [034 直连评估](../../specs/034-oauth-direct-connection/plan.md)；[134 Composio 账户解耦](../../specs/134-composio-account-decoupling/spec.md)；[141 连接与供给自主化](../../specs/141-rebrand-cd/spec.md)；写回（C03）仍待复核，见 [REMAINING-WORK](../fork-audit/REMAINING-WORK.md) |
@@ -46,19 +46,19 @@ Screenpipe 云账户已从现行产品移除。第三方服务自己的 OAuth、
 ## 2. 用户怎么连接一个服务
 
 1. 在 Settings → Connections 选择服务卡片。
-2. OAuth 服务点 Connect，浏览器按该 provider 的回调配置完成流程：未配置自带 app 时，17 家中 12 家使用 `http://localhost:3030/connections/oauth/callback`，zendesk、zoom、calendly、slack、quickbooks 五家仍使用旧 HTTPS 回调 `https://screenpi.pe/api/oauth/callback`。Slack 显式配置 public app 后，新授权改用上述 localhost URI，先检查有效 API 端口为 3030，再登记 pending／打开浏览器。Zoom 显式配置 public app 后，先绑定一次性 `127.0.0.1:0` 监听，再使用本次实际端口的 `http://127.0.0.1:<port>/connections/oauth/callback` 打开浏览器；不依赖 API 端口，不登记共享 pending。无 app 的 Slack／Zoom 旧路线及另外三家的回调不变。回调按 `state` 唤醒等待中的流程，成功后令牌写入 SecretStore。交换或刷新失败的错误信息会脱敏授权码与已知令牌；刷新响应缺少 `access_token` 时不写回，保留最后有效凭据。
+2. OAuth 服务点 Connect，浏览器按该 provider 的回调配置完成流程：未配置自带 app 时，17 家中 12 家使用 `http://localhost:3030/connections/oauth/callback`，zendesk、zoom、calendly、slack、quickbooks 五家仍使用旧 HTTPS 回调 `https://screenpi.pe/api/oauth/callback`。Slack 显式配置 public app 后，新授权改用上述 localhost URI，先检查有效 API 端口为 3030，再登记 pending／打开浏览器。Zoom 显式配置 public app 后，先绑定一次性 `127.0.0.1:0` 监听，再使用本次实际端口的 `http://127.0.0.1:<port>/connections/oauth/callback` 打开浏览器；不依赖 API 端口，不登记共享 pending。Zendesk 显式配置自带 app 后，先将严格校验的子域绑定到本次 flow，再经 3030 守卫登记共享 localhost callback；换码地址与保存槽位均来自该子域，桌面只核对、不改绑。无 app 的 Slack／Zoom／Zendesk 旧路线及 Calendly／QuickBooks 的回调不变。回调按 `state` 唤醒等待中的流程，成功后令牌写入 SecretStore。交换或刷新失败的错误信息会脱敏授权码与已知令牌；刷新响应缺少 `access_token` 时不写回，保留最后有效凭据。
 3. 凭证服务填字段后 Save & Test；代理会用保存的凭据发一次测试请求。
 4. 需要多账号的服务按账号身份分槽保存；逐账号隔离和所有 provider 的行为本批未运行验证。
 5. 断开只删除本地令牌和配置；provider 侧授权是否同时撤销，本批未定位到统一实现。
 
-上述 17 家普通 Connector OAuth 在没有显式配置新 app 时，exchange／refresh 默认仍请求 `https://screenpi.pe/api/oauth/exchange`；本地 callback 不表示令牌交换也已直连 provider。十四家增加了以下可选机制，但 141 T003–T006 仍缺逐家可用新 client、后台 redirect／scopes 配置与用户重新授权证据，不能静默迁移旧 token 或宣称连接自主化完成；逐家状态见 [141 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)。
+上述 17 家普通 Connector OAuth 在没有显式配置新 app 时，exchange／refresh 默认仍请求 `https://screenpi.pe/api/oauth/exchange`；本地 callback 不表示令牌交换也已直连 provider。十五家增加了以下可选机制，但 141 T003–T006 仍缺逐家可用新 client、后台 redirect／scopes 配置与用户重新授权证据，不能静默迁移旧 token 或宣称连接自主化完成；逐家状态见 [141 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)。
 
-### 十四家显式自带 OAuth app（无配置表单）
+### 十五家显式自带 OAuth app（无配置表单）
 
-`google-docs`、`google-calendar`、`outlook-email`、`teams`、`microsoft365`、`hubspot`、`supabase`、`vercel`、`calcom`、`notion`、`jira`、`github`、`slack`、`zoom` 可分别配置用户自己的 `client_id` 和协议要求的 `client_secret`；Slack／Zoom public app 必须不带 secret。这些是运行期 id，不接受 `google_docs`、`cal.com` 或源文件名 `github_issues` 等别名。当前没有 UI 表单；配置接口是 `GET`／`PUT`／`DELETE /connections/:id/oauth-app`，三种方法均只接受非空 owner API key 的 `Bearer` 认证，所有 `sp_pipe_` token 都拒绝。关闭 API 认证或没有 owner key 时，这组配置接口不可用，不因全局关闭认证而开放。
+`google-docs`、`google-calendar`、`outlook-email`、`teams`、`microsoft365`、`hubspot`、`supabase`、`vercel`、`calcom`、`notion`、`jira`、`github`、`slack`、`zoom`、`zendesk` 可分别配置用户自己的 `client_id` 和协议要求的 `client_secret`；Slack／Zoom public app 必须不带 secret，Zendesk 的 secret 可选。这些是运行期 id，不接受 `google_docs`、`cal.com` 或源文件名 `github_issues` 等别名。当前没有 UI 表单；配置接口是 `GET`／`PUT`／`DELETE /connections/:id/oauth-app`，三种方法均只接受非空 owner API key 的 `Bearer` 认证，所有 `sp_pipe_` token 都拒绝。关闭 API 认证或没有 owner key 时，这组配置接口不可用，不因全局关闭认证而开放。
 
 - `PUT` 整份替换 app 配置，不将连接标成“已连接”；`GET` 只返回 `configured`、非密 `client_id`、`has_client_secret`，不回显 secret；`DELETE` 只删 app，不删账号 token、实例或墓碑，也不宣称撤销 provider 授权。
-- 配好 app 后，下一次 Connect 使用该 client，按下表选择认证与 PKCE，交换／续签直连固定 provider token endpoint；不接受任意 endpoint、tenant 或 scope。app 配置与新授权都要求 SecretStore；存储不可用或读取失败直接报错，不能解释成“未配置”并回退 broker。正常读取且确实未配置时才保留旧授权路线。
+- 配好 app 后，下一次 Connect 使用该 client，按下表选择认证与 PKCE，交换／续签直连固定 provider token endpoint；Zendesk 只允许严格子域填入固定租户模板，不接受任意 endpoint、其他 tenant 输入或 scope。app 配置与新授权都要求 SecretStore；存储不可用或读取失败直接报错，不能解释成“未配置”并回退 broker。正常读取且确实未配置时才保留旧授权路线。
 - 新 token 带内部 app 绑定。旧 token 没有绑定，即使后来配置新 app，刷新也仍走原 broker，不自动迁移。带绑定 token 在 app 缺失、损坏或身份变化时失败并要求重新授权，不删最后有效凭据、不回退 broker；同一 app 的 secret 原地轮换不改变身份。
 - 新直连请求禁止跟随重定向，响应上限 1 MiB，只接收 OAuth 协议字段和逐 provider 声明的 metadata；错误只返回固定诊断与 HTTP 状态，不把 provider 正文、URL、form 或凭据放进错误链。
 
@@ -74,6 +74,7 @@ Screenpipe 云账户已从现行产品移除。第三方服务自己的 OAuth、
 | GitHub | secret 必需；S256 PKCE | form + Accept: application/json；交换不发送 grant_type，刷新才发 refresh_token grant；兼容长期无 refresh token 与实际返回的过期／轮换形态，保留具名实例，不扩默认 scope |
 | Slack | 仅 public app，必须不带 secret；S256 PKCE，仅既有 user_scope | form 直连 oauth.v2.access，不发送 Basic／secret；检查 ok:true，只投影用户令牌与 team，忽略顶层 bot token／webhook；用户令牌在顶层与 authed_user 同步，支持长期初始令牌及实际返回的轮换形态 |
 | Zoom | 仅 public app，必须不带 secret；S256 PKCE、一次性数字回环 | form 直连 https://zoom.us/oauth/token；交换只发 client_id／code／同值 redirect_uri／authorization_code grant／code_verifier，刷新只发 client_id／refresh_token grant／refresh_token，不发 Basic／secret／scope；只投影有效 access／refresh／bearer／实际正数且不溢出的 TTL 及可选 scope，拒不完整轮换，不新增同步轮换重试 |
+| Zendesk | secret 可选；S256 PKCE、固定 localhost 回调，子域绑定本次授权 | JSON 直连固定租户模板 https://<subdomain>.zendesk.com/oauth/tokens；交换／刷新均发既有 read write scope，配置 secret 时才追加，不发 Basic／Authorization；严格投影 access／refresh／bearer 与实际 TTL，缺失或 null TTL 清除旧截止时间，不伪造有效期 |
 
 HubSpot／Supabase／Vercel／Notion／Jira／GitHub 的配置缺少必需 secret 时，在保存前返回固定 400，不替换原 app。Vercel 使用响应的实际 expires_in（必须为 1–3600 秒），仅新绑定 token 以 installation_id 推导实例，旧无绑定 token 仍按原身份与键读取。过期的新 installation 仍可恢复，调用时按需续签，不进入无 refresh_token 的后台保活；同一进程内同一 SecretStore 的 token 槽／installation 以异步锁协调，后到调用复用已更新有效 token。续签前后重读，发现 app／token 改变则拒绝写回；不宣称跨进程协调或数据库原子 compare-and-set。
 
@@ -89,13 +90,17 @@ Zoom 回调只监听数字回环地址，取得一次连接后立即关闭监听
 
 141 T006 Zoom 切片合成回归：Zoom 定向 16 项、共享 OAuth 131 项（已含 Zoom 16 项及 Slack 20 项）、engine 配置路由 13 项分别先列举再实跑通过，各组不相加。覆盖 public 协议、完整 URI 绑定、真实 loopback socket 生命周期、精确槽位并发／写前保护、缓存前校验、owner-only 配置和旧路线保真；provider 成功请求仍用 loopback mock，不是固定生产端点或 scheduler 整链验证。十二项源码身份、入口红、共享旧拒绝集失败与后续结果见 [Zoom 切片验收](../../specs/141-rebrand-cd/acceptance.md#t006-zoom-public-client-切片2026-12-05)。Slack 等历史计数和身份保留；engine 仅借本机 ORT。Tauri 新增两支 Zoom 源码测试，连同既有两支 Slack 测试均未获官方队列排期、未编译／执行，不能以 crate 回归或格式检查替代。
 
-没有真实 app 注册、授权或 App 运行证据。现行 localhost URI 是否被用户的新 app 接受仍须逐家核实；Supabase 完整续签条件与 Cal.com 是否强制字面 code_challenge_method 也待真实验证。Zoom 数字 loopback 机制已实现，真实授权与 Tauri 原生验证仍 blocked；Calendly 的生产 HTTPS callback 与认证、Zendesk 的客户子域 endpoint／绑定身份、QuickBooks 的生产 HTTPS callback 与环境凭据分别待解决，不统一套用 Slack 或 Zoom 路线。机制落地但无人配置时默认仍走旧 broker，T006 保持未完成，C／SC-001 不提升；详见[机制合同](../../specs/141-rebrand-cd/contracts/oauth-user-app.md)。
+Zendesk 新 app 不把子域放进 app 配置：本次 flow 只绑定一个严格校验的小写子域，授权 URL、换码 endpoint、token 的复合 app／租户绑定与账号槽位来自同一个值；桌面只核对，不重新指定租户。交换与刷新均使用 JSON 和既有 `read write` scope，secret 可选，不发 Basic／Authorization。响应只接收有效 access／refresh／bearer、可选 scope 与实际 TTL；缺失或 null TTL 清除对应旧有效期，不伪造期限。刷新从已存 token 子域生成 endpoint，在同进程、同一 SecretStore 的精确槽位锁内重读、写前保护；仅 HTTP 400／401 的精确 `invalid_grant` 且同步到了同 app／租户的不同 refresh token，才重试一次。连接 Test 与 credential proxy 共用刷新后精确重读的完整快照，让地址子域与 Bearer 来自同一份 JSON。已选中绑定 OAuth 时，绑定错误、显式实例／非空手工子域冲突直接报错，不降级手工 Basic。没有选中 OAuth 时，非空手工子域若不匹配任何绑定槽名或 token 子域，可继续原手工 Basic；存在绑定账号时，缺失／空手工子域、匹配绑定租户或存储读取失败仍拒绝。唯一可恢复账号在未指定 instance 时会被既有回退选中，另一租户的手工子域仍作为冲突拒绝。无绑定旧 OAuth 路线不被新 app 接管。
+
+141 T006 Zendesk 切片合成回归：审查修复后 Zendesk 19 项、共享 OAuth 150 项（已含 Zendesk 19、Zoom 16、Slack 20 项）、刷新调度 15 项，以及 engine 配置／代理边界／地址与认证解析 14／5／22 项分别先列举再实跑通过，各组不相加。五支 proxy 回归中四支实际走拒绝请求路由，另一支校验成功快照的地址／Bearer 解析，不是一次真实外部代理请求；scheduler 的纯合成测试也不代表生产刷新整链。二十项源码身份、入口红／消费红／编译失败与最终命令见 [Zendesk 切片验收](../../specs/141-rebrand-cd/acceptance.md#t006-zendesk-租户绑定切片2026-12-05)。新增两支 Zendesk Tauri 源码测试，连同 Slack／Zoom 四支均未编译／执行；engine 仍仅借本机 ORT。
+
+没有真实 app 注册、授权或 App 运行证据。现行 localhost URI 是否被用户的新 app 接受仍须逐家核实；Supabase 完整续签条件与 Cal.com 是否强制字面 code_challenge_method 也待真实验证。Zoom 数字 loopback 机制已实现，真实授权与 Tauri 原生验证仍 blocked。Zendesk 租户 endpoint／绑定与快照机制已实现，但新 app、后台 callback／权限、用户重新授权及生产端点交换／刷新仍 blocked；没有核实其完整 URI／端口匹配规则，不套用 Zoom 的忽略端口结论。Calendly 的生产 HTTPS callback 与认证、QuickBooks 的生产 HTTPS callback 与环境凭据分别待解决，不统一套用 Slack 或 Zoom 路线。机制落地但无人配置时默认仍走旧 broker，T006 保持未完成，C／SC-001 不提升；详见[机制合同](../../specs/141-rebrand-cd/contracts/oauth-user-app.md)。
 
 四种授权入口共用 SecretStore，但没有统一授权 broker：
 
 | 入口 | 机制 | 谁批准 |
 |---|---|---|
-| 桌面 OAuth | Tauri `oauth_connect` + provider 指定的 localhost／Zoom 一次性数字 loopback／旧 HTTPS 回调；十四家显式自带 app 按各自协议选择认证／PKCE 并直连，未配置的新授权及无绑定旧 token 仍走旧 broker | 用户在浏览器同意 |
+| 桌面 OAuth | Tauri `oauth_connect` + provider 指定的 localhost／Zoom 一次性数字 loopback／旧 HTTPS 回调；十五家显式自带 app 按各自协议选择认证／PKCE 并直连，未配置的新授权及无绑定旧 token 仍走旧 broker | 用户在浏览器同意 |
 | Agent 阻塞连接 | `POST /v1/connect-request` → 事件总线 → 会话内连接卡 | 用户在聊天里 Allow／Deny |
 | MCP OAuth | MCP server store 自己的 OAuth 流程 | 用户在 provider 页面同意 |
 | 手工凭据 | 保存字段后任何持权调用方直接使用 | 连接时即授权，没有逐次确认 |
@@ -160,12 +165,12 @@ curl "http://localhost:3030/connections/notion/proxy/v1/users/me"
 | MCP OAuth 令牌 | `secrets.sqlite` 的加密记录 | 键形如 `mcp-oauth:{server}` |
 | 旧明文连接 | `~/.screenpipe/connections.json` | 只在没有 SecretStore 时回落；读到旧文件会尝试迁移 |
 | 内置 OAuth app | 二进制保留既有公开 client id，不包含 app secret | 未配置的新授权及无绑定旧 token 仍走旧 `screenpi.pe` broker；未验证该服务 |
-| 十四家用户自带 OAuth app | 仅存 SecretStore 的 `oauth-app:{id}`，与账号 token 分离 | secret 是否必需按 provider 决定，均不回显、不进 Agent／Pipe 配置；仅匹配绑定的新 token 直连，app 不可用时不回退 broker；无 SecretStore 时拒绝，不写明文文件 |
+| 十五家用户自带 OAuth app | 仅存 SecretStore 的 `oauth-app:{id}`，与账号 token 分离 | secret 是否必需按 provider 决定，均不回显、不进 Agent／Pipe 配置；仅匹配绑定的新 token 直连，app 不可用时不回退 broker；无 SecretStore 时拒绝，不写明文文件 |
 | 连接墓碑 | 本地文件 | 删除连接时写入，防止旧状态复活；重建时清除 |
 
 凭据不会进入模型上下文：向 Agent 与 Pipe 渲染的是代理 URL 和非密配置，`safe_connection_config` 默认拒绝未知字段。
 
-17 家 integration OAuth 的默认供给仍是旧 `https://screenpi.pe/api/oauth/exchange`，回调落在 localhost 不等于交换已直连。十四家自带 app 机制不替代真实注册与重新授权；无绑定的旧 token／instance 不静默迁移或改绑，带绑定的 token 只使用匹配 app。当前 141 的逐家真实验收均为 blocked，路线与解除条件见 [OAuth 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)、[T003 机制验收](../../specs/141-rebrand-cd/acceptance.md#t003-自带-app-机制切片2026-12-04)、[T004 机制验收](../../specs/141-rebrand-cd/acceptance.md#t004-四家协议扩展2026-12-05)、[T005 机制验收](../../specs/141-rebrand-cd/acceptance.md#t005-三家协议扩展2026-12-05)、[Slack 切片验收](../../specs/141-rebrand-cd/acceptance.md#t006-slack-用户令牌切片2026-12-05)及 [Zoom 切片验收](../../specs/141-rebrand-cd/acceptance.md#t006-zoom-public-client-切片2026-12-05)，034 plan 只作历史设计背景。MCP OAuth 和 Composio consumer MCP 是另外两条路径；前者仍用 `mcp-oauth:{server}`，后者保存本地 consumer key，不走产品账户或旧 relay。
+17 家 integration OAuth 的默认供给仍是旧 `https://screenpi.pe/api/oauth/exchange`，回调落在 localhost 不等于交换已直连。十五家自带 app 机制不替代真实注册与重新授权；无绑定的旧 token／instance 不静默迁移或改绑，带绑定的 token 只使用匹配 app。当前 141 的逐家真实验收均为 blocked，路线与解除条件见 [OAuth 路线合同](../../specs/141-rebrand-cd/contracts/oauth-provider-routes.md)、[T003 机制验收](../../specs/141-rebrand-cd/acceptance.md#t003-自带-app-机制切片2026-12-04)、[T004 机制验收](../../specs/141-rebrand-cd/acceptance.md#t004-四家协议扩展2026-12-05)、[T005 机制验收](../../specs/141-rebrand-cd/acceptance.md#t005-三家协议扩展2026-12-05)、[Slack 切片验收](../../specs/141-rebrand-cd/acceptance.md#t006-slack-用户令牌切片2026-12-05)、[Zoom 切片验收](../../specs/141-rebrand-cd/acceptance.md#t006-zoom-public-client-切片2026-12-05)及 [Zendesk 切片验收](../../specs/141-rebrand-cd/acceptance.md#t006-zendesk-租户绑定切片2026-12-05)，034 plan 只作历史设计背景。MCP OAuth 和 Composio consumer MCP 是另外两条路径；前者仍用 `mcp-oauth:{server}`，后者保存本地 consumer key，不走产品账户或旧 relay。
 
 ## 5. 两条后台流，别误读成“同步”
 
@@ -232,7 +237,7 @@ curl "http://localhost:3030/connections/notion/proxy/v1/users/me"
 5. Pipe 声明的连接是否在运行前强制校验，本批未定位调用点。
 6. `/add` 存在静默成功、无去重、无写入侧脱敏、部分失败不回滚，与原生采集合同不一致。
 7. 未审计所有专用路由（Slack、IMAP、WhatsApp、Bee 等）的字段与保留行为。
-8. 原剖面以静态核对为主；141 T003／T004／T005 另有 connect 与 engine 配置路由的合成结果，engine 仅借本机离线 ORT；Tauri 最近一次尝试停在预构建阶段，本切片未重跑。未运行 App、未做真实授权、未读取真实凭据或录制，局部测试不能替代逐 provider 或分发验收。
+8. 原剖面以静态核对为主；141 T003–T006 另有 connect／engine 合成结果，本片新增 Zendesk 17、共享 OAuth 148、scheduler 15、engine 配置／代理边界／解析 14／5／22 项，计数各自保留、不累加。engine 仅借本机离线 ORT；Tauri 最近一次官方尝试停在预构建阶段，本片六支 t006_ 源码测试未编译／执行。未运行 App、未做真实授权、未读取真实凭据或录制，局部测试不能替代逐 provider、生产刷新整链或分发验收。
 
 ## 11. 现状与目标
 
@@ -250,8 +255,8 @@ curl "http://localhost:3030/connections/notion/proxy/v1/users/me"
 | 用途 | 稳定入口 |
 |---|---|
 | 凭据与 provider 注册表 | `crates/screenpipe-connect/src/connections/`、`crates/screenpipe-connect/src/oauth.rs`、`crates/screenpipe-secrets/` |
-| 自带 app 与桌面 OAuth | `crates/screenpipe-connect/src/oauth/user_app.rs`、`crates/screenpipe-connect/src/oauth/user_app/zoom.rs`、`crates/screenpipe-engine/src/connections_api/oauth_app.rs`、`apps/screenpipe-app-tauri/src-tauri/src/oauth.rs` |
-| 连接 API 与通用代理 | `crates/screenpipe-engine/src/connections_api.rs`、`routes/connect_broker.rs`、`server.rs` |
+| 自带 app 与桌面 OAuth | `crates/screenpipe-connect/src/oauth/user_app.rs`、`crates/screenpipe-connect/src/oauth/user_app/zoom.rs`、`crates/screenpipe-connect/src/oauth/user_app/zendesk.rs`、`crates/screenpipe-engine/src/connections_api/oauth_app.rs`、`apps/screenpipe-app-tauri/src-tauri/src/oauth.rs` |
+| 连接 API 与通用代理 | `crates/screenpipe-engine/src/connections_api.rs`、`crates/screenpipe-engine/src/connections_api/credential_proxy.rs`、`routes/connect_broker.rs`、`server.rs` |
 | 后台流 | `crates/screenpipe-core/src/pipes/connection_triggers.rs`、`crates/screenpipe-engine/src/external_memory_sync.rs` |
 | `/add` | `crates/screenpipe-engine/src/routes/content.rs`、`crates/screenpipe-db/src/db/frames.rs` |
 | Agent 工具 | `crates/screenpipe-core/assets/acp/screenpipe-tools.mjs`、`crates/screenpipe-core/src/pipes/permissions.rs` |

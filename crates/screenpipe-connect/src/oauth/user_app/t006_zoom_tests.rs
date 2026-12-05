@@ -120,7 +120,7 @@ async fn t006_zoom_public_config_rejects_secret_and_bad_storage() {
         "zoom:injected",
         "Zoom",
         "zoom.us",
-        "zendesk",
+        "zendesk:injected",
         "calendly",
         "quickbooks",
     ] {

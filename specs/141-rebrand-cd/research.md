@@ -95,6 +95,16 @@ Slack 新 token 按白名单重建用户字段，内部同步顶层 token／refr
 
 **本地证据与边界**：七支入口行为红后实现转绿，再补至 16 支协议／真实 loopback 生命周期测试。共享组首次 130 passed／1 failed 来自旧 Slack 测试仍拒合法 zoom；仅把该拒绝值改为非法别名 zoom:injected，未改 Slack 产品代码或放宽断言。最终三组分别先列举再执行：Zoom 16 项、共享 OAuth 131 项（已含 16 项及 Slack 20 项）、engine 配置 13 项均通过，各组和历史结果不相加、不改绑；十二项源码身份与精确命令见 [Zoom 验收](acceptance.md#t006-zoom-public-client-切片2026-12-05)。代理变量守卫不是 OS 级断网；engine 仅借本机 ORT。Tauri 四支 t006_ 源码测试未获官方队列排期、未编译／执行，真实 Zoom 授权、固定生产端点与 scheduler 整链未验；Calendly／Zendesk／QuickBooks 结构性路线仍各自 blocked，T006 保持 `[ ]`，FR／SC 与默认 broker 状态不提升。
 
+### 1.1.6 T006 Zendesk 租户绑定与完整消费快照（2026-12-05）
+
+**官方依据**：注册页允许 localhost／127.0.0.1 使用 HTTP，public client 必须 PKCE；PKCE 页明确 secret 可省略而非禁止。Grant API 接受 JSON 或 form、要求 scope、声明 refresh 单次使用并立即替换旧 access／refresh；TTL 是秒，旧 client 可以返回 null。因此保留现行 `http://localhost:3030/connections/oauth/callback` 及登记 pending 前的 3030 守卫，不照搬 Zoom 临时监听；采用 JSON＋S256＋既有 `read write`，secret 可选，不发 Basic／Authorization。四份原页路径和 SHA-256 见 [Zendesk 合同](contracts/oauth-user-app.md#t006-zendesk-租户绑定切片2026-12-05实施合同)；完整 URI／端口匹配和真实 client 接受性未核实。
+
+**决定与保真**：`UserOAuthApp` 仍只有 client_id／可选 secret，同一 global app 可服务多个租户；不把子域加入 app 配置，也不接受任意 URL。严格小写子域在本次 flow 绑定一次，静态 provider 模板与可执行 endpoint 分离；app 指纹保留模板，token 另绑定 app 指纹＋完整租户 endpoint，旧十四家指纹不变。授权地址、换码地址、token 子域与保存槽一致；桌面 metadata 只核对、不改绑。刷新端点只从已存 token 子域生成；同进程、同一 SecretStore 精确槽位锁内重读、复用有效结果、写前重查 app／slot，只有 400／401 JSON 精确 invalid_grant 且同步到同绑定／租户的不同 refresh 才重试一次。不宣称跨进程锁或数据库原子 CAS。
+
+**消费与有效期**：严格投影有效 access／refresh／bearer、scope 和非 null 正整数 TTL，拒绝溢出；缺失／null access TTL 清旧 expires_in／expires_at，缺 refresh TTL 清旧字段，不伪造期限。Test 与 proxy 共用完整快照 loader，显式 instance／非空手工子域冲突、坏绑定、歧义及存储读取错误固定失败，不降级 Basic；刷新后只精确重读原槽，地址与 Bearer 来自同一份 JSON。通用 resolve_base_url 仍是手工凭据优先，Zendesk loader 在此前拒绝冲突，不冒称全局解析优先级已改。无绑定旧 OAuth、纯手工凭据和未配置 app 的旧 relay／broker 均保留。
+
+**本地证据与边界**：八支入口行为红后实现；消费组 11 passed／2 failed 暴露子域实例身份／写槽及坏候选 JSON 被吞问题，补根因后扩至 17 支。重复模块 E0428、后续 subdomain 可见性 E0603 是编译失败，另立记录，不冒充行为红；check2 的 17／148／15／14／5／22 保留原身份。独立审查发现未选中 OAuth 时，无关租户的手工连接被其他绑定账号误拒；新增两支定向测试先得到 1 passed／1 failed，仅修无结果分支后 2 passed。只有非空手工子域不匹配任何绑定槽名／token 子域才可走原 Basic，匹配、缺失／空值、存储错误仍拒绝；已选中 token 的校验不变，唯一账号被 Fallback B 选中后与其他手工子域冲突仍报错。最终 review3 六组分别先列举再实跑，Zendesk 19、共享 OAuth 150（含这 19 支及 Zoom 16／Slack 20）、scheduler 15、engine 配置 14／proxy 5／解析 22 项通过，各组不相加；相对 check2 仅 Zendesk loader／测试两项摘要改变。二十项身份与命令见 [Zendesk 验收](acceptance.md#t006-zendesk-租户绑定切片2026-12-05)。四支 proxy 拒绝路由和一支成功快照解析不能写成成功外部代理整链；代理变量守卫不是 OS 级断网，engine 只借本机 ORT。Tauri 六支 t006_（新增 Zendesk 两支）未获官方队列排期、未编译／执行，真实 app／后台配置／重新授权、生产端点与 scheduler 整链均未验。Calendly／QuickBooks 路线仍各自 blocked，T006 保持 `[ ]`，默认 broker、C／FR／SC 不提升。
+
 ### 1.2 MCP OAuth：两种 redirect 合同
 
 **源码事实**：`crates/screenpipe-engine/src/mcp_servers_api.rs` 的 OAuth start 请求接受可选 `app_scheme`，不接受用户任意指定 `redirect_uri`。

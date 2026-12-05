@@ -110,25 +110,31 @@ impl Integration for Zendesk {
     ) -> Result<String> {
         // Prefer OAuth: the access token and the subdomain are stored together
         // in the OAuth JSON, so we can verify without any manual credentials.
-        if let Some(json) = oauth::load_oauth_json(secret_store, "zendesk", None).await {
-            if let Some(subdomain) = json["subdomain"].as_str() {
-                if let Some(token) =
-                    oauth::get_valid_token_instance(secret_store, client, "zendesk", None).await
-                {
-                    let resp: Value = client
-                        .get(format!(
-                            "https://{}.zendesk.com/api/v2/users/me.json",
-                            subdomain
-                        ))
-                        .bearer_auth(&token)
-                        .send()
-                        .await?
-                        .error_for_status()?
-                        .json()
-                        .await?;
-                    let name = resp["user"]["name"].as_str().unwrap_or("unknown");
-                    return Ok(format!("connected as {} (OAuth)", name));
-                }
+        // 新绑定的租户与 Bearer 必须来自同一快照；校验失败不降级为手工 Basic。
+        if let Some(json) = oauth::user_app::load_zendesk_oauth_json(
+            secret_store,
+            client,
+            None,
+            creds.get("subdomain").and_then(Value::as_str),
+        )
+        .await?
+        {
+            if let (Some(subdomain), Some(token)) =
+                (json["subdomain"].as_str(), json["access_token"].as_str())
+            {
+                let resp: Value = client
+                    .get(format!(
+                        "https://{}.zendesk.com/api/v2/users/me.json",
+                        subdomain
+                    ))
+                    .bearer_auth(token)
+                    .send()
+                    .await?
+                    .error_for_status()?
+                    .json()
+                    .await?;
+                let name = resp["user"]["name"].as_str().unwrap_or("unknown");
+                return Ok(format!("connected as {} (OAuth)", name));
             }
         }
 

@@ -374,6 +374,9 @@ fn oauth_json_is_recoverable(integration_id: &str, v: &Value) -> bool {
 /// identifies the connected workspace with a team id, so use that id only for
 /// Slack rather than treating all workspace metadata as an instance key.
 pub fn oauth_instance_identity<'a>(integration_id: &str, token_data: &'a Value) -> Option<&'a str> {
+    if integration_id == "zendesk" && token_data.get(user_app::APP_FIELD).is_some() {
+        return user_app::zendesk::subdomain(token_data).ok();
+    }
     if integration_id == "vercel" && token_data.get(user_app::APP_FIELD).is_some() {
         return user_app::renewable_installation(integration_id, token_data);
     }
@@ -467,13 +470,20 @@ pub async fn read_oauth_token_instance(
     integration_id: &str,
     instance: Option<&str>,
 ) -> Option<String> {
-    let v = load_oauth_json(store, integration_id, instance).await?;
-    // 新 Zoom 缓存也需绑定校验；旧无绑定令牌保持原有读取与刷新路线。
-    if integration_id == "zoom" && v.get(user_app::APP_FIELD).is_some() {
+    let (v, effective_instance) =
+        load_oauth_json_with_instance(store, integration_id, instance).await?;
+    // 新绑定缓存也需校验；旧无绑定令牌保持原有读取与刷新路线。
+    if matches!(integration_id, "zoom" | "zendesk") && v.get(user_app::APP_FIELD).is_some() {
         user_app::validate_token_binding(store, integration_id, &v)
             .await
             .ok()?;
-        user_app::zoom::validate_stored(&v).ok()?;
+        if integration_id == "zoom" {
+            user_app::zoom::validate_stored(&v).ok()?;
+        } else {
+            user_app::zendesk::validate_stored(&v).ok()?;
+            user_app::zendesk::validate_slot(&v, effective_instance.as_deref()).ok()?;
+            user_app::bound_zendesk_subdomain(&v, instance, None).ok()?;
+        }
     }
 
     if let Some(expires_at) = v["expires_at"].as_u64() {
@@ -663,6 +673,9 @@ pub async fn write_oauth_token_instance(
     data: &Value,
 ) -> Result<()> {
     user_app::validate_token_binding(store, integration_id, data).await?;
+    if integration_id == "zendesk" && data.get(user_app::APP_FIELD).is_some() {
+        user_app::zendesk::validate_write(data, instance)?;
+    }
     let manifest_key = connection_manifest_key(integration_id, instance);
     let mut stored = data.clone();
     if let Some(expires_in) = data["expires_in"].as_u64() {
