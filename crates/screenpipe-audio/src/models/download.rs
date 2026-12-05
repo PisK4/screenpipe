@@ -434,6 +434,7 @@ async fn download_model(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::vad::silero::{MODEL_SHA256, MODEL_SIZE, MODEL_URL};
     use std::sync::OnceLock;
     use tempfile::tempdir;
 
@@ -856,9 +857,7 @@ mod tests {
     #[ignore]
     async fn integration_real_silero_vad_download() {
         // Use real Silero VAD URL (smaller/faster than pyannote models)
-        let url =
-            "https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx"
-                .to_string();
+        let url = MODEL_URL.to_string();
         let filename = "test_silero_vad_integration.onnx".to_string();
 
         let dir = tempdir().unwrap();
@@ -870,8 +869,14 @@ mod tests {
         let flag = INTEG_FLAG.get_or_init(|| AtomicBool::new(false));
         let lock = INTEG_LOCK.get_or_init(|| Mutex::const_new(None));
 
-        let downloader =
-            ModelDownloader::new(url, filename.clone(), cache_dir.clone(), flag, lock, None);
+        let downloader = ModelDownloader::new(
+            url,
+            filename.clone(),
+            cache_dir.clone(),
+            flag,
+            lock,
+            Some((MODEL_SHA256, MODEL_SIZE)),
+        );
 
         // First call: download from URL
         let start = std::time::Instant::now();
@@ -884,20 +889,18 @@ mod tests {
 
         let file_size = std::fs::metadata(&path1).unwrap().len();
         println!("Downloaded: {} bytes in {:?}", file_size, download_time);
-        assert!(
-            file_size > 100_000,
-            "Model should be substantial (>100KB), got {}",
-            file_size
-        );
+        assert_eq!(file_size, MODEL_SIZE, "固定模型的尺寸必须匹配");
 
-        // Verify no .downloading temp file left behind
-        let tmp_path = cache_dir.join(format!("{}.downloading", filename));
-        assert!(
-            !tmp_path.exists(),
-            "Temp .downloading file should be cleaned up"
-        );
+        // 唯一临时文件含 UUID；检查整个隔离目录，不只检查旧的固定文件名。
+        assert!(std::fs::read_dir(&cache_dir).unwrap().all(|entry| {
+            !entry
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .ends_with(".downloading")
+        }));
 
-        // Second call: should use cache (fast)
+        // 第二次调用检查已验证路径的记忆化命中，不把磁盘校验计入耗时断言。
         let start = std::time::Instant::now();
         let result2 = downloader.ensure_model_available().await;
         let cache_time = start.elapsed();
@@ -923,9 +926,7 @@ mod tests {
     async fn integration_concurrent_downloads() {
         use std::sync::Arc;
 
-        let url =
-            "https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx"
-                .to_string();
+        let url = MODEL_URL.to_string();
         let filename = "concurrent_test.onnx".to_string();
         let dir = tempdir().unwrap();
         let cache_dir = Arc::new(dir.path().to_path_buf());
@@ -946,8 +947,14 @@ mod tests {
             let cache_dir = cache_dir.clone();
 
             let handle = tokio::spawn(async move {
-                let downloader =
-                    ModelDownloader::new(url, filename, (*cache_dir).clone(), flag, lock, None);
+                let downloader = ModelDownloader::new(
+                    url,
+                    filename,
+                    (*cache_dir).clone(),
+                    flag,
+                    lock,
+                    Some((MODEL_SHA256, MODEL_SIZE)),
+                );
                 println!("Task {}: calling ensure_model_available()", i);
                 let result = downloader.ensure_model_available().await;
                 println!(
@@ -1039,14 +1046,14 @@ mod tests {
         let flag2 = VALID_FLAG.get_or_init(|| AtomicBool::new(false));
         let lock2 = VALID_LOCK.get_or_init(|| Mutex::const_new(None));
 
+        // 成功分支依赖固定提交可访问，并要求内容校验通过；上面的无效源分支保持原样。
         let valid_downloader = ModelDownloader::new(
-            "https://github.com/snakers4/silero-vad/raw/master/src/silero_vad/data/silero_vad.onnx"
-                .to_string(),
+            MODEL_URL.to_string(),
             "test_retry_success.onnx".to_string(),
             dir.path().to_path_buf(),
             flag2,
             lock2,
-            None,
+            Some((MODEL_SHA256, MODEL_SIZE)),
         );
 
         let start = std::time::Instant::now();

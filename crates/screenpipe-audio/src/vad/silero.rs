@@ -12,9 +12,10 @@ use vad_rs::{Vad, VadStatus};
 
 use crate::{models::download::ModelDownloader, vad::FRAME_HISTORY};
 
-const MODEL_URL: &str = "https://raw.githubusercontent.com/snakers4/silero-vad/57053ec6ef95ab4704d380e3ff5b98c2f093586c/src/silero_vad/data/silero_vad.onnx";
-const MODEL_SHA256: &str = "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31";
-const MODEL_SIZE: u64 = 2_204_103;
+pub(crate) const MODEL_URL: &str = "https://raw.githubusercontent.com/snakers4/silero-vad/57053ec6ef95ab4704d380e3ff5b98c2f093586c/src/silero_vad/data/silero_vad.onnx";
+pub(crate) const MODEL_SHA256: &str =
+    "f6f4407b41e05e277e7f5cfd9b9ae957b1dfe763c6076a934734c0b448e09b31";
+pub(crate) const MODEL_SIZE: u64 = 2_204_103;
 // 内容固定到 v6.3，沿用旧文件名，避免留下无人管理的旧缓存。
 const MODEL_FILENAME: &str = "silero_vad_v5.onnx";
 // 单例保留校验失败状态和首次解析的缓存目录，避免调用方反复重建后重下坏字节。

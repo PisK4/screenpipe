@@ -2015,6 +2015,37 @@ final1 的 14 份记录对应 `vad_recovery_tests.rs` 修正前字节，仅保�
 - 共享下载器三支 ignored 真实下载测试仍有浮动 master 测试输入，本切片未运行或改写它们；不影响上述产品固定 URL，也不把它们算作固定来源验收。ffmpeg／Whisper、speaker 许可与导出链、metallib／ORT、vad-rs 正式候选等价与许可／归属分别开放。
 - 关闭 T026 仍需真实语音／持续录制及受影响音频矩阵、直接 manager 生命周期与下载到激活验收、平台和实际分发材料核定。原始 MIT 与固定字节的存在不是完整法律审核；T022 缺许可正文及 T014 ORT 供给门禁不因本切片消失。
 
+### T026 ignored 下载测试固定输入补充
+
+上文 final2 的 17 项输入身份对应提交 `7f342818be1504a138be650fe34e8fa06ec74d18`，表中摘要与当时三支 ignored 测试仍用浮动来源的记录保留不变。本补充是该提交之后的测试输入切片，不改产品下载合同或 T026 勾选状态；不能将新回归与 final2 相加。
+
+- `models/download.rs` 三支 ignored 测试的成功下载路径统一复用 `vad/silero.rs` 的 `MODEL_URL`／`MODEL_SHA256`／`MODEL_SIZE`，传入 `Some((MODEL_SHA256, MODEL_SIZE))`。成功条件从“能下载任意实体”收紧为“固定 v6.3 来源可访问且尺寸／SHA-256 匹配”；并未执行真实下载来证明该条件。
+- `integration_retry_logic` 的无效域名、无校验失败输入及整个失败分支逐字保留。三支 `#[ignore]` 均保留、缓存仍为各自 `tempdir`；只有成功输入固定，不宣称重试行为已实测。
+- 真实下载用例的尺寸断言改为精确匹配；临时文件断言扫描隔离目录内所有 `.downloading` 后缀，覆盖 UUID 文件名，避免只查旧固定名称而假绿。第二次调用的耗时断言仍只针对已验证路径的记忆化命中，不是首次磁盘校验。
+- Silero 三个常量仅改为 `pub(crate)` 供同 crate 测试复用，另有 rustfmt 换行；常量值、产品实现、模型／许可字节、manifest／lock 均不变。`download.rs` 的 `#[cfg(test)]` 之前正文与基线逐字一致。
+
+验证使用前节同一运行器及命令级 Rust 1.94／ORT／代理变量守卫，不安装依赖、不接触真实用户模型缓存。守卫不是 OS 级断网；既有非 ignored 下载器测试仍可能发起 example.com 请求，不能称为零联网尝试。本补充未运行真实固定模型推理或三支真实下载，只执行下列两组非 ignored 回归，另列举 ignored 项：
+
+```bash
+python3 -I target/t026-ignored-inputs.fac88uf5/scripts/check-input-contract.py
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py ignored-inputs-downloader-list models::download::tests:: --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py ignored-inputs-downloader-run models::download::tests::
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py ignored-inputs-silero-list vad::silero::tests:: --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py ignored-inputs-silero-run vad::silero::tests::
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py ignored-inputs-integration-list models::download::tests::integration_ --ignored --list
+```
+
+静态输入检查的初次 `contract-red.log` 为 exit 1（尚未开放常量）；`contract-green1.log` 仍为 exit 1，原因是检查器未容纳 rustfmt 的常量换行，不是产品断言失败。随后以同一 Rust 1.94 rustfmt 生成期望文本、继续严格比较后，`contract-green2.log` 为 exit 0，核对固定输入复用、三个 ignore、无效源分支和产品正文未变；该检查是一次性静态断言，不是下载或推理验收。
+
+五份 Cargo 记录均 exit 0、`sources_unchanged=true`、stderr 无 warning，`runner_sha256` 仍为 `e49310a9d2e62b516054bebd70a35653dcdca50464a8ab7f237798b0c1d21027`。下载器先列举 16 项，再实跑 **13 passed／3 ignored**；Silero 先列举 4 项，再实跑 **2 passed／2 ignored**；ignored 集成过滤器只列举 **3 项**，未执行。源码身份在五份记录间一致，17 项中只有下列两项相对 final2 变化，其余 15 项不变；磁盘字节已逐一核对：
+
+| 本补充变化的输入 | SHA-256 |
+|---|---|
+| `crates/screenpipe-audio/src/models/download.rs` | `40ab1a32cab3e8c56ed16fc6afce36cd2a72bd5a8f78bb1a58cf30483de3848f` |
+| `crates/screenpipe-audio/src/vad/silero.rs` | `b31e8351ff2416fe8e3b8327be3a4ae64825b41bc0febe4e626a1b712df313ba` |
+
+一次性基线／静态检查记录位于 `target/t026-ignored-inputs.fac88uf5/`，Cargo 记录使用前节目录的 `logs/ignored-inputs-*`，清理忽略目录后不能假定附件仍在。`rustfmt --check` 与 `git diff --check` 另作提交前检查；不把源码静态断言或测试列举算作真实下载通过。T026 保持 `[ ]`；设置取消窗口、原生预下载误导日志、直接 `new()` 的等待变化及真实语音／持续采集／平台／分发缺证仍按上节保留。
+
 ## T012 speaker 模型固定来源与运行期内容校验（2026-12-03）
 
 **未完成 Task 的完整性切片**：实现已提交于 `c5e2ca017`；测试时为 `599790d35` + 该提交的 `crates/screenpipe-audio/src/models/download.rs`、`src/speaker/models.rs` 产品／测试差异。固定内容、运行期校验与缓存保护已实施；模型导出链、专用许可／归属、真实录音和平台验收仍缺证，T012 保持 `[ ]`，不以局部通过关闭整个 FR-009／FR-012。
