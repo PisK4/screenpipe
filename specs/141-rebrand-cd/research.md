@@ -179,6 +179,8 @@ T025 供给成立后再实施 T010 的 agent setup 与 `screenpipe mcp setup` �
 
 **T011 保留条目诊断增补（2026-12-05）**：独立审查指出旧 localhost 端口变更会被保守归属守卫留下；现有数据无法区分本项目旧端口与用户手改的另一个实例，因此保持 `managed_mcp.rs` 字节不变，不自动改绑。新增 `preserved_entries` 固定工具名／检查提示，不回显 key、URL 值或路径；预检和写入器两处保留共用计数／诊断，不计成功／失败。Tauri 源码逐条告警并按上一轮报告去重，未编译／执行。重复端口测试已合并，修正无 skills 目录工具的夹具取值，保留六格式旧端口零写入、安全诊断、稳定报告、opt-out／缺供给分流的全部断言。专项 9 项及含这 9 项的 Agent 58 项通过，不相加；历史 8／57、红测与 green1／green2 失败记录不改绑，详见 [诊断增补验收](acceptance.md#t011-保留条目诊断增补2026-12-05)。这不解决端口变化后的自动恢复，也不替代 TS／CLI／原生验收，T011 仍 `[ ]`。
 
+**T011 UI 配置生成盘点（2026-12-05）**：基线 `81d56ab6acdb7d6c531a25ff5208ac2a663c70a3`。`lib/ai-tools-mcp.ts::buildMcpConfig()` 仍按 `bunCheck()` 结果生成 `bun x` 或回退 `npx -y`；`forceNpx` 仅见注释、类型字段和分支，仓内未发现传入它的调用，注释不能证明存在必须保留的外部使用合同。Rust 已有 `mcp_bundle::from_env()`／`stdio_args()`，`main.rs` 绑定编译期 manifest 摘要／版本并设置资源目录，但尚未向 TS 暴露可信 launch；Bun 路径查询不能代替 bundle 校验。该函数还被 `buildPerplexitySetupCommand()` 与 `connections-section.tsx` 两处共用，不能只测配置安装器。`package.json` 证实绑定生成和检查都经官方原生测试队列；AB 联系窗口仅确认自身无冲突，明确不能确认全机时段，历史 idle 观测也不是排期。因此 UI 切换 **blocked**，本次不加 command、不改绑定或运行代码。后续按既定零 registry 回退目标处理未调用选项，并保留 `KNOWN_DEFAULT_MCP_ARGS` 四条历史识别，详见 [待实现合同](contracts/supply-resources.md#t011-ui-可信启动接口待实现)；不是新增产品例外或原生通过证据。
+
 ### 2.3 D3 模型与二进制
 
 | 资源 | 当前来源与固定性 | 校验/缓存/失败行为（源码事实） | 许可/来源证据状态 |

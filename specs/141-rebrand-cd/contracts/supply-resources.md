@@ -33,6 +33,16 @@
 
 **T011 保留条目诊断增补（2026-12-05）**：不改上述归属判据；端口等启动信息不匹配仍保留原配置，不自动改绑。报告的 `preserved_entries` 只含固定工具名和检查提示，不含 key、URL 值、路径或其他配置内容；预检与写入器两条保留分支都记录，不计成功或失败。Tauri 源码对新增提示逐条告警，并按上一轮报告去重；此日志接线未编译／执行。六格式端口变更、零写入、不泄密、重复报告、opt-out 与缺供给分流的合成覆盖纳入专项 9 项／含这 9 项的 Agent 58 项，详见 [诊断增补验收](../acceptance.md#t011-保留条目诊断增补2026-12-05)。TS／CLI 与原生验收仍开放，T011／FR／SC 不提升。
 
+## T011 UI 可信启动接口（待实现）
+
+本节是 `81d56ab6a` 之后的前置合同，不是已实现接口或原生执行授权。
+
+- UI 不自行拼 bundle 路径或摘要；宿主在非录制关键路径校验 T009 资源与二进制编入的预期身份，提供本地 `command`／`args`／`env` 或明确错误。生成配置沿用实际本地 API 地址、显式本地认证、client 类别和 local-only，失败不回退 `bun x`／`npx`／registry，不因供给失败改写现有配置或安装 skills。
+- 当前 `buildMcpConfig()` 的 `forceNpx` 注释描述外部复制用途，但仓内没有实际调用点；这不构成 D2-local 的例外。后续切换须同时处理该未调用分支、`buildPerplexitySetupCommand()` 和 `connections-section.tsx` 的 Grok／Claude 出口，不能在复制配置路径保留浮动下载。
+- `KNOWN_DEFAULT_MCP_ARGS` 四条历史默认识别及 `claude-mcp-stale.test.ts` 的保守守卫保留；新本地形态需由可信 launch 识别，不把任意相似路径或 loopback URL 认领为本项目条目。保留用户修改、禁用条目、opt-out、备份和原子写入合同；缺供给的检查必须先于配置／skills 写入。
+- 新 Tauri command 同时带 `#[tauri::command]`／`#[specta::specta]`，绑定只由官方 `bindings:generate` 生成，再执行 `bindings:check`；禁止手写 `tauri.ts`、`any` 或直接 invoke 绕过绑定。两条命令均经 `native-build-queue.ts test`，所以该 UI 切片整体依赖已确认的机器级时段。当前仅 AB 自身无冲突，全机时段仍未确认，状态 **blocked**；不以 idle 观测替代排期，不裸跑 Cargo／Tauri。
+- 解除后先做红测，分别记录宿主缺包／坏包／缺必要认证、前端零写入与各共用出口、历史识别／用户配置保真及官方绑定／原生结果；不把前端 mock 当作宿主校验、资源复制或分发许可验收。既有 `auto_connect.rs` 日志接线仍未编译／执行，T011／FR／SC 不提升。
+
 ## 发布供给待接线合同（T025 未完成）
 
 以下均为**目标行为，尚未接入 workflow**，不是已实现门禁或发布授权。核对基线为 `d676bdcbf`；本次只补规格，不改 `.github/workflows/release-cli.yml`，不下载 Bun、不新增 CI install，不执行上传、发布或安装。普通无 MCP 开发 smoke 的可选语义不能用于正式含 MCP 出包。

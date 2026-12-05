@@ -931,6 +931,17 @@ ef13952ef5ea239582170002d3e5d7d877b271e19a1bf7e2bd0fb06724302e49  apps/screenpip
 - 新核验器 `check-diagnostic-evidence.py` 保留旧 final4 核验器与报告，核对四条 green3、六条本轮失败历史、十四项源码、七份文档、历史验收逐字节保真、所有 Task checkbox 整行不变、十个变更路径、Rust 格式与 diff 检查。此前三次核验在标题唯一性断言处退出 1，未生成通过报告；随后回读发现五份同名草稿，已将全部字节保存到 `target/t011-native-mcp-eval.obu9n14j/acceptance-diagnostic-drafts.hfaepzxc/` 后收敛为一份。不能把这些核验器退出记作产品测试失败或通过。
 - `.specify/extensions.yml` 不存在，没有 extension hooks 可执行；无 push／merge／发布／上传／安装／重启 App，未改真实凭据、用户 MCP 配置、Pipe、workflow 或录制数据。**T011 保持 `[ ]`，T009／T025／T010、FR／SC、C＋D 与 140 T020／T021 的状态均不提升。**
 
+## T011 UI 配置生成前置（2026-12-05）
+
+**核对基线**：`81d56ab6acdb7d6c531a25ff5208ac2a663c70a3`，诊断增补已提交；本节仅记录后续 UI 切换的接口前置与阻塞，不修改产品、生成绑定、manifest／lock 或用户文件，不重跑产品测试，不改绑上节 9／58、final4 或任何失败记录。
+
+- 源码盘点：`lib/ai-tools-mcp.ts::buildMcpConfig()` 仍生成 `bun x`／`npx -y` 浮动包；`bunCheck()` 只给 Bun 路径，TS 尚无宿主校验后的 launch。Rust 的 bundle 校验与编译身份不能仅靠 UI 拼路径复现。`forceNpx` 只有定义、注释和分支，未发现传入选项的仓内调用；不据此新增远端下载例外。
+- 调用面：配置安装器、`buildPerplexitySetupCommand()` 及 `connections-section.tsx` 的 Grok／Claude 两处共享该函数。后续切换须一起验证，保留 `use-hardcoded-tiles.ts` 的四条历史识别与自定义配置守卫；目标见 [UI 可信启动接口](contracts/supply-resources.md#t011-ui-可信启动接口待实现)。
+- 前置核实：`package.json` 中 `bindings:generate` 为 `UPDATE_TAURI_BINDINGS=1 bun scripts/native-build-queue.ts test export_typescript_bindings -- --nocapture`，`bindings:check` 为 `bun scripts/native-build-queue.ts test tauri_bindings_are_current -- --nocapture`；二者都需要原生队列，不能靠手改绑定或直接 invoke 绕过。
+- **状态：blocked**。AB 联系窗口确认自身无运行／计划中的原生工作，但明确不是全机协调负责人、不能承诺时段；历史 `build:tauri:status` 的 idle 仅为观测，未获得机器级时段。本轮不启动 bindings／`test:tauri`／原生构建，不安装或启动 App。
+- **解除条件**：确认官方机器级时段与可用共享缓存后，按红测先行新增宿主可信 launch、官方生成并检查绑定，完成定向前端与原生验证；实际资源复制、固定 Bun 和许可证据仍分别验收，不将接口测试算作供给完成。
+- 本次只检查文档差异、唯一标题／链接及历史正文与 Task 勾选行保真；无新增产品测试通过数。`auto_connect.rs` 日志接线继续为未编译／执行，T011 仍 `[ ]`；T009／T010／T025、FR／SC、C＋D 与 140 T020／T021 状态不提升。
+
 ## T023 状态汇总与保真边界（2026-12-04）
 
 **核对版本**：`210bc7e92cda080f1f0a4801c129f08579a9045f`。本 Task 只汇总已有证据、补正现行文档；没有改产品、manifest／lock 或用户文件，没有重新运行产品测试、真实授权、下载、推理、原生构建或 App。下表的测试数沿用各 Task 的被测版本与实际命令，不是 HEAD 复测，也不相加作为新通过数。`passed` 仅限括号内的证据范围，`partial` 表示局部已有证据，`blocked` 表示缺必要条件，`not-run` 表示未执行；文档汇总完成不代表 C＋D 完成。
