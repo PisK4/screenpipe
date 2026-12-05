@@ -16,8 +16,8 @@ pub(super) fn new_vad(engine: &VadEngineEnum, disabled: bool) -> BoxedVad {
     })
 }
 
-pub(super) async fn reconfigure_vad(
-    slot: &tokio::sync::Mutex<BoxedVad>,
+pub(super) fn reconfigure_vad(
+    slot: &mut BoxedVad,
     current: (&VadEngineEnum, bool),
     requested: (&VadEngineEnum, bool),
 ) {
@@ -26,7 +26,7 @@ pub(super) async fn reconfigure_vad(
     };
     if uses_silero(current) != uses_silero(requested) {
         // 替换会释放旧包装器、关闭交付通道并取消等待，不等待模型构建。
-        *slot.lock().await = new_vad(requested.0, requested.1);
+        *slot = new_vad(requested.0, requested.1);
     }
 }
 

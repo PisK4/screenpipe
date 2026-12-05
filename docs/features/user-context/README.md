@@ -9,7 +9,7 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；已有多条采集、整理与读取链；完整、可靠且统一的 User Context Provider 是方向，不是当前能力承诺 |
-| 最近核对 | 2026-12-05；141 T026 补 Silero 固定来源、缓存校验与后台就绪恢复；T023 的 speaker／PII／D4 汇总保留原证据，其他能力沿用第五批 2026-11-29 与各篇基线，未全篇或真机运行复验 |
+| 最近核对 | 2026-12-06；141 T026 补 Silero 设置更新的取消一致性；2026-12-05 的固定来源、缓存校验与后台就绪恢复及 T023 的 speaker／PII／D4 汇总保留原证据，其他能力沿用第五批 2026-11-29 与各篇基线，未全篇或真机运行复验 |
 | 代码基线 | 第一至三批 `75133e3e37ff6157fbe3511f182074cbb4b600d3`；第四批 `e81e5e300fe199330291f88c2db465ee721c5a39`；第五批 `ee4c766b3b37615989be8ef42a0ecc715906716a`；UC-14 consumer MCP 沿用 `5a8f3076a`，各篇注明范围 |
 | 平台 | 仅 macOS，包括该平台使用的共享实现、原生界面与 React fallback；不评价其他平台 |
 | 文档阶段 | UC-01—14 与七项共享职责已有剖面。第五批将确认漏项并回原篇章，不新增产品功能或 UC 编号；UC-14 已采用 consumer MCP，旧 relay／token 证据保留为历史；静态结论、已知缺口与运行验收分别记录 |
@@ -21,7 +21,7 @@
 
 141 T023 仅汇总已有证据，不是新一次采集或推理验收。speaker、文本与图像 PII 的固定内容／缓存保护有局部合成结果，metallib／ORT 的实体供给仍未收口。D4 的 cpal、eventkit-rs、muda、opf-rs、rusty-tesseract、sck-rs、tauri-helper、vad-rs-1 八项均只有离线静态检查点，尚未切换来源；正式候选等价、原始许可／归属、实际 feature 和平台验证仍有缺口，不能称依赖自主化完成。
 
-Silero 模型与 vad-rs 代码是独立权利对象。T026 在 `crates/screenpipe-audio/src/vad/silero.rs` 将模型固定到上游 v6.3 提交，复用共享下载器校验首次缓存与下载的尺寸／SHA-256，保留失败文件和其他写入者的临时文件；模型 MIT 原文保存于 `crates/screenpipe-audio/models/silero/LICENSE`，不提交权重。AudioManager 先使用 WebRTC，后台等待校验与加载成功后，在完整音频块开始时接入 Silero；显式 WebRTC／禁用音频不发起恢复。隔离缓存与恢复测试、显式临时模型路径的推理接口探测通过，不等于真实语音精度、持续录制或三平台验收；120 秒等待失败后该包装器不再发起加载，需重新启用 Silero 或重新创建 manager，确定性坏摘要在进程内保留失败态。详见 [T026 局部验收](../../../specs/141-rebrand-cd/acceptance.md#t026-silero-固定供给与后台恢复2026-12-05)。
+Silero 模型与 vad-rs 代码是独立权利对象。T026 在 `crates/screenpipe-audio/src/vad/silero.rs` 将模型固定到上游 v6.3 提交，复用共享下载器校验首次缓存与下载的尺寸／SHA-256，保留失败文件和其他写入者的临时文件；模型 MIT 原文保存于 `crates/screenpipe-audio/models/silero/LICENSE`，不提交权重。AudioManager 先使用 WebRTC，后台等待校验与加载成功后，在完整音频块开始时接入 Silero；显式 WebRTC／禁用音频不发起恢复。`crates/screenpipe-audio/src/audio_manager/manager.rs` 的设置更新先等待 VAD、再取得 options 写锁，同步替换引擎并写入配置；取消等待不会留下这两者的半更新，不代表整个设置流程具备事务性。隔离缓存与恢复测试、显式临时模型路径的推理接口探测通过，不等于真实语音精度、持续录制或三平台验收；120 秒等待失败后该包装器不再发起加载，需重新启用 Silero 或重新创建 manager，确定性坏摘要在进程内保留失败态。详见 [T026 局部验收](../../../specs/141-rebrand-cd/acceptance.md#t026-silero-固定供给与后台恢复2026-12-05)。
 
 sck-rs 与 vad-rs-1 缺许可正文，模型 MIT 原文不补齐这些代码的权利链；opf-rs runtime 的 CC BY-NC 4.0 不能由项目 MIT 或模型不随包替代。T023 的历史状态汇总保留原时点，见 [141 状态汇总](../../../specs/141-rebrand-cd/acceptance.md#t023-状态汇总与保真边界2026-12-04)。真实持续采集、单 writer、完整档案与撤回后运行仍由 140 T020／T021 及受影响 Task 承接，不由局部合成测试关闭。
 

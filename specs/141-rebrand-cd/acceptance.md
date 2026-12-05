@@ -2009,7 +2009,7 @@ final1 的 14 份记录对应 `vad_recovery_tests.rs` 修正前字节，仅保�
 
 - 未启动／安装 App、未访问真实缓存／录音／配置／凭据，不改 vad-rs、manifest／lock、模型算法或阈值。真实语音精度、持续采集写入／查询、资源竞争、完整 `docs/TESTING.md` §4 与 Windows VAD 精度条目、Windows／Linux 和 Tauri 官方队列原生验收均 not-run。
 - manager 最后释放时的直接取消行为尚未由真实 manager 夹具验证；本轮只覆盖包装器释放、设置替换与既有共享生命周期的源码接线，不将它写成端到端通过。未验证网络中断后真实下载到激活的整链，合成通道交付不替代该项。
-- 本切片新增的设置取消窗口尚未修复：`apply_options()` 若在 `reconfigure_vad()` 替换槽位后、`options.write()` 完成前被取消，实际 VAD 与配置快照可能不一致；后续按旧快照提交同值设置会跳过替换，不能保证自愈，需重新创建 manager。该路径未自动化复现，不能记为已修复；后续须同时覆盖取消一致性与 options 读取不被模型／整块 VAD 等待阻塞。
+- 原始切片 `7f342818b` 存在设置取消窗口：`apply_options()` 若在 `reconfigure_vad()` 替换槽位后、`options.write()` 完成前被取消，实际 VAD 与配置快照可能不一致；后续按旧快照提交同值设置会跳过替换。2026-12-06 已由下节有界补修自动化复现并修复；原始 final2 结果不覆盖该修复，不据此宣称整个 `apply_options()` 是事务。
 - 原生预下载调用方 `apps/screenpipe-app-tauri/src-tauri/src/main.rs` 仍把首次 not-ready 记录为 `silero vad pre-download failed (will retry)`。首次缓存校验异步后，即使磁盘缓存正确，该路径也可能输出误导性 warn；这是本切片引入的可观测性回归，本轮不改原生调用方、未验证实际日志，后续需区分等待就绪与真正失败。
 - 直接调用 `SileroVad::new()` 的冷缓存行为由立即 Err 改为最多等待模型就绪 120 秒后 Err，再构建时仍另有 ORT watchdog；生产 AudioManager 已改为后台等待，但 `onnx_model_test`、`core_tests`、`accuracy_test`、`continuous_recall_stress_test`、benchmark／eval 等直接调用方的本地或 ignored 运行可能增加等待。`create_vad_engine()` 也保留该等待语义；未将这些未运行的调用方记为回归通过。
 - 共享下载器三支 ignored 真实下载测试仍有浮动 master 测试输入，本切片未运行或改写它们；不影响上述产品固定 URL，也不把它们算作固定来源验收。ffmpeg／Whisper、speaker 许可与导出链、metallib／ORT、vad-rs 正式候选等价与许可／归属分别开放。
@@ -2044,7 +2044,48 @@ python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py ignored-inputs
 | `crates/screenpipe-audio/src/models/download.rs` | `40ab1a32cab3e8c56ed16fc6afce36cd2a72bd5a8f78bb1a58cf30483de3848f` |
 | `crates/screenpipe-audio/src/vad/silero.rs` | `b31e8351ff2416fe8e3b8327be3a4ae64825b41bc0febe4e626a1b712df313ba` |
 
-一次性基线／静态检查记录位于 `target/t026-ignored-inputs.fac88uf5/`，Cargo 记录使用前节目录的 `logs/ignored-inputs-*`，清理忽略目录后不能假定附件仍在。`rustfmt --check` 与 `git diff --check` 另作提交前检查；不把源码静态断言或测试列举算作真实下载通过。T026 保持 `[ ]`；设置取消窗口、原生预下载误导日志、直接 `new()` 的等待变化及真实语音／持续采集／平台／分发缺证仍按上节保留。
+一次性基线／静态检查记录位于 `target/t026-ignored-inputs.fac88uf5/`，Cargo 记录使用前节目录的 `logs/ignored-inputs-*`，清理忽略目录后不能假定附件仍在。`rustfmt --check` 与 `git diff --check` 另作提交前检查；不把源码静态断言或测试列举算作真实下载通过。T026 保持 `[ ]`；当时的设置取消窗口由下节后续切片修复，原生预下载误导日志、直接 `new()` 的等待变化及真实语音／持续采集／平台／分发缺证仍按上节保留。
+
+### T026 设置更新取消一致性补修（2026-12-06）
+
+**有界补修，Task 仍未完成**：被测基线为 `7faba2e937ef758e3784eac525b95428b5dcb3f1` 加本节三份 Rust 输入差异；既有模型、许可、manifest／lock 和下载器不变。本节不与 final2 或 ignored 输入补充相加，不覆盖整个 `apply_options()` 的停止、设备旗标、meeting 状态或转写引擎失效等副作用。
+
+- 先添加真实 `AudioManager::apply_options()` 的取消红测。以 `is_disabled: true`、禁用转写且不选系统默认设备构造 manager，再仅向测试私有槽位注入假 VAD 和 `(Silero, false)` 快照；请求方向为 Silero→WebRTC，不启动真实模型或设备。持 VAD 锁时 poll 更新到 Pending，验证 `options.try_write()` 仍成功；随后取消并释放 VAD 锁。另持 options **读锁**，旧代码可以读取快照、释放旧 VAD，却无法写回配置；poll 到 Pending 后丢弃更新 future，要求旧 VAD 未被释放、旧配置仍在。最后放开锁重新提交，要求旧 VAD 恰好释放一次、配置变为 WebRTC、帧长变为 480。
+- `cancellation-red1-list` 收集 **1 项**，exit 0；`cancellation-red1-run` 为 **0 passed／1 failed**、exit 101。失败为 `取消不得提前替换旧 VAD`，释放计数实际 1、期望 0；不是编译失败，也不把红测列举算作通过。
+- `apply_options()` 保持先取得 engine-build gate，再等待 VAD 锁、最后取得 options 写锁。拿齐两把锁之前不修改 VAD／options；从当前写守卫读取选择、调用同步的 `reconfigure_vad(&mut BoxedVad, ...)` 并写入新 options，两次修改之间没有 await。所有已核对的 VAD 消费者不持 options 守卫等待 VAD：`start_audio_receiver_handler()` 先显式释放 options 读锁，`process_audio_input()`／`prepare_segments()` 不接触 options。两支既有 `reconfigure_vad` 测试同步调整，行为断言不变。
+- 此保证仅关闭 VAD 与配置间的 **future 取消窗口**，不声称 panic 回滚、整个设置事务或独立多次读取的快照一致性。等待 VAD 时不占 options 锁；等 options 写锁时会持有 VAD 锁、让分析块排队，适用既有停止采集后应用设置的合同，未作资源竞争或性能测量。后续转写引擎清理仍可 await，不在本次保证内。
+
+验证复用同一一次性运行器、Rust 1.94、`--locked --offline`、命令级 ORT 和代理变量守卫；`SILERO_MODEL_PATH` 指向 target 内固定副本，未读取真实用户模型缓存。代理守卫不是 OS 级断网，不把合成 manager 或非 ignored 回归记为真实录制、模型精度或平台验收。
+
+```bash
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py cancellation-red1-list audio_manager::manager::tests::t026_ --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py cancellation-red1-run audio_manager::manager::tests::t026_
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py cancellation-green1-manager-list audio_manager::manager::tests::t026_ --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py cancellation-green1-manager-run audio_manager::manager::tests::t026_
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py cancellation-green1-recovery-list audio_manager::vad_recovery::tests:: --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py cancellation-green1-recovery-run audio_manager::vad_recovery::tests::
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py cancellation-green1-speaker-list speaker:: --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py cancellation-green1-speaker-run speaker::
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py cancellation-green1-continuity-list vad_frame_continuity_test --list
+python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py cancellation-green1-continuity-run vad_frame_continuity_test
+```
+
+| 本补修过滤器 | 列举 | 实跑结果 |
+|---|---:|---|
+| `audio_manager::manager::tests::t026_` | 1 | 1 passed／0 failed |
+| `audio_manager::vad_recovery::tests::` | 7 | 7 passed／0 failed |
+| `speaker::` | 39 | 36 passed／0 failed／3 ignored |
+| `--test vad_frame_continuity_test` | 10 | 9 passed／0 failed／1 ignored |
+
+八份最终记录均 exit 0、`sources_unchanged=true`、stderr 为空，17 项输入身份在记录间及当前磁盘一致；运行器 SHA-256 仍为 `e49310a9d2e62b516054bebd70a35653dcdca50464a8ab7f237798b0c1d21027`。相对 `7faba2e93` 只有以下三份被测输入改变，其余 14 项不变；三份源码均经同一 1.94 rustfmt 格式化。
+
+| 本补修变化的输入 | SHA-256 |
+|---|---|
+| `crates/screenpipe-audio/src/audio_manager/manager.rs` | `13499af25e0e2b196c3656cf6610e2a1afb1e92375dc218ecd3a876faae74b3a` |
+| `crates/screenpipe-audio/src/audio_manager/vad_recovery.rs` | `0e41ee6aa2185492509bc0d0c263f0b2c3701ad6c4cb4621c506e199db486c36` |
+| `crates/screenpipe-audio/src/audio_manager/vad_recovery_tests.rs` | `47024f9d4fff24e696274bf7ca7f21f3fedd8b53401cb24a7dfdb3cc1217826a` |
+
+日志／JSON 位于忽略目录 `target/t026-silero-supply.pcc1y4b1/logs/cancellation-*`，清理 target 后不能假定附件仍存在。未运行四支 ignored 项、真实语音／持续采集、完整 TESTING §4、Windows／Linux 或 Tauri 原生；最后一个 manager 释放的直接恢复任务夹具、原生日志、下载到激活整链和分发材料仍欠，T026 保持 `[ ]`。
 
 ## T012 speaker 模型固定来源与运行期内容校验（2026-12-03）
 

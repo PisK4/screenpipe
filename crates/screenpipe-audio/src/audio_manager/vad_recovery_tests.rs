@@ -127,7 +127,11 @@ async fn t026_settings_change_discards_pending_and_already_ready_recovery() {
                     .unwrap();
                 tokio::task::yield_now().await;
             }
-            reconfigure_vad(&slot, (&VadEngineEnum::Silero, false), (&engine, disabled)).await;
+            reconfigure_vad(
+                &mut *slot.lock().await,
+                (&VadEngineEnum::Silero, false),
+                (&engine, disabled),
+            );
             tokio::task::yield_now().await;
             assert_eq!(slot.lock().await.frame_size(), 480);
             slot.lock().await.audio_type(&[0.0; 480]).unwrap();
@@ -144,11 +148,10 @@ async fn t026_unchanged_settings_reuse_the_loaded_engine() {
         seen: seen.clone(),
     }) as BoxedVad);
     reconfigure_vad(
-        &slot,
+        &mut *slot.lock().await,
         (&VadEngineEnum::Silero, false),
         (&VadEngineEnum::Silero, false),
-    )
-    .await;
+    );
     slot.lock().await.audio_type(&[0.0; 512]).unwrap();
     assert_eq!(seen.lock().unwrap().len(), 1);
 }

@@ -490,17 +490,17 @@ impl AudioManager {
         // its configuration. Holding the same gate while updating options and
         // clearing the slot prevents an old build from publishing afterward.
         let _engine_build_guard = self.engine_builds.operation.lock().await;
-        let (current_vad, current_disabled) = {
-            let current = self.options.read().await;
-            (current.vad_engine.clone(), current.is_disabled)
-        };
-        super::vad_recovery::reconfigure_vad(
-            &self.vad_engine,
-            (&current_vad, current_disabled),
-            (&options.vad_engine, options.is_disabled),
-        )
-        .await;
-        *self.options.write().await = options;
+        {
+            // 先等 VAD，避免整块分析占住 options 锁；两锁就绪后同步提交，取消不留半更新。
+            let mut vad = self.vad_engine.lock().await;
+            let mut current = self.options.write().await;
+            super::vad_recovery::reconfigure_vad(
+                &mut vad,
+                (&current.vad_engine, current.is_disabled),
+                (&options.vad_engine, options.is_disabled),
+            );
+            *current = options;
+        }
         // Handler restarts can reuse a matching engine, but a full options
         // update must invalidate it: language, vocabulary, and provider
         // credentials are runtime engine state even when the enum is unchanged.
@@ -2660,6 +2660,79 @@ mod tests {
         Arc,
     };
     use tokio::sync::{Barrier, Notify, Semaphore};
+
+    #[tokio::test]
+    async fn t026_cancelled_options_update_keeps_vad_and_settings_paired() {
+        use crate::vad::VadEngineEnum;
+
+        struct TrackedVad(Arc<AtomicUsize>);
+        impl VadEngine for TrackedVad {
+            fn audio_type(&mut self, _: &[f32]) -> Result<vad_rs::VadStatus> {
+                Ok(vad_rs::VadStatus::Speech)
+            }
+            fn is_voice_segment(&mut self, _: &[f32]) -> Result<bool> {
+                Ok(true)
+            }
+            fn set_speech_threshold(&mut self, _: Option<f32>) {}
+        }
+        impl Drop for TrackedVad {
+            fn drop(&mut self) {
+                self.0.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+
+        let db = Arc::new(
+            DatabaseManager::new("sqlite::memory:", Default::default())
+                .await
+                .unwrap(),
+        );
+        let manager = AudioManager::new(
+            AudioManagerOptions {
+                is_disabled: true,
+                use_system_default_audio: false,
+                transcription_engine: Arc::new(AudioTranscriptionEngine::Disabled),
+                ..Default::default()
+            },
+            db,
+        )
+        .await
+        .unwrap();
+        // 仅注入假引擎与配置快照，不启用真实模型或设备。
+        manager.options.write().await.is_disabled = false;
+        let drops = Arc::new(AtomicUsize::new(0));
+        *manager.vad_engine.lock().await = Box::new(TrackedVad(drops.clone()));
+        let mut requested = manager.options.read().await.clone();
+        requested.vad_engine = VadEngineEnum::WebRtc;
+
+        let vad = manager.vad_engine.lock().await;
+        let mut update = Box::pin(manager.apply_options(requested.clone()));
+        assert!(futures::poll!(&mut update).is_pending());
+        assert!(
+            manager.options.try_write().is_ok(),
+            "等待整块 VAD 时不得占住 options 锁"
+        );
+        drop(update);
+        drop(vad);
+
+        // 读锁允许旧实现取快照并换 VAD，但阻止最后的配置写入。
+        let current = manager.options.read().await;
+        let mut update = Box::pin(manager.apply_options(requested.clone()));
+        assert!(futures::poll!(&mut update).is_pending());
+        drop(update);
+        assert!(matches!(current.vad_engine, VadEngineEnum::Silero));
+        assert!(!current.is_disabled);
+        drop(current);
+        assert_eq!(drops.load(Ordering::SeqCst), 0, "取消不得提前替换旧 VAD");
+        assert_eq!(manager.vad_engine.lock().await.frame_size(), 512);
+
+        manager.apply_options(requested).await.unwrap();
+        assert!(matches!(
+            manager.options.read().await.vad_engine,
+            VadEngineEnum::WebRtc
+        ));
+        assert_eq!(drops.load(Ordering::SeqCst), 1);
+        assert_eq!(manager.vad_engine.lock().await.frame_size(), 480);
+    }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn recovery_hands_replacement_stream_to_live_recorder_and_rejects_stale_cleanup() {
