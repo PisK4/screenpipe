@@ -2169,7 +2169,7 @@ python3 -I target/t026-silero-supply.pcc1y4b1/scripts/run-eval.py lifecycle-guar
 
 ## T027 音频构建脚本去除 Bun 自动安装（2026-12-06）
 
-**本机合同通过，Task 仍未完成**：基线 `80751be89c71588ba3257636342a492c00b06501` 加本节产品／测试及 plan／tasks 差异。只删除 `crates/screenpipe-audio/build.rs` 的 `is_bun_installed()`、`run_bun_install_command()`、`install_bun()` 及 main 中调用；不新增 Bun 缺失错误。audio crate 无 Bun 功能消费者，Bun 仍由需要它的开发／桌面流程显式准备。本节不改变 CLI／桌面随包 Bun 的 T025 合同，不关闭 T014、T026 或整体 D3。
+**本机合同通过，Task 已按任务原文收口**：基线 `80751be89c71588ba3257636342a492c00b06501` 加本节产品／测试及 plan／tasks 差异。只删除 `crates/screenpipe-audio/build.rs` 的 `is_bun_installed()`、`run_bun_install_command()`、`install_bun()` 及 main 中调用；不新增 Bun 缺失错误。audio crate 无 Bun 功能消费者，Bun 仍由需要它的开发／桌面流程显式准备。本节不改变 CLI／桌面随包 Bun 的 T025 合同，不关闭 T014、T026 或整体 D3。
 
 ### 范围与只读消费者核对
 
@@ -2241,7 +2241,7 @@ python3 -I target/t027-audio-build.y3iscie9/scripts/run-eval.py green1-continuit
 
 ### 未验与解除条件
 
-日志／JSON 在忽略目录 `target/t027-audio-build.y3iscie9/logs/`，基线副本及 runner 同目录保存；附件随 target 清理可能消失，不是永久项目入口。本轮只在 arm64 macOS 执行；Linux／Windows、真实 CI 和桌面构建 not-run。T027 保持 `[ ]`，解除需在获准的平台环境验证删除后的脚本不再调用 Bun／npm 安装，同时保留 Windows ORT 原有合同；不能拿 Unix 零收集或静态删除代替 Windows 运行证据。不改 `.github/workflows/release-cli.yml`，未执行安装、下载 Bun／ORT、真实录制、Tauri 原生、发布或 push，不读取真实模型缓存／secret。`docs/TESTING.md` §4、T026 真实音频与生命周期整链、T025 固定平台 Bun／MCP payload 和 T014 ORT／metallib 仍按各自门禁开放。删除了编译 audio 的偶然工具安装兜底；依赖该未声明副作用的外部流程需自行显式准备 Bun，不能宣称所有仓外调用均已核对。
+日志／JSON 在忽略目录 `target/t027-audio-build.y3iscie9/logs/`，基线副本及 runner 同目录保存；附件随 target 清理可能消失，不是永久项目入口。本项按任务原文以本机红绿合同与只读核对收口；本轮只在 arm64 macOS 执行，Linux／Windows、真实 CI 和桌面构建 not-run。Unix 夹具在 Windows 零收集，不构成 Windows 运行证据；Windows ORT 原有合同以字节比对确认未改，不声称 Windows 已验证。该结果不关闭 T014、T025、T026 或整体 D3。不改 `.github/workflows/release-cli.yml`，未执行安装、下载 Bun／ORT、真实录制、Tauri 原生、发布或 push，不读取真实模型缓存／secret。`docs/TESTING.md` §4、T026 真实音频与生命周期整链、T025 固定平台 Bun／MCP payload 和 T014 ORT／metallib 仍按各自门禁开放。删除了编译 audio 的偶然工具安装兜底；依赖该未声明副作用的外部流程需自行显式准备 Bun，不能宣称所有仓外调用均已核对。
 
 ## T012 speaker 模型固定来源与运行期内容校验（2026-12-03）
 
