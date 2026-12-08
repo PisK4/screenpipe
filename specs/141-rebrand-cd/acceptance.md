@@ -1149,9 +1149,9 @@ printf '%s\n' "$rc" > "$eval_dir/run.exit"
 
 本轮没有下载、安装、取消 offline 或改 feature／lock／项目配置／workflow，仅解除这组 engine lib 测试的本机链接阻塞。ORT 来源／许可／分发、T009 真实 stage、Tauri 预构建及逐 provider 真实授权仍按各自记录保持 blocked/not-run；T003–T006、T009–T022、T025 的勾选及 FR／SC 矩阵不提升，140 T020／T021 义务不关闭。
 
-## T011 认证决策纯函数测试（2026-12-08）
+## T011 认证与 opt-out 路径纯函数测试（2026-12-08）
 
-**被测源码**：`apps/screenpipe-app-tauri/src-tauri/src/recording.rs` 的 `auth_required_for_settings` 与 `local_api_auth_required`，以及 `apps/screenpipe-app-tauri/src-tauri/src/commands.rs` 的 `mcp_launch_config_checks_clients_auth_and_non_blocking_access` 守卫。本切片仅抽取认证布尔映射并增加定向测试，不改 Task 勾选或绑定。
+**被测源码**：`apps/screenpipe-app-tauri/src-tauri/src/recording.rs` 的 `auth_required_for_settings` 与 `local_api_auth_required`、`apps/screenpipe-app-tauri/src-tauri/src/skills/auto_connect.rs` 的 opt-out 子目录解析，以及 `apps/screenpipe-app-tauri/src-tauri/src/commands.rs` 的 `mcp_launch_config_checks_clients_auth_and_non_blocking_access` 守卫。本次增补仅测试目录映射纯函数，不执行命令入口依赖的进程级数据目录解析。
 
 **认证决策测试**（先列举再运行；两次命令均由 `scripts/native-build-queue.ts` 持有原生队列）：
 
@@ -1171,7 +1171,7 @@ PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" ORT_L
 
 列举 exit **0**，19 项；运行 exit **0**，**19 passed、0 failed、1126 filtered out**，其中 `mcp_launch_config_checks_clients_auth_and_non_blocking_access` 通过。守卫确认命令认证检查先于 bundle 后台校验、16 项 client 白名单、非阻塞锁路径、纯函数布尔映射，以及 `local_api_auth_required` 中 `.unwrap_or(true)` fail-closed 源码仍在；它不执行这些运行期行为。提交 `4d1f7d0f7` 后在提交字节上复跑同一 `commands::tests -- --nocapture`，源码守卫仍通过，19 项结果一致（19 passed、0 failed、1126 filtered out），官方队列耗时 1m12s。两组测试共享 1,145 项测试二进制：纯函数组 3 + 1,142 filtered，commands 组 19 + 1,126 filtered，计数一致。
 
-**边界与解除条件**：`store::get_store` 返回固定 `Store<tauri::Wry>` 且使用进程级 `STORE_CACHE`，MockRuntime 无法走 `SettingsStore::get` 的命令调用链；本切片因此只证明纯布尔映射和源码合同。设置读取 `Err`／`None` 时 `.unwrap_or(true)` 的真实运行期结果仍未测试，只有源码守卫。T011 完成前仍须：①在真实 `AppHandle`／`SettingsStore` 下验证认证运行期三分支；若采用 MockRuntime，须先在另一切片泛型化 store 运行时；②验证真实 App 运行，需启动／安装 App，本轮未获授权；③单独验证持久 opt-out command 入口路径解析（marker 语义已有 `_in` 系列合成测试覆盖）。故 **T011 保持 `[ ]`**，不据此提升 T009／T010／T025、FR／SC、C＋D 或 140 T020／T021 状态；未安装依赖、未生成绑定、未 push／merge／发布／安装。
+**边界与解除条件**：`store::get_store` 返回固定 `Store<tauri::Wry>` 且使用进程级 `STORE_CACHE`，MockRuntime 无法走 `SettingsStore::get` 的命令调用链；本切片因此只证明纯布尔映射和源码合同。设置读取 `Err`／`None` 时 `.unwrap_or(true)` 的真实运行期结果仍未测试，只有源码守卫。T011 完成前仍须：①在真实 `AppHandle`／`SettingsStore` 下验证认证运行期三分支；若采用 MockRuntime，须先在另一切片泛型化 store 运行时；②验证真实 App 运行，需启动／安装 App，本轮未获授权；③持久 opt-out 的目录子路径已有纯函数定向测试，但 command 入口仍调用进程级 `default_screenpipe_data_dir()`，该调用本身未在测试中执行；marker 语义已有 `_in` 系列合成测试覆盖。故 **T011 保持 `[ ]`**，不据此提升 T009／T010／T025、FR／SC、C＋D 或 140 T020／T021 状态；未安装依赖、未生成绑定、未 push／merge／发布／安装。
 
 ## T010／T025 前置核查（2026-12-03）
 
@@ -2238,6 +2238,19 @@ python3 -I target/t027-audio-build.y3iscie9/scripts/run-eval.py green1-continuit
 | `Cargo.toml` | `0f3d4728e065c92b5229a5c2fafaf45b215a0d143e8efcba38abf341b6e1442f` |
 | `Cargo.lock` | `096a3bb09b6413f3a76ad324e1d82c5d23bdb85757fc6415bdca2df50fbd2507` |
 | `crates/screenpipe-audio/tests/build_script_supply_test.rs` | `3762453154602bb961b5eefe3b50daef27fb97439fa0ca34387dfd571b27e354` |
+
+### opt-out 子目录解析纯函数
+
+**测试命令**（官方队列，先列举再运行）：
+
+```bash
+PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" CARGO_NET_OFFLINE=true SCREENPIPE_I18N_MODE=cached bun run test:tauri skills::auto_connect::tests -- --list
+PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" CARGO_NET_OFFLINE=true SCREENPIPE_I18N_MODE=cached bun run test:tauri skills::auto_connect::tests -- --nocapture
+```
+
+首次列举因纯函数提取漏传 `&Path` 而编译 exit 101，未收集测试；仅修正借用后再次列举 exit **0**、6 项。运行 exit **0**，**6 passed、0 failed、1140 filtered out**，包含新增 `opt_out_dir_uses_fixed_child_of_data_directory` 和既有五项 auto-connect 测试。断言用固定临时路径验证结果为其直接子目录 `ai-tool-auto-connect-opt-outs-v1`，不读写用户 HOME 或设置进程环境变量。测试后检查工作树，`src-tauri/gen/schemas/` 无生成噪声。
+
+该纯函数只钉住传入数据目录下的子路径与目录名；`ai_tool_auto_connect_opt_out_dir()` 仍调用进程级 `default_screenpipe_data_dir()`，command 入口本身未由本测试执行，故 T011 的这一解除条件仅部分收窄。
 
 ### 未验与解除条件
 

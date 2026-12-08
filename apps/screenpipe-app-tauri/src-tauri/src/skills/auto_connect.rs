@@ -39,8 +39,12 @@ const AI_TOOL_AUTO_CONNECT_TARGETS: [&str; 15] = [
 static AI_TOOL_AUTO_CONNECT_LOCK: Lazy<tokio::sync::Mutex<()>> =
     Lazy::new(|| tokio::sync::Mutex::new(()));
 
+fn ai_tool_auto_connect_opt_out_dir_in(data_dir: &Path) -> PathBuf {
+    data_dir.join("ai-tool-auto-connect-opt-outs-v1")
+}
+
 pub(crate) fn ai_tool_auto_connect_opt_out_dir() -> PathBuf {
-    screenpipe_core::paths::default_screenpipe_data_dir().join("ai-tool-auto-connect-opt-outs-v1")
+    ai_tool_auto_connect_opt_out_dir_in(&screenpipe_core::paths::default_screenpipe_data_dir())
 }
 
 fn ai_tool_auto_connect_opt_outs_in(dir: &Path) -> BTreeSet<String> {
@@ -292,6 +296,14 @@ async fn connect_detected_ai_tools_in(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn opt_out_dir_uses_fixed_child_of_data_directory() {
+        assert_eq!(
+            ai_tool_auto_connect_opt_out_dir_in(Path::new("/tmp/isolated-data")),
+            PathBuf::from("/tmp/isolated-data/ai-tool-auto-connect-opt-outs-v1")
+        );
+    }
 
     #[tokio::test]
     async fn ai_tool_poll_connects_later_installs_and_honors_disconnect() {
