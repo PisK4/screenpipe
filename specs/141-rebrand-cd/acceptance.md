@@ -2558,6 +2558,46 @@ bun --no-install --no-env-file target/t025-mcp-payload-eval.xN33Fp/validate-real
 
 release 宿主身份接线、固定 Bun、真实可分发材料、App 原生、归档／npm 发布前必需门禁和平台运行仍待完成；T025 保持 `[ ]`，FR-008 保持 `blocked`，其他 Task／FR／SC 及 140 T020／T021 义务不提升。
 
+## T025 显式校验器仓内版本合同补强（2026-12-08）
+
+本次基线为 `4bc8a14ac00fd96a2473681fe23998dd149dd578`。已有 `stage` 路径会把 `packages/screenpipe-mcp` 作为 `packageRoot` 传给共享 `verifyMcpBundle()`，但显式 `validate-mcp-package` 调用遗漏该参数，导致自洽但版本过旧的 MCP bundle 在显式校验中通过。本次仅补齐 `cli.ts` 的同一参数传递，并让测试夹具从仓内 `packages/screenpipe-mcp/package.json` 读取版本；不改 manifest 算法、release workflow、平台 Bun、许可材料或发布行为。
+
+### 已实施行为与边界
+
+- `validate-mcp-package --package-root <dir>` 现在与 `stage` 使用同一仓内 `packages/screenpipe-mcp/package.json` 版本合同；bundle manifest 与仓内版本不一致时，在任何发布／安装动作前拒绝。
+- 测试不再硬编码当前版本号；版本升级时，匹配夹具跟随仓内 package.json，失配夹具使用独立的 `0.0.0-mismatch`。
+- 该显式命令会通过 `packageRoot` 读取当前仓库的 `scripts/assert-pack-contents.js`，因此适用于仓内 stage／解包验证；脱离仓库的独立 tarball 不应使用这条隐含仓内版本合同。
+- 这只是本地校验器的缺口补强，不证明宿主编译身份、固定 Bun、原始许可／分发权利、真实归档或平台运行；T025、FR-008 与 T010 仍保持原状态。
+
+### 红绿轨迹与精确命令
+
+命令从 worktree 根执行，Bun `1.4.5 (a7733435c)`：
+
+```bash
+# 临时移除 cli.ts 的 packageRoot 传递后
+bun test packages/cli/npm-e2e/lib/mcp-payload.test.ts
+# red：exit 1；44 pass，1 fail，161 expect() calls；失配版本用例收到 exit 0，暴露显式校验遗漏。
+
+# 恢复 packageRoot 传递后
+bun test packages/cli/npm-e2e/lib/mcp-payload.test.ts
+# green：exit 0；45 pass，0 fail，162 expect() calls。
+
+git diff --check
+# exit 0
+```
+
+### 本轮源码身份
+
+最终回归后采集，采集前未再修改以下三份文件：
+
+| 文件 | SHA-256 |
+|---|---|
+| `packages/cli/npm-e2e/cli.ts` | `14a194477dfbe38762fe1e7e936667a00c06fad4c2958e6cf4314ae5a6f6430f` |
+| `packages/cli/npm-e2e/lib/mcp-payload.test.ts` | `2dca14df6f2d6f5c2662577bd224a1585891e3ab1be1225f96d592c2142c68a1` |
+| `packages/cli/npm-e2e/README.md` | `cc2082a26bdd9e1c0ebfe6973b2d276ac186b0e7375125647ba58054d130bd19` |
+
+未改 `specs/141-rebrand-cd/tasks.md` 的 `[ ] T025` 状态；未运行类型检查、原生构建、发布、安装或上传。
+
 ## T009 未完成检查点（2026-12-03）
 
 **不是桌面交付完成**：stage/hook、五份 Tauri 资源配置、core 校验、ACP stdio/HTTP、App 编译身份及预热、本地认证源码已落盘；`build.rs`、`main.rs`、`pi.rs` 的新增接线及预热测试尚未经过原生编译。当前没有 `src-tauri/mcp/screenpipe-mcp.bundle.json`，缺资源时构建按设计明确失败，不回退 registry，也不编入空摘要继续。T009 保持 `[ ]`，T010/T011 不由此解锁为已验收。

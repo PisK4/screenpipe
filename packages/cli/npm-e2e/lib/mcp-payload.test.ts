@@ -12,6 +12,9 @@ import { PACKAGES, WRAPPER, hostPackage, validateStage } from "./stage.ts";
 import { CLI_ROOT, STAGE_DIR, STATE_FILE, WORK_DIR } from "./utils.ts";
 
 const MANIFEST = "screenpipe-mcp.bundle.json";
+const MCP_PACKAGE_VERSION = JSON.parse(
+  fs.readFileSync(path.resolve(import.meta.dir, "../../../../packages/screenpipe-mcp/package.json"), "utf8"),
+).version as string;
 const CLEAR = "None. Every detected package had at least one LICENSE/NOTICE file.";
 const CLI = path.resolve(import.meta.dir, "../cli.ts");
 const roots: string[] = [];
@@ -30,7 +33,7 @@ function write(file: string, data = "fixture only\n", executable = false): void 
   if (executable) fs.chmodSync(file, 0o755);
 }
 
-function seal(bundleRoot: string, version = "0.20.4"): void {
+function seal(bundleRoot: string, version = MCP_PACKAGE_VERSION): void {
   const files = fs.readdirSync(bundleRoot, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name !== MANIFEST)
     .map((entry) => {
@@ -49,7 +52,7 @@ function seal(bundleRoot: string, version = "0.20.4"): void {
   }));
 }
 
-function bundle(bundleRoot: string, version = "0.20.4"): void {
+function bundle(bundleRoot: string, version = MCP_PACKAGE_VERSION): void {
   write(path.join(bundleRoot, "package.json"), JSON.stringify({
     name: "screenpipe-mcp", version, main: "dist/index.js",
   }));
@@ -140,12 +143,21 @@ test("调用方预期身份：正确成对参数及不传参数均可验证", ()
   const digest = crypto.createHash("sha256").update(fs.readFileSync(path.join(mcp, MANIFEST))).digest("hex");
   expect(runCli("validate-mcp-package", "--package-root", root).exitCode).toBe(0);
   const result = runCli("validate-mcp-package", "--package-root", root,
-    "--expect-mcp-manifest-sha256", digest, "--expect-mcp-version", "0.20.4");
+    "--expect-mcp-manifest-sha256", digest, "--expect-mcp-version", MCP_PACKAGE_VERSION);
   expect(result.exitCode).toBe(0);
 });
 
+test("显式 MCP 验证拒绝与仓内 package.json 不符的版本", () => {
+  const root = tempDir();
+  const mismatchVersion = "0.0.0-mismatch";
+  bundle(path.join(root, "bin/mcp"), mismatchVersion);
+  const result = runCli("validate-mcp-package", "--package-root", root);
+  expect(result.exitCode).toBe(1);
+  expect(result.stderr.toString()).toContain(`manifest 版本 ${mismatchVersion} 与 package.json ${MCP_PACKAGE_VERSION} 不一致`);
+});
+
 for (const [digest, version, error] of [
-  ["0".repeat(64), "0.20.4", "manifest SHA-256"],
+  ["0".repeat(64), MCP_PACKAGE_VERSION, "manifest SHA-256"],
   ["actual", "0.20.3", "version"],
 ]) {
   test(`调用方预期身份：拒绝不匹配的 ${error}`, () => {
@@ -186,7 +198,7 @@ for (const missing of [false, true]) {
     if (missing) fs.rmSync(mcp, { recursive: true });
     else write(path.join(mcp, "dist/cli.js"), "tampered\n");
     const result = runCli("validate-mcp-package", "--package-root", root,
-      "--expect-mcp-manifest-sha256", digest, "--expect-mcp-version", "0.20.4");
+      "--expect-mcp-manifest-sha256", digest, "--expect-mcp-version", MCP_PACKAGE_VERSION);
     expect(result.exitCode).toBe(1);
     expect(result.stderr.toString()).toContain(missing ? "bin/mcp" : "dist/cli.js");
   });
@@ -202,7 +214,7 @@ test("调用方预期身份：同版本内容重封清单后仍须匹配原摘�
   seal(mcp);
   expect(runCli("validate-mcp-package", "--package-root", root).exitCode).toBe(0);
   const rejected = runCli("validate-mcp-package", "--package-root", root,
-    "--expect-mcp-manifest-sha256", digest, "--expect-mcp-version", "0.20.4");
+    "--expect-mcp-manifest-sha256", digest, "--expect-mcp-version", MCP_PACKAGE_VERSION);
   expect(rejected.exitCode).toBe(1);
   expect(rejected.stderr.toString()).toContain("manifest SHA-256");
 });
@@ -217,12 +229,12 @@ test("调用方预期身份：比较原始字节，不接受 JSON 重排后的�
   const formatted = `${JSON.stringify(JSON.parse(original.toString()), null, 2)}\n`;
   write(manifest, formatted);
   const rejected = runCli("validate-mcp-package", "--package-root", root,
-    "--expect-mcp-manifest-sha256", digest, "--expect-mcp-version", "0.20.4");
+    "--expect-mcp-manifest-sha256", digest, "--expect-mcp-version", MCP_PACKAGE_VERSION);
   expect(rejected.exitCode).toBe(1);
   expect(rejected.stderr.toString()).toContain("manifest SHA-256");
   const actual = crypto.createHash("sha256").update(formatted).digest("hex");
   expect(runCli("validate-mcp-package", "--package-root", root,
-    "--expect-mcp-manifest-sha256", actual, "--expect-mcp-version", "0.20.4").exitCode).toBe(0);
+    "--expect-mcp-manifest-sha256", actual, "--expect-mcp-version", MCP_PACKAGE_VERSION).exitCode).toBe(0);
 });
 
 for (const relative of [MANIFEST, "dist/cli.js", "dist/http-server.js", "dist/index.js", "package.json", "README.md", "LICENSE.md", "THIRD_PARTY_NOTICES.md"]) {
@@ -348,10 +360,11 @@ test("旧版本 MCP 在清理旧 stage 或状态前被拒绝", () => {
   const previousState = fs.readFileSync(STATE_FILE);
   const sentinel = path.join(STAGE_DIR, "previous-stage-sentinel");
   write(sentinel, "keep old stage\n");
-  bundle(path.join(root, "mcp"), "0.20.3");
+  const mismatchVersion = "0.0.0-mismatch";
+  bundle(path.join(root, "mcp"), mismatchVersion);
   const rejected = runCli("stage", "--binary", binary, "--version", "0.0.0-after");
   expect(rejected.exitCode).toBe(1);
-  expect(rejected.stderr.toString()).toContain("manifest 版本 0.20.3 与 package.json 0.20.4 不一致");
+  expect(rejected.stderr.toString()).toContain(`manifest 版本 ${mismatchVersion} 与 package.json ${MCP_PACKAGE_VERSION} 不一致`);
   expect(fs.readFileSync(STATE_FILE)).toEqual(previousState);
   expect(fs.readFileSync(sentinel, "utf8")).toBe("keep old stage\n");
 });

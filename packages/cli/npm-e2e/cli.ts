@@ -7,7 +7,7 @@ import { startVerdaccio, publishPackages } from "./lib/registry.ts";
 import { copyLinuxPayload, validateLinuxPayload } from "./lib/linux-payload.ts";
 import { validateMcpPayload } from "./lib/mcp-payload.ts";
 import { cmdBuild, cmdStage, hostPackage, validateStage } from "./lib/stage.ts";
-import { STATE_FILE, WORK_DIR, fail, parseArgs, readJson } from "./lib/utils.ts";
+import { STATE_FILE, WORK_DIR, REPO_ROOT, fail, parseArgs, readJson } from "./lib/utils.ts";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -99,6 +99,7 @@ async function main(): Promise<void> {
       fail("expected MCP identity requires --expect-mcp-manifest-sha256 and --expect-mcp-version together");
     }
     await validateMcpPayload(path.join(packageRoot, "bin/mcp"), true, {
+      packageRoot: path.join(REPO_ROOT, "packages/screenpipe-mcp"),
       expectedIdentity: manifestSha256 === undefined ? undefined : {
         manifestSha256: String(manifestSha256), version: String(version),
       },
