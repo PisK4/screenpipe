@@ -140,6 +140,15 @@ pub fn notify_audio_engine_fallback(store: &SettingsStore) {
     );
 }
 
+pub(crate) fn local_api_auth_required(app: &tauri::AppHandle) -> bool {
+    // 读不到设置时保守要求认证：宁可让本地 MCP 明确失败，也不无认证放行。
+    SettingsStore::get(app)
+        .ok()
+        .flatten()
+        .map(|store| store.recording.api_auth || store.recording.listen_on_lan)
+        .unwrap_or(true)
+}
+
 pub fn local_api_context_from_app(app: &tauri::AppHandle) -> LocalApiContext {
     if let Some(state) = app.try_state::<RecordingState>() {
         if let Ok(guard) = state.server.try_lock() {

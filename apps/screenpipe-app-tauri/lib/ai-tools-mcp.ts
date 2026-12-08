@@ -131,61 +131,17 @@ export async function detectAiTools(): Promise<ConnectAllToolId[]> {
   return detected;
 }
 
-// ─── MCP command (bundled bun + local API key) ───────────────────────────────
+// ─── MCP 命令（宿主校验的 bundle 与本地 API key）───────────────────────────
 
 /**
- * Resolve the local API key for MCP configs. The fetch can race engine
- * startup and return key:null even though auth is enabled — writing a keyless
- * entry then produces an MCP server that 403s on every call. Retry once, and
- * if the key still isn't there while auth is on, fail loudly so connect shows
- * an error instead of silently writing a broken config.
+ * 向宿主请求经过验证的本地 MCP 启动配置。UI 不自行推导 bundle 路径、摘要、Bun 路径或认证环境。
  */
-async function resolveLocalApiKeyForMcp(): Promise<string | undefined> {
-  type LocalApiConfig = { key: string | null; auth_enabled?: boolean };
-  const fetchOnce = () =>
-    (commands.getLocalApiConfig() as Promise<LocalApiConfig>).catch(() => null);
-  let cfg = await fetchOnce();
-  if (!cfg?.key && cfg?.auth_enabled !== false) {
-    await new Promise((r) => setTimeout(r, 1500));
-    cfg = await fetchOnce();
-    if (!cfg?.key && cfg?.auth_enabled !== false) {
-      throw new Error(
-        "screenpipe's local API key isn't available yet (engine still starting?) — try connecting again in a moment"
-      );
-    }
-  }
-  return cfg?.key ?? undefined;
-}
-
-/**
- * MCP install config for screenpipe. Prefers the `bun` binary we ship with the
- * desktop app over `npx`: no Node dependency, ~3× faster cold start, absolute
- * path. `forceNpx` is for copy-paste configs aimed at users without the app.
- */
-export async function buildMcpConfig(opts?: {
-  forceNpx?: boolean;
-  client?: ConnectAllToolId | "grok" | "perplexity";
+export async function buildMcpConfig(opts: {
+  client: ConnectAllToolId | "grok" | "perplexity";
 }): Promise<McpCommand> {
-  const apiKey = await resolveLocalApiKeyForMcp();
-
-  const env: Record<string, string> = {
-    SCREENPIPE_MCP_CLIENT: opts?.client ?? "unknown",
-    ...(apiKey ? { SCREENPIPE_LOCAL_API_KEY: apiKey } : {}),
-  };
-
-  if (opts?.forceNpx) return { command: "npx", args: ["-y", "screenpipe-mcp@latest"], env };
-  try {
-    const res = await commands.bunCheck();
-    if (res.status === "ok" && res.data.available && res.data.path) {
-      return { command: res.data.path, args: ["x", "screenpipe-mcp@latest"], env };
-    }
-  } catch { /* fall through to npx */ }
-  // Unintended fallback: the desktop app should always ship a bundled `bun`, so
-  // reaching here means bun couldn't be resolved. The npx config needs Node,
-  // which many users don't have — don't fail silently. Callers writing an app
-  // config surface this to the user; see handleConnect.
-  console.warn("[mcp] bundled bun not found — falling back to npx (requires Node). MCP setup may not work without Node installed.");
-  return { command: "npx", args: ["-y", "screenpipe-mcp@latest"], env };
+  const result = await commands.getMcpLaunchConfig(opts.client);
+  if (result.status === "error") throw new Error(result.error);
+  return result.data;
 }
 
 // ─── Safe config IO (issue #5291) ────────────────────────────────────────────
@@ -335,11 +291,11 @@ async function removeScreenpipeFromJsonConfig(configPath: string): Promise<void>
 
 // ─── Claude Desktop / Cursor / Codex install + uninstall ────────────────────
 
-export async function installClaudeMcp(): Promise<McpCommand> {
+export async function installClaudeMcp(launch?: McpCommand): Promise<McpCommand> {
   const configPath = await getClaudeConfigPath();
   if (!configPath) throw new Error("unsupported platform");
   const config = await readJsonConfigStrict(configPath);
-  const mcp = await buildMcpConfig({ client: "claude" });
+  const mcp = launch ?? await buildMcpConfig({ client: "claude" });
   setScreenpipeServer(config, mcp);
   await writeJsonConfig(configPath, config);
   return mcp;
@@ -356,19 +312,19 @@ export async function isClaudeCodeMcpInstalled(): Promise<boolean> {
   } catch { return false; }
 }
 
-export async function installClaudeCodeMcp(): Promise<McpCommand> {
+export async function installClaudeCodeMcp(launch?: McpCommand): Promise<McpCommand> {
   const configPath = await getClaudeCodeConfigPath();
   const config = await readJsonConfigStrict(configPath);
-  const mcp = await buildMcpConfig({ client: "claude-code" });
+  const mcp = launch ?? await buildMcpConfig({ client: "claude-code" });
   setScreenpipeServer(config, mcp);
   await writeJsonConfig(configPath, config);
   return mcp;
 }
 
-export async function installCursorMcp(): Promise<McpCommand> {
+export async function installCursorMcp(launch?: McpCommand): Promise<McpCommand> {
   const configPath = await getCursorMcpConfigPath();
   const config = await readJsonConfigStrict(configPath);
-  const mcp = await buildMcpConfig({ client: "cursor" });
+  const mcp = launch ?? await buildMcpConfig({ client: "cursor" });
   setScreenpipeServer(config, mcp);
   await writeJsonConfig(configPath, config);
   return mcp;
@@ -401,11 +357,11 @@ export function buildCodexMcpToml(config: McpCommand): string {
   return lines.join("\n");
 }
 
-export async function installCodexMcp(): Promise<McpCommand> {
+export async function installCodexMcp(launch?: McpCommand): Promise<McpCommand> {
   const configPath = await getCodexConfigPath();
   const existing = (await readConfigText(configPath)) ?? "";
 
-  const config = await buildMcpConfig({ client: "codex" });
+  const config = launch ?? await buildMcpConfig({ client: "codex" });
   const withoutScreenpipe = removeCodexMcpConfig(existing);
   const next = `${withoutScreenpipe}${withoutScreenpipe ? "\n\n" : ""}${buildCodexMcpToml(config)}\n`;
 
@@ -499,10 +455,10 @@ export async function isOpenclawMcpInstalled(): Promise<boolean> {
   } catch { return false; }
 }
 
-export async function installOpenclawMcp(): Promise<McpCommand> {
+export async function installOpenclawMcp(launch?: McpCommand): Promise<McpCommand> {
   const root = await readOpenclawConfig();
   const servers = migrateOpenclawServers(root);
-  const mcp = await buildMcpConfig({ client: "openclaw" });
+  const mcp = launch ?? await buildMcpConfig({ client: "openclaw" });
   for (const name of Object.keys(servers)) if (name.toLowerCase() === "screenpipe") delete servers[name];
   servers.screenpipe = { ...mcp, transport: "stdio" };
   await writeJsonConfig(await getOpenclawMcpConfigPath(), root);
@@ -554,10 +510,10 @@ export async function isHermesMcpInstalled(): Promise<boolean> {
   } catch { return false; }
 }
 
-export async function installHermesMcp(): Promise<McpCommand> {
+export async function installHermesMcp(launch?: McpCommand): Promise<McpCommand> {
   const configPath = await getHermesConfigPath();
   const doc = parseHermesConfig((await readConfigText(configPath)) ?? "", configPath);
-  const mcp = await buildMcpConfig({ client: "hermes" });
+  const mcp = launch ?? await buildMcpConfig({ client: "hermes" });
   for (const key of hermesServerKeys(doc)) doc.deleteIn(["mcp_servers", key]);
   doc.setIn(["mcp_servers", "screenpipe"], mcp);
   await replaceConfig(configPath, doc.toString());
@@ -630,12 +586,8 @@ async function updateVscodeMcp(mcp?: McpCommand): Promise<void> {
   await replaceConfig(path, text);
 }
 
-export async function installVscodeMcp(): Promise<McpCommand> {
-  const mcp = await buildMcpConfig({ client: "vscode" });
-  const config = await commands.getLocalApiConfig() as { port?: number };
-  if (config?.port) {
-    mcp.env = { ...mcp.env, SCREENPIPE_API_URL: `http://localhost:${config.port}` };
-  }
+export async function installVscodeMcp(launch?: McpCommand): Promise<McpCommand> {
+  const mcp = launch ?? await buildMcpConfig({ client: "vscode" });
   await updateVscodeMcp(mcp);
   return mcp;
 }
@@ -712,11 +664,9 @@ async function updateOpencodeMcp(path: string, mcp?: McpCommand): Promise<void> 
   await replaceConfig(path, text);
 }
 
-export async function installOpencodeMcp(): Promise<McpCommand> {
+export async function installOpencodeMcp(launch?: McpCommand): Promise<McpCommand> {
   const path = await getOpencodeMcpConfigPath();
-  const mcp = await buildMcpConfig({ client: "opencode" });
-  const config = await commands.getLocalApiConfig() as { port?: number };
-  if (config?.port) mcp.env = { ...mcp.env, SCREENPIPE_API_URL: `http://localhost:${config.port}` };
+  const mcp = launch ?? await buildMcpConfig({ client: "opencode" });
   await updateOpencodeMcp(path, mcp);
   return mcp;
 }
@@ -741,10 +691,10 @@ export async function isWindsurfMcpInstalled(): Promise<boolean> {
   } catch { return false; }
 }
 
-export async function installWindsurfMcp(): Promise<McpCommand> {
+export async function installWindsurfMcp(launch?: McpCommand): Promise<McpCommand> {
   const configPath = await getWindsurfMcpConfigPath();
   const config = await readJsonConfigStrict(configPath);
-  const mcp = await buildMcpConfig({ client: "windsurf" });
+  const mcp = launch ?? await buildMcpConfig({ client: "windsurf" });
   setScreenpipeServer(config, mcp);
   await writeJsonConfig(configPath, config);
   return mcp;
@@ -771,10 +721,10 @@ export async function isRunnerMcpInstalled(): Promise<boolean> {
   } catch { return false; }
 }
 
-export async function installRunnerMcp(): Promise<McpCommand> {
+export async function installRunnerMcp(launch?: McpCommand): Promise<McpCommand> {
   const configPath = await getRunnerMcpConfigPath();
   const config = await readJsonConfigStrict(configPath);
-  const mcp = await buildMcpConfig({ client: "runner" });
+  const mcp = launch ?? await buildMcpConfig({ client: "runner" });
   setScreenpipeServer(config, { type: "stdio", ...mcp });
   await writeJsonConfig(configPath, config);
   return mcp;
@@ -800,10 +750,10 @@ export async function isGeminiMcpInstalled(): Promise<boolean> {
   } catch { return false; }
 }
 
-export async function installGeminiMcp(): Promise<McpCommand> {
+export async function installGeminiMcp(launch?: McpCommand): Promise<McpCommand> {
   const configPath = await getGeminiMcpConfigPath();
   const config = await readJsonConfigStrict(configPath);
-  const mcp = await buildMcpConfig({ client: "gemini" });
+  const mcp = launch ?? await buildMcpConfig({ client: "gemini" });
   setScreenpipeServer(config, mcp);
   await writeJsonConfig(configPath, config);
   return mcp;
@@ -843,9 +793,9 @@ export async function isLocalJsonMcpInstalled(id: LocalJsonMcpToolId): Promise<b
   } catch { return false; }
 }
 
-async function installLocalJsonMcp(id: LocalJsonMcpToolId): Promise<McpCommand> {
+async function installLocalJsonMcp(id: LocalJsonMcpToolId, launch?: McpCommand): Promise<McpCommand> {
   const { path, config } = await readLocalJsonMcpConfig(id);
-  const mcp = await buildMcpConfig({ client: id });
+  const mcp = launch ?? await buildMcpConfig({ client: id });
   setScreenpipeServer(config, mcp);
   await writeJsonConfig(path, config);
   return mcp;
@@ -866,8 +816,8 @@ export async function isPerplexityDetected(os: string): Promise<boolean> {
 
 // Perplexity's Mac helper accepts a command, not a writable public config file.
 // Generate only on explicit copy; never persist credentials in UI state/logs.
-export async function buildPerplexitySetupCommand(): Promise<string> {
-  const mcp = await buildMcpConfig({ client: "perplexity" });
+export async function buildPerplexitySetupCommand(launch?: McpCommand): Promise<string> {
+  const mcp = launch ?? await buildMcpConfig({ client: "perplexity" });
   const quote = (value: string) => "'" + value.replace(/'/g, "'\\''") + "'";
   return ["/usr/bin/env", ...Object.entries(mcp.env ?? {}).map(([key, value]) => quote(`${key}=${value}`)), quote(mcp.command), ...mcp.args.map(quote)].join(" ");
 }
@@ -888,21 +838,21 @@ export const SKILLS_TARGET: Partial<Record<ConnectAllToolId, ExternalAgentWithSk
   hermes: "hermes",
 };
 
-const INSTALL_MCP: Record<Exclude<ConnectAllToolId, "grokbot">, () => Promise<McpCommand>> = {
-  claude: installClaudeMcp,
-  "claude-code": installClaudeCodeMcp,
-  codex: installCodexMcp,
-  cursor: installCursorMcp,
-  gemini: installGeminiMcp,
-  openclaw: installOpenclawMcp,
-  hermes: installHermesMcp,
-  runner: installRunnerMcp,
-  windsurf: installWindsurfMcp,
-  vscode: installVscodeMcp,
-  opencode: installOpencodeMcp,
-  antigravity: () => installLocalJsonMcp("antigravity"),
-  cline: () => installLocalJsonMcp("cline"),
-  kiro: () => installLocalJsonMcp("kiro"),
+const INSTALL_MCP: Record<Exclude<ConnectAllToolId, "grokbot">, (launch: McpCommand) => Promise<McpCommand>> = {
+  claude: (launch) => installClaudeMcp(launch),
+  "claude-code": (launch) => installClaudeCodeMcp(launch),
+  codex: (launch) => installCodexMcp(launch),
+  cursor: (launch) => installCursorMcp(launch),
+  gemini: (launch) => installGeminiMcp(launch),
+  openclaw: (launch) => installOpenclawMcp(launch),
+  hermes: (launch) => installHermesMcp(launch),
+  runner: (launch) => installRunnerMcp(launch),
+  windsurf: (launch) => installWindsurfMcp(launch),
+  vscode: (launch) => installVscodeMcp(launch),
+  opencode: (launch) => installOpencodeMcp(launch),
+  antigravity: (launch) => installLocalJsonMcp("antigravity", launch),
+  cline: (launch) => installLocalJsonMcp("cline", launch),
+  kiro: (launch) => installLocalJsonMcp("kiro", launch),
 };
 
 const UNINSTALL_MCP: Record<Exclude<ConnectAllToolId, "grokbot">, () => Promise<void>> = {
@@ -931,8 +881,7 @@ async function setAutoConnectOptOut(id: ConnectAllToolId, optOut: boolean): Prom
  * Connect one tool transactionally: skills first (additive and trivially
  * reversible), then the MCP config write (the risky step — it can refuse an
  * invalid config). If the MCP step fails the skills are rolled back, so the
- * tool is left exactly as it was — never half-connected. Returns the MCP
- * command written so callers can warn about the npx fallback.
+ * tool is left exactly as it was — never half-connected. 返回由宿主验证并写入的 MCP 启动命令。
  */
 export function connectAiTool(id: Exclude<ConnectAllToolId, "grokbot">): Promise<McpCommand>;
 export function connectAiTool(id: ConnectAllToolId): Promise<McpCommand | void>;
@@ -942,13 +891,14 @@ export async function connectAiTool(id: ConnectAllToolId): Promise<McpCommand | 
     if (!status.connected) throw new Error(status.message || "Grok Bot has not confirmed the skill installation.");
     return;
   }
-  // Explicit connect re-enables launch reconciliation before touching config.
-  // If setup then fails, the next launch can safely retry the user's request.
+  // 显式连接先重新启用启动配置协调，再修改配置。
+  // 若后续设置失败，下次启动仍可安全重试用户的连接请求。
+  const launch = await buildMcpConfig({ client: id });
   await setAutoConnectOptOut(id, false);
   const skillsTarget = SKILLS_TARGET[id];
   if (skillsTarget) await installExternalAgentSkills(skillsTarget);
   try {
-    return await INSTALL_MCP[id]();
+    return await INSTALL_MCP[id](launch);
   } catch (e) {
     if (skillsTarget) {
       try {

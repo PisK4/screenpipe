@@ -1482,6 +1482,22 @@ export function createBrowserIpcMock(options: BrowserIpcMockOptions) {
         if (input.action === "connect") grokBotConnected = true;
         if (input.action === "disconnect") grokBotConnected = false;
         return { detected: true, connected: grokBotConnected, optedOut: !grokBotConnected };
+      case "get_mcp_launch_config":
+        if (options.mode === "live" && !options.apiKey) {
+          throw new Error("local-only MCP requires SCREENPIPE_LOCAL_API_KEY");
+        }
+        return {
+          command: "/mock/screenpipe/bun",
+          args: ["/mock/screenpipe/mcp/dist/cli.js"],
+          env: {
+            SCREENPIPE_API_URL: `http://localhost:${options.apiPort}`,
+            SCREENPIPE_MCP_CLIENT: String(input.client ?? "unknown"),
+            SCREENPIPE_MCP_LOCAL_ONLY: "1",
+            ...(options.mode === "live" && options.apiKey
+              ? { SCREENPIPE_LOCAL_API_KEY: options.apiKey }
+              : {}),
+          },
+        };
       case "bun_check":
         return { available: true, path: "/mock/screenpipe/bun", version: "browser-mock" };
       case "get_active_data_dir":

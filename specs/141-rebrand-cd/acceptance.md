@@ -845,7 +845,7 @@ ef13952ef5ea239582170002d3e5d7d877b271e19a1bf7e2bd0fb06724302e49  apps/screenpip
 - 本次没有申请官方原生队列时段，没有运行 `test:tauri`、原生构建或 bindings。`auto_connect.rs` 源码和三支 `skills::auto_connect::tests` 未编译／执行；engine 57 项不能代替持久 opt-out、轮询与显式 disconnect 的 Tauri 验收。
 - `should_preserve_text()` 只认当前精确 launch 或已知历史默认。Bun 路径、MCP 入口或 API URL 变化时旧本地条目保留而不自动改绑；不是所有版本变化都会改变入口路径。本会话成功缓存不会每轮重读用户编辑，供给也只在后台启动时校验一次。
 - Bun 仍由既有存在性发现获得，未验证固定实体 size／hash／CPU 或原始许可；假 Bun argv 不等于真实 Bun／MCP 运行。真实 App 资源复制、Windows／Linux 和分发审核仍按 T009／T025 保持未完成；`@hono/node-server@1.19.9` 缺 LICENSE／NOTICE 正文的问题未关闭。
-- `lib/ai-tools-mcp.ts` 仍生成浮动包配置，`lib/hooks/use-hardcoded-tiles.ts` 的四条历史默认识别表保留，TS 生成／迁移未切换；T010 的 `cli_launch_config()` 仍用 npx，`cli/mcp.rs` 仍走 GitHub main＋uv。本切片不把 `from_env()` 当 standalone CLI 信任根。
+- `lib/ai-tools-mcp.ts` 仍生成浮动包配置，`lib/hooks/use-hardcoded-tiles.ts` 的四条历史默认识别表保留，TS 生成／迁移未切换；T010 的 `cli_launch_config()` 仍用 npx，`cli/mcp.rs` 仍走 GitHub main＋uv。本切片不把 `from_env()` 当 standalone CLI 信任根。UI 生成面已由 2026-12-08 源码切片替换，见下文。
 - `.specify/extensions.yml` 不存在，没有 extension hooks 可执行；没有 push／merge／发布／上传／安装／重启 App，没有修改真实用户配置或凭据。**T011 保持 `[ ]`，T009／T025／T010、FR／SC、C＋D 与 140 T020／T021 的状态均不提升。**
 
 ## T011 保留条目诊断增补（2026-12-05）
@@ -942,6 +942,23 @@ ef13952ef5ea239582170002d3e5d7d877b271e19a1bf7e2bd0fb06724302e49  apps/screenpip
 - **协调复核（2026-12-06）**：在 `7a8200121` 干净工作树上，再向已知联系会话 `screenpipe-c9` 核实协调渠道与时段。对方明确回复不是机器级协调人，无权批准队列时段，也没有已确认的协调联系人或全机排期；其当前无构建／测试计划仅说明该会话无冲突。对方转述的 140／AB 目标已清除不视为本会话用户撤销预约前置或 140 T020／T021 验收义务的指令。此渠道未能解除阻塞，不再重复向其请求审批；需由本会话用户明确协调渠道或调整预约前置，随后仍只走官方队列并要求共享缓存可用。本次未探测队列／缓存、未运行原生命令，不增加产品测试通过数，也不提升任何 Task／FR／SC。
 - **解除条件**：确认官方机器级时段与可用共享缓存后，按红测先行新增宿主可信 launch、官方生成并检查绑定，完成定向前端与原生验证；实际资源复制、固定 Bun 和许可证据仍分别验收，不将接口测试算作供给完成。
 - 本次只检查文档差异、唯一标题／链接及历史正文与 Task 勾选行保真；无新增产品测试通过数。`auto_connect.rs` 日志接线继续为未编译／执行，T011 仍 `[ ]`；T009／T010／T025、FR／SC、C＋D 与 140 T020／T021 状态不提升。
+
+## T011 UI 宿主 launch 源码切片（2026-12-08）
+
+**被测源码**：基线提交 `bbc663a8bb1edbd0bf3b696d92184ad1b53dc827`，本切片共涉及 14 个跟踪文件（10 个源码／测试／生成绑定文件与 4 份文档）：`apps/screenpipe-app-tauri/components/settings/connections-section.tsx`、`apps/screenpipe-app-tauri/lib/__tests__/ai-tools-mcp.test.ts`、`apps/screenpipe-app-tauri/lib/ai-tools-mcp.ts`、`apps/screenpipe-app-tauri/lib/dev/browser-tauri-mock.test.ts`、`apps/screenpipe-app-tauri/lib/dev/browser-tauri-mock.ts`、`apps/screenpipe-app-tauri/lib/hooks/use-hardcoded-tiles.ts`、`apps/screenpipe-app-tauri/lib/utils/tauri.ts`、`apps/screenpipe-app-tauri/src-tauri/src/commands.rs`、`apps/screenpipe-app-tauri/src-tauri/src/recording.rs`、`crates/screenpipe-engine/src/cli/agent.rs`、`docs/features/README.md`、`docs/features/agent.md`、`specs/141-rebrand-cd/tasks.md`，以及本文件。
+
+- 实现：UI 的 `buildMcpConfig({ client })` 唯一请求宿主 `get_mcp_launch_config`；宿主白名单限制 client，在阻塞线程中校验随包 Bun／MCP bundle。所有 MCP 配置安装出口透传同一 launch；检查发生在 opt-out、skills 与配置写入前。`local_api_auth_required` 直接读取 `SettingsStore`，按 `api_auth || listen_on_lan` 判断；设置不可读时保守要求认证，避免经数据目录解析触发额外文件系统副作用。`use-hardcoded-tiles.ts` 只识别四种历史默认是有意的保守边界，不按路径或 loopback URL 猜测用户配置归属。
+- `bun run test:vitest lib/__tests__/ai-tools-mcp.test.ts lib/dev/browser-tauri-mock.test.ts` → 2 files／144 tests passed（删除重复 provider 场景用例后复跑）。覆盖宿主配置透传、失败时无配置／opt-out／skills 写入及 provider 场景 mock。
+- `TZ=UTC bun run test:vitest` → 580 files passed、1 skipped；6511 tests passed、1 skipped。`packages/workflows-ui/src/workflow-run-progress.tsx:47` 的 `toLocaleString([])` 未指定 `timeZone`；本机默认 UTC+8 时 `2026-09-16T21:08:00Z` 显示为 Sep 17，导致既有 Sep 16 断言失败。固定 UTC 的全量通过确认这是时区假设，不是本切片回归；本切片不改该测试或格式化逻辑。
+- `bun run test:bun` → 35 files／431 tests passed、0 failed，1387 `expect()` calls。
+- `PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" CARGO_NET_OFFLINE=true /Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin/cargo test -p screenpipe-engine --lib cli::agent::t011_tests -- --nocapture` → 9 passed、0 failed、1758 filtered out。此为 workspace 内 `screenpipe-engine` 普通 crate 测试，不是 `src-tauri` 编译或 Tauri 原生测试。
+- `PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" CARGO_NET_OFFLINE=true SCREENPIPE_I18N_MODE=cached bun run bindings:generate` → 官方 `native-build-queue.ts` 队列成功，`export_typescript_bindings` 1 passed；队列用时 1m41s，生成 `getMcpLaunchConfig(client: string): Promise<Result<McpLaunchConfig, string>>` 与 `McpLaunchConfig.env: { [key in string]: string }`。`apps/screenpipe-app-tauri/lib/utils/tauri.ts` 仅增加该 command 与类型。
+- `PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" CARGO_NET_OFFLINE=true SCREENPIPE_I18N_MODE=cached bun run bindings:check` → `tauri_bindings_are_current` 1 passed；首次未设置 Rust PATH 的调用因队列子进程找不到 `cargo` 而退出 1，随后按原生工具链要求补 PATH 后官方检查通过。
+- `PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" CARGO_NET_OFFLINE=true SCREENPIPE_I18N_MODE=cached bun run test:tauri commands::tests -- --list` → Tauri app 成功编译并收集 `commands::tests` 18 项（仅 `--list`，未执行这些测试）。
+- `bun run typecheck` → 通过。
+- SDK 阻塞曾由错误探测路径 `sdk/server/index.js` 导致；实际 `@modelcontextprotocol/sdk` 的 `exports` 将 `./server` 映射到 `dist/esm/server/index.js`，该文件存在，构建阶段成功复用已校验的 MCP bundle。本轮没有安装依赖。构建输出中的 `rust-objcopy`／`libLLVM.dylib` 提示为非致命警告，官方队列完成并释放。
+- 认证分支未做原生单测。未对 `src-tauri` 裸跑 Cargo；所有 Tauri bindings 与测试收集均走官方原生队列。
+- T011 保持 `[ ]`；本切片不宣称 T011、T009、T010 或 D2 完成，也不提升 FR／SC、C＋D、T009／T025／T026／T027 或 140 T020／T021 状态。
 
 ## T023 状态汇总与保真边界（2026-12-04）
 

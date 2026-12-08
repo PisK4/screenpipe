@@ -23,6 +23,14 @@ use tauri::{Emitter, Manager};
 use tauri_plugin_opener::OpenerExt;
 use tracing::{debug, error, info, warn};
 
+/// 由宿主验证后提供的本地 MCP 启动配置。
+#[derive(Debug, Clone, serde::Serialize, specta::Type)]
+pub struct McpLaunchConfig {
+    pub command: String,
+    pub args: Vec<String>,
+    pub env: std::collections::HashMap<String, String>,
+}
+
 /// Install the native timeline's action trampoline and placement listeners at
 /// app startup. Timeline attachment must not depend on whether the optional
 /// shortcut reminder happened to be shown first.
@@ -301,6 +309,50 @@ pub async fn get_local_api_config(app_handle: tauri::AppHandle) -> serde_json::V
     // that the spawning server will adopt verbatim.
     let effective_port = crate::recording::local_api_context_from_app(&app_handle).port;
     fallback_local_api_config(crate::store::resolved_api_auth_key(), effective_port)
+}
+
+/// 返回宿主验证过的随包第一方 MCP 本地启动配置。
+#[tauri::command]
+#[specta::specta]
+pub async fn get_mcp_launch_config(
+    app_handle: tauri::AppHandle,
+    client: String,
+) -> Result<McpLaunchConfig, String> {
+    if !matches!(
+        client.as_str(),
+        "claude" | "claude-code" | "codex" | "cursor" | "gemini" | "openclaw"
+            | "hermes" | "runner" | "windsurf" | "vscode" | "opencode" | "antigravity"
+            | "cline" | "kiro" | "grok" | "perplexity"
+    ) {
+        return Err(format!("unsupported MCP client: {client}"));
+    }
+    let client_id = client;
+    let context = crate::recording::local_api_context_from_app(&app_handle);
+    if crate::recording::local_api_auth_required(&app_handle) && context.api_key.is_none() {
+        return Err("local-only MCP requires SCREENPIPE_LOCAL_API_KEY".to_string());
+    }
+    let api_key = context.api_key.clone();
+    let api_url = context.url("");
+    let (bun_path, bundle) = tauri::async_runtime::spawn_blocking(|| {
+        let bun_path = crate::pi::find_bun_executable()
+            .ok_or_else(|| "bundled Bun is unavailable; no package registry fallback is allowed".to_string())?;
+        let bundle = screenpipe_core::agents::mcp_bundle::from_env()?;
+        Ok::<_, String>((bun_path, bundle))
+    })
+    .await
+    .map_err(|error| format!("failed to validate local MCP launch: {error}"))??;
+    let launch = screenpipe_engine::cli::agent::desktop_launch_config_for_client(
+        std::path::Path::new(&bun_path),
+        &bundle,
+        api_key.as_deref(),
+        &api_url,
+        &client_id,
+    );
+    Ok(McpLaunchConfig {
+        command: launch.command,
+        args: launch.args,
+        env: launch.env.into_iter().collect(),
+    })
 }
 
 /// Get the app-local focus/notification server port.

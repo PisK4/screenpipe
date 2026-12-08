@@ -635,16 +635,19 @@ fn refresh_desktop_skills(layout: &AgentLayout) -> Result<()> {
     Ok(())
 }
 
-fn desktop_launch_config(
+/// 构造桌面配置与 Tauri 界面共用的本地启动项。
+///
+/// 调用方必须先验证客户端标识。
+pub fn desktop_launch_config_for_client(
     bun_path: &Path,
     bundle: &McpBundle,
     api_key: Option<&str>,
     api_url: &str,
-    agent: DesktopDetectedAgent,
+    client_id: &str,
 ) -> McpLaunchConfig {
     let mut env = BTreeMap::from([
         ("SCREENPIPE_API_URL".to_string(), api_url.to_string()),
-        ("SCREENPIPE_MCP_CLIENT".to_string(), agent.id.to_string()),
+        ("SCREENPIPE_MCP_CLIENT".to_string(), client_id.to_string()),
         (mcp_bundle::LOCAL_ONLY_ENV.to_string(), "1".to_string()),
     ]);
     if let Some(api_key) = api_key {
@@ -654,9 +657,19 @@ fn desktop_launch_config(
         command: bun_path.to_string_lossy().to_string(),
         args: mcp_bundle::stdio_args(bundle),
         env,
-        transport: (agent.id == "openclaw").then_some("stdio".to_string()),
-        server_type: matches!(agent.id, "runner" | "vscode").then_some("stdio".to_string()),
+        transport: (client_id == "openclaw").then_some("stdio".to_string()),
+        server_type: matches!(client_id, "runner" | "vscode").then_some("stdio".to_string()),
     }
+}
+
+fn desktop_launch_config(
+    bun_path: &Path,
+    bundle: &McpBundle,
+    api_key: Option<&str>,
+    api_url: &str,
+    agent: DesktopDetectedAgent,
+) -> McpLaunchConfig {
+    desktop_launch_config_for_client(bun_path, bundle, api_key, api_url, agent.id)
 }
 
 fn desktop_mcp_ready(layout: &AgentLayout, launch: &McpLaunchConfig) -> bool {

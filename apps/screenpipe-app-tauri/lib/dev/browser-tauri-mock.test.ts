@@ -44,6 +44,50 @@ function wait(ms: number) {
 }
 
 describe("browser tauri mock store", () => {
+  it("为 MCP 提供本地 bundle、当前端口与 local-only key", () => {
+    const invoke = createBrowserIpcMock({ mode: "live", apiPort: 3040, apiKey: "local-key" });
+    expect(invoke("get_mcp_launch_config", { client: "cursor" })).toEqual({
+      command: "/mock/screenpipe/bun",
+      args: ["/mock/screenpipe/mcp/dist/cli.js"],
+      env: {
+        SCREENPIPE_API_URL: "http://localhost:3040",
+        SCREENPIPE_LOCAL_API_KEY: "local-key",
+        SCREENPIPE_MCP_CLIENT: "cursor",
+        SCREENPIPE_MCP_LOCAL_ONLY: "1",
+      },
+    });
+  });
+
+  it("mock 模式按关闭认证返回无 key 的 local-only MCP", () => {
+    const invoke = createBrowserIpcMock({ mode: "mock", apiPort: 3030 });
+    expect(invoke("get_mcp_launch_config", { client: "cursor" })).toEqual({
+      command: "/mock/screenpipe/bun",
+      args: ["/mock/screenpipe/mcp/dist/cli.js"],
+      env: {
+        SCREENPIPE_API_URL: "http://localhost:3030",
+        SCREENPIPE_MCP_CLIENT: "cursor",
+        SCREENPIPE_MCP_LOCAL_ONLY: "1",
+      },
+    });
+  });
+
+  it("provider 场景仍为宿主 MCP launch 提供 mock", () => {
+    const invoke = createBrowserIpcMock({
+      mode: "mock",
+      apiPort: 34306,
+      providerScenario: "valid-local",
+    });
+    expect(invoke("get_mcp_launch_config", { client: "cursor" })).toEqual({
+      command: "/mock/screenpipe/bun",
+      args: ["/mock/screenpipe/mcp/dist/cli.js"],
+      env: {
+        SCREENPIPE_API_URL: "http://localhost:34306",
+        SCREENPIPE_MCP_CLIENT: "cursor",
+        SCREENPIPE_MCP_LOCAL_ONLY: "1",
+      },
+    });
+  });
+
   it("不为已删除的官方网关命令伪造成功能力", () => {
     const warn = vi.fn();
     const invoke = createBrowserIpcMock({ mode: "mock", apiPort: 3030, warn });

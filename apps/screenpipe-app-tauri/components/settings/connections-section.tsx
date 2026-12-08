@@ -1156,7 +1156,7 @@ function ClaudePanel({
           try {
             const next = await buildMcpConfig({ client: "claude" });
             if (next.env?.SCREENPIPE_LOCAL_API_KEY) {
-              await installClaudeMcp();
+              await installClaudeMcp(next);
             }
           } catch (e) {
             console.warn("claude mcp auto-repair skipped:", e);

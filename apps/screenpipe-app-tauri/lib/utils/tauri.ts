@@ -707,6 +707,17 @@ async getLogFiles() : Promise<Result<LogFile[], string>> {
 async getLowDiskGuardConfig() : Promise<LowDiskGuardConfig> {
     return await TAURI_INVOKE("get_low_disk_guard_config");
 },
+/**
+ * 返回宿主验证过的随包第一方 MCP 本地启动配置。
+ */
+async getMcpLaunchConfig(client: string) : Promise<Result<McpLaunchConfig, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_mcp_launch_config", { client }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async getMediaFile(filePath: string) : Promise<Result<JsonValue, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_media_file", { filePath }) };
@@ -3003,6 +3014,10 @@ export type LogFile = { name: string; path: string; modified_at: number }
  * from drifting away from the values enforced by the capture engine.
  */
 export type LowDiskGuardConfig = { thresholdBytes: number; checkIntervalSeconds: number }
+/**
+ * 由宿主验证后提供的本地 MCP 启动配置。
+ */
+export type McpLaunchConfig = { command: string; args: string[]; env: { [key in string]: string } }
 export type MeetingExportSummary = { job_id: string; output_path: string; frame_count: number; audio_chunk_count: number; duration_secs: number; file_size_bytes: number }
 export type MonitorDevice = { id: number; stableId: string; name: string; isDefault: boolean; width: number; height: number }
 export type NotificationActionEvent = { actionType: string | null; rawJson: string; payload: JsonValue }
