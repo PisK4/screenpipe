@@ -35,7 +35,7 @@ import JSON5 from "json5";
 import { parse, modify, applyEdits, type ParseError } from "jsonc-parser";
 import { isMap, isScalar, parseDocument } from "yaml";
 
-type McpCommand = { command: string; args: string[]; env?: Record<string, string> };
+export type McpCommand = { command: string; args: string[]; env?: Record<string, string> };
 
 // ─── Tool matrix ──────────────────────────────────────────────────────────────
 
@@ -142,6 +142,36 @@ export async function buildMcpConfig(opts: {
   const result = await commands.getMcpLaunchConfig(opts.client);
   if (result.status === "error") throw new Error(result.error);
   return result.data;
+}
+
+export function buildCursorMcpJson(config: McpCommand): string {
+  return JSON.stringify({ mcpServers: { screenpipe: config } }, null, 2);
+}
+
+export function buildGrokMcpServer(config: McpCommand): Record<string, unknown> {
+  const server: Record<string, unknown> = {
+    id: "screenpipe",
+    label: "Screenpipe",
+    enabled: true,
+    transport: "stdio",
+    command: config.command,
+    args: config.args,
+  };
+  if (config.env && Object.keys(config.env).length > 0) server.env = config.env;
+  return server;
+}
+
+export function buildGrokMcpJson(config: McpCommand): string {
+  return JSON.stringify({ mcp: { servers: [buildGrokMcpServer(config)] } }, null, 2);
+}
+
+export async function buildManualMcpConfig(
+  client: "cursor" | "codex" | "grok",
+): Promise<string> {
+  const config = await buildMcpConfig({ client });
+  if (client === "cursor") return buildCursorMcpJson(config);
+  if (client === "codex") return buildCodexMcpToml(config);
+  return buildGrokMcpJson(config);
 }
 
 // ─── Safe config IO (issue #5291) ────────────────────────────────────────────

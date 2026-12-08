@@ -1235,6 +1235,29 @@ git diff --check
 
 父测试通过环境变量 marker 启动同一测试二进制的 `--exact paths::data_dir_tests::process_environment_child --ignored` 子进程；子进程断言三种环境输入对应的实际 `default_screenpipe_data_dir()`，不读取真实用户目录、不修改产品环境。源码在本检查点的 SHA-256 为 `e4f9d404b2399c1c9108d85759196f86fbb83eef0bbe077dcbf5365cdc33b722`（提交前最终文件）。该切片只收窄本节既有解除条件③/④：command 入口的进程级解析已有独立覆盖；真实 `AppHandle`／`SettingsStore` 三分支、真实 App 运行与安装授权仍未验证。故 **T011 保持 `[ ]`**，不据此提升 T009／T010／T025、FR／SC、C＋D 或 140 T020／T021 状态。
 
+## T011 UI 手动配置宿主 launch 接线（2026-12-09）
+
+`connections-section.tsx` 的 Cursor、Codex、Grok 三个 Manual config 面板改用 `ManualMcpConfig`，由 `buildManualMcpConfig` 请求宿主校验后的 `get_mcp_launch_config` 结果，再按客户端格式渲染；宿主 launch 失败时显示不可用，不回退到 `npx` 或其他包管理器来源。重复的 Grok 格式化辅助函数移入共享 MCP 模块，避免安装路径与手动配置路径漂移。
+
+```bash
+cd apps/screenpipe-app-tauri
+bun run test:vitest lib/__tests__/ai-tools-mcp.test.ts
+# exit 0；1 file，86 passed、0 failed
+
+bun run typecheck
+# exit 0
+
+bun run i18n:prepare
+# exit 0
+```
+
+前端合成测试覆盖三种目标格式的宿主 launch、禁止 `npx`／`@latest`／裸 `screenpipe-mcp`，以及宿主错误不回退。源码在本检查点的 SHA-256：
+- `apps/screenpipe-app-tauri/components/settings/connections-section.tsx`: `c12b3867a1103097e58db019861512d07d97d456647b98d73c274a07fd8b09ce`
+- `apps/screenpipe-app-tauri/lib/ai-tools-mcp.ts`: `a44cd35a8c6cc705633b6830e39ade7794a50d45e37278062ab441e79353c559`
+- `apps/screenpipe-app-tauri/lib/__tests__/ai-tools-mcp.test.ts`: `36cc2a32aa17e93587be6662047f0b6670a77d9644b2f2b95d20a5cecaf29ead`
+
+这是前端合成证据，不证明真实 `get_mcp_launch_config`、Bun、MCP bundle、`AppHandle`／`SettingsStore`、真实 App 或第三方客户端加载。AnythingLLM、Msty、Warp 的其他手动配置片段，以及 `remote-agent-card.tsx`，仍保留既有 `npx` 文案；本检查点不能声称所有生成配置已统一。故 **T011 保持 `[ ]`**，不提升 T009／T010／T025、FR／SC、C＋D 或 140 T020／T021 状态。
+
 ## T010／T025 前置核查（2026-12-03）
 
 前置核查提交 `af4e85496` 仅修订 SDD，没有修改 CLI／桌面自动连接产品代码。其后 T025 的 engine 切片及局部验证见下节；T010、T011、T025 均未勾选，FR-008 仍 blocked。

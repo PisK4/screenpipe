@@ -54,7 +54,7 @@ Pi 的自我改进扩展缓存会话快照；普通 ACP 后端在构造新会话
 
 ### 随包第一方 MCP（源码已改，本机资源复制已校验）
 
-141 T009 的桌面源码已将预热、ACP stdio 和 ACP HTTP 改为运行同一份随包本地 `dist/cli.js`，不再通过 `bun x screenpipe-mcp@latest` 获取第一方 MCP。当前仓内版本是 `0.20.4`；它不等同于 npm 同号制品，也不预设等同于盘点时的线上 `0.22.0`。T011 的 Rust 后台配置生成也已改用同一校验合同；UI 配置生成源码也已请求宿主校验后的本地 launch；standalone CLI 仍待 T010。官方绑定已通过 `bindings:generate` 生成并由 `bindings:check` 校验，前端 typecheck 与 `commands::tests -- --list` 原生编译／收集均通过；认证布尔映射已有纯函数原生测试；宿主运行期三分支与真实 App 运行未验。
+141 T009 的桌面源码已将预热、ACP stdio 和 ACP HTTP 改为运行同一份随包本地 `dist/cli.js`，不再通过 `bun x screenpipe-mcp@latest` 获取第一方 MCP。当前仓内版本是 `0.20.4`；它不等同于 npm 同号制品，也不预设等同于盘点时的线上 `0.22.0`。T011 的 Rust 后台配置生成也已改用同一校验合同；Cursor、Codex、Grok 的 UI 手动配置片段现在都请求宿主校验后的本地 launch，再分别渲染为目标格式；standalone CLI 仍待 T010。官方绑定已通过 `bindings:generate` 生成并由 `bindings:check` 校验，前端 typecheck 与 `commands::tests -- --list` 原生编译／收集均通过；认证布尔映射已有纯函数原生测试；宿主运行期三分支与真实 App 运行未验。
 
 - 本地构建使用已有 Bun 和锁定依赖，不自动 install／下载替代包。manifest 记录源码输入与逐文件 size／SHA-256；App 编译预期摘要／版本，运行时先校验内容。资源自己的 manifest 不能单独建立信任。
 - 三条桌面路径都设置 local-only，只接受显式 `SCREENPIPE_LOCAL_API_KEY`；generic `SCREENPIPE_API_KEY` 不作为本地认证，缺 key 不启动 Bun／npx 的远端 CLI discovery。用户 Provider 凭据、用户 MCP、独立 companion 和权限边界不因此删除。独立 package 非 local-only 的既有发现行为保留。

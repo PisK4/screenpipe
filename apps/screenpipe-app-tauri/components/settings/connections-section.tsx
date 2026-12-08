@@ -66,7 +66,8 @@ import { areExternalAgentSkillsInstalled } from "@/lib/external-agent-skills";
 // onboarding connect-all uses, so connect and disconnect can never drift.
 import {
   buildMcpConfig,
-  buildCodexMcpToml,
+  buildManualMcpConfig,
+  buildGrokMcpServer,
   connectAiTool,
   connectAiToolTargets,
   disconnectAiTool,
@@ -232,7 +233,54 @@ import { useUiLocale } from "@/lib/i18n/provider";
 import { useUiLocale as useLocale } from "@/lib/i18n/provider";
 
 
-type McpCommand = { command: string; args: string[]; env?: Record<string, string> };
+function useManualMcpConfig(client: "cursor" | "codex" | "grok") {
+  const [manualConfig, setManualConfig] = useState<string | null>(null);
+  const [manualConfigError, setManualConfigError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setManualConfig(null);
+    setManualConfigError(null);
+    buildManualMcpConfig(client)
+      .then((config) => {
+        if (!cancelled) setManualConfig(config);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setManualConfigError(error instanceof Error ? error.message : String(error));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [client]);
+
+  return { manualConfig, manualConfigError };
+}
+
+function ManualMcpConfig({
+  client,
+  prompt,
+}: {
+  client: "cursor" | "codex" | "grok";
+  prompt?: string;
+}) {
+  const ui = useGT();
+  const { manualConfig, manualConfigError } = useManualMcpConfig(client);
+
+  return (
+    <>
+      {prompt && <p className="mt-2 whitespace-pre-wrap">{ui(prompt)}</p>}
+      {manualConfigError ? (
+        <p className="mt-2 text-destructive">{ui("Manual config unavailable: {value1}", { value1: manualConfigError })}</p>
+      ) : (
+        <pre className="mt-2 bg-muted border border-border rounded-lg p-3 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">
+          {manualConfig ?? ui("Loading manual config...")}
+        </pre>
+      )}
+    </>
+  );
+}
 
 async function detectInstalledConnectionIds(): Promise<Set<string>> {
   const detected = new Set<string>();
@@ -431,26 +479,6 @@ async function detectInstalledConnectionIds(): Promise<Set<string>> {
   }
 
   return detected;
-}
-
-// Grok CLI stores MCP servers as an array under `mcp.servers[]` in
-// ~/.grok/user-settings.json, each entry tagged with `id`/`label`/`enabled`
-// (see superagent-ai/grok-cli src/utils/settings.ts McpServerConfig).
-function buildGrokMcpServer(config: McpCommand): Record<string, unknown> {
-  const server: Record<string, unknown> = {
-    id: "screenpipe",
-    label: "Screenpipe",
-    enabled: true,
-    transport: "stdio",
-    command: config.command,
-    args: config.args,
-  };
-  if (config.env && Object.keys(config.env).length > 0) server.env = config.env;
-  return server;
-}
-
-function buildGrokMcpJson(config: McpCommand): string {
-  return JSON.stringify({ mcp: { servers: [buildGrokMcpServer(config)] } }, null, 2);
 }
 
 async function installGrokMcp(): Promise<void> {
@@ -1355,7 +1383,7 @@ function CursorPanel({ onConnected, onDisconnected }: { onConnected?: () => void
       {connectError && <PanelConfigError err={connectError} />}
       <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">Manual config</summary>
-        <pre className="mt-2 bg-muted border border-border rounded-lg p-3 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">{ui("add to ~/.cursor/mcp.json:\n\n{value1}", { value1: JSON.stringify({ mcpServers: { screenpipe: { command: "npx", args: ["-y", "screenpipe-mcp@latest"] } } }, null, 2) })}</pre>
+        <ManualMcpConfig client="cursor" prompt="add to ~/.cursor/mcp.json:" />
       </details>
     </div>
   );
@@ -1373,11 +1401,6 @@ function CodexPanel({ onConnected, onDisconnected }: { onConnected?: () => void;
         }
       });
   }, []);
-
-  const manualConfig = useMemo(() => buildCodexMcpToml({
-    command: "npx",
-    args: ["-y", "screenpipe-mcp@latest"],
-  }), []);
 
   const handleConnect = async () => {
     try {
@@ -1433,7 +1456,7 @@ function CodexPanel({ onConnected, onDisconnected }: { onConnected?: () => void;
       )}
       <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">Manual config</summary>
-        <pre className="mt-2 bg-muted border border-border rounded-lg p-3 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">{manualConfig}</pre>
+        <ManualMcpConfig client="codex" />
       </details>
       <MemorySyncSubsection
         integrationId="codex"
@@ -1448,11 +1471,6 @@ function GrokPanel({ onConnected, onDisconnected }: { onConnected?: () => void; 
   const [state, setState] = useState<"idle" | "installing" | "installed">("idle");
   const [connectError, setConnectError] = useState<FriendlyToolError | null>(null);
   useEffect(() => { isGrokMcpInstalled().then(ok => { if (ok) { setState("installed"); onConnected?.(); } }); }, []);
-
-  const manualConfig = useMemo(() => buildGrokMcpJson({
-    command: "npx",
-    args: ["-y", "screenpipe-mcp@latest"],
-  }), []);
 
   const handleConnect = async () => {
     try {
@@ -1500,7 +1518,7 @@ function GrokPanel({ onConnected, onDisconnected }: { onConnected?: () => void; 
       )}
       <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">Manual config</summary>
-        <pre className="mt-2 bg-muted border border-border rounded-lg p-3 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">{manualConfig}</pre>
+        <ManualMcpConfig client="grok" />
       </details>
     </div>
   );

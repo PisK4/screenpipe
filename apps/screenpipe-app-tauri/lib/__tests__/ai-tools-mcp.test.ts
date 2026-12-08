@@ -111,6 +111,10 @@ import {
   isLocalJsonMcpInstalled,
   buildPerplexitySetupCommand,
   buildMcpConfig,
+  buildManualMcpConfig,
+  buildCursorMcpJson,
+  buildGrokMcpJson,
+  buildCodexMcpToml,
   installOpencodeMcp,
   uninstallOpencodeMcp,
   isOpencodeMcpInstalled,
@@ -181,12 +185,24 @@ beforeEach(() => {
 });
 
 describe("T011 trusted MCP launch", () => {
-  it.each(["claude", "grok", "perplexity", "cursor"] as const)("uses the host-verified launch for %s without resolving a package", async (client) => {
-    expect(await buildMcpConfig({ client })).toEqual(hostLaunch(client));
+  it.each(["cursor", "codex", "grok"] as const)("formats manual %s config from the host launch", async (client) => {
+    const config = hostLaunch(client);
+    const output = await buildManualMcpConfig(client);
+
     expect(tauriMock.getMcpLaunchConfig).toHaveBeenCalledWith(client);
-    const { commands } = await import("@/lib/utils/tauri");
-    expect(commands.bunCheck).not.toHaveBeenCalled();
-    expect(commands.getLocalApiConfig).not.toHaveBeenCalled();
+    expect(output).not.toContain("npx");
+    expect(output).not.toContain("@latest");
+    expect(output).not.toContain('"screenpipe-mcp"');
+
+    if (client === "cursor") expect(JSON.parse(output)).toEqual(JSON.parse(buildCursorMcpJson(config)));
+    if (client === "codex") expect(output).toBe(buildCodexMcpToml(config));
+    if (client === "grok") expect(JSON.parse(output)).toEqual(JSON.parse(buildGrokMcpJson(config)));
+  });
+
+  it("does not fall back to a package-manager manual config when host launch fails", async () => {
+    tauriMock.getMcpLaunchConfig.mockResolvedValue({ status: "error", error: "MCP bundle unavailable" });
+
+    await expect(buildManualMcpConfig("cursor")).rejects.toThrow("MCP bundle unavailable");
   });
 
   it.each([
