@@ -1173,6 +1173,25 @@ PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" ORT_L
 
 **边界与解除条件**：`store::get_store` 返回固定 `Store<tauri::Wry>` 且使用进程级 `STORE_CACHE`，MockRuntime 无法走 `SettingsStore::get` 的命令调用链；本切片因此只证明纯布尔映射和源码合同。设置读取 `Err`／`None` 时 `.unwrap_or(true)` 的真实运行期结果仍未测试，只有源码守卫。T011 完成前仍须：①在真实 `AppHandle`／`SettingsStore` 下验证认证运行期三分支；若采用 MockRuntime，须先在另一切片泛型化 store 运行时；②验证真实 App 运行，需启动／安装 App，本轮未获授权；③持久 opt-out 的目录子路径已有纯函数定向测试，但 command 入口仍调用进程级 `default_screenpipe_data_dir()`，该调用本身未在测试中执行；marker 语义已有 `_in` 系列合成测试覆盖。故 **T011 保持 `[ ]`**，不据此提升 T009／T010／T025、FR／SC、C＋D 或 140 T020／T021 状态；未安装依赖、未生成绑定、未 push／merge／发布／安装。
 
+**T011 进程级数据目录解析覆盖补强（2026-12-09）**：这是覆盖补强，无产品行为变更，不关闭 T011。`crates/screenpipe-core/src/paths.rs` 新增独占子进程测试，使用隔离 `HOME` 与 `SCREENPIPE_DATA_DIR`，覆盖设置为自定义目录、空字符串按默认处理、未设置按 `HOME/.screenpipe` 处理三分支；父测试校验子测试确实按 `--exact` 执行，避免过滤名失配时假绿。
+
+```bash
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" \
+rustfmt --check --edition 2021 --config skip_children=true \
+crates/screenpipe-core/src/paths.rs
+# exit 0
+
+PATH="/Users/pis/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin:$PATH" \
+cargo test --locked --offline -q -p screenpipe-core --lib \
+paths::data_dir_tests:: -- --nocapture
+# exit 0；1 passed、0 failed、1 ignored、727 filtered out
+
+git diff --check
+# exit 0
+```
+
+父测试通过环境变量 marker 启动同一测试二进制的 `--exact paths::data_dir_tests::process_environment_child --ignored` 子进程；子进程断言三种环境输入对应的实际 `default_screenpipe_data_dir()`，不读取真实用户目录、不修改产品环境。源码在本检查点的 SHA-256 为 `e4f9d404b2399c1c9108d85759196f86fbb83eef0bbe077dcbf5365cdc33b722`（提交前最终文件）。该切片只收窄本节既有解除条件③/④：command 入口的进程级解析已有独立覆盖；真实 `AppHandle`／`SettingsStore` 三分支、真实 App 运行与安装授权仍未验证。故 **T011 保持 `[ ]`**，不据此提升 T009／T010／T025、FR／SC、C＋D 或 140 T020／T021 状态。
+
 ## T010／T025 前置核查（2026-12-03）
 
 前置核查提交 `af4e85496` 仅修订 SDD，没有修改 CLI／桌面自动连接产品代码。其后 T025 的 engine 切片及局部验证见下节；T010、T011、T025 均未勾选，FR-008 仍 blocked。

@@ -344,3 +344,65 @@ mod best_effort_tests {
         assert!(excluded, "non-macOS needs no exclusion, so it is satisfied");
     }
 }
+
+#[cfg(test)]
+mod data_dir_tests {
+    use super::default_screenpipe_data_dir;
+    use std::{path::PathBuf, process::Command};
+
+    const CHILD_MODE: &str = "SCREENPIPE_PATHS_TEST_MODE";
+
+    #[test]
+    fn process_environment_resolves_data_directory() {
+        let home = tempfile::tempdir().unwrap();
+        let custom = home.path().join("custom data");
+
+        for (mode, configured) in [
+            ("custom", Some(custom.clone())),
+            ("empty", Some(PathBuf::new())),
+            ("unset", None),
+        ] {
+            let mut command = Command::new(std::env::current_exe().unwrap());
+            command.args([
+                "--exact",
+                "paths::data_dir_tests::process_environment_child",
+                "--ignored",
+                "--nocapture",
+            ]);
+            command.env("HOME", home.path());
+            command.env(CHILD_MODE, mode);
+            command.env_remove("SCREENPIPE_DATA_DIR");
+            if let Some(configured) = configured {
+                command.env("SCREENPIPE_DATA_DIR", configured);
+            }
+
+            let output = command.output().unwrap();
+            assert!(
+                output.status.success(),
+                "isolated data-directory resolution failed for {mode}:\n{}\n{}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr),
+            );
+            let stdout = String::from_utf8_lossy(&output.stdout);
+            assert!(
+                stdout.contains("test result: ok. 1 passed"),
+                "子测试未按名称执行（{mode}）：\n{stdout}\n{}",
+                String::from_utf8_lossy(&output.stderr),
+            );
+        }
+    }
+
+    #[test]
+    #[ignore = "由父测试以隔离环境启动"]
+    fn process_environment_child() {
+        let mode = std::env::var(CHILD_MODE).expect("必须由父测试启动");
+        let actual = default_screenpipe_data_dir();
+        let home = PathBuf::from(std::env::var_os("HOME").expect("隔离子进程必须设置 HOME"));
+        let expected = match mode.as_str() {
+            "custom" => home.join("custom data"),
+            "empty" | "unset" => home.join(".screenpipe"),
+            other => panic!("未知测试模式: {other}"),
+        };
+        assert_eq!(actual, expected);
+    }
+}
