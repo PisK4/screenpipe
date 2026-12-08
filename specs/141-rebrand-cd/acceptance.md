@@ -1169,9 +1169,9 @@ PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" ORT_L
 PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" CARGO_NET_OFFLINE=true SCREENPIPE_I18N_MODE=cached bun run test:tauri commands::tests -- --nocapture
 ```
 
-列举 exit **0**，19 项；运行 exit **0**，**19 passed、0 failed、1126 filtered out**，其中 `mcp_launch_config_checks_clients_auth_and_non_blocking_access` 通过。守卫确认命令认证检查先于 bundle 后台校验、16 项 client 白名单、非阻塞锁路径、纯函数布尔映射，以及 `local_api_auth_required` 中 `.unwrap_or(true)` fail-closed 源码仍在；它不执行这些运行期行为。
+列举 exit **0**，19 项；运行 exit **0**，**19 passed、0 failed、1126 filtered out**，其中 `mcp_launch_config_checks_clients_auth_and_non_blocking_access` 通过。守卫确认命令认证检查先于 bundle 后台校验、16 项 client 白名单、非阻塞锁路径、纯函数布尔映射，以及 `local_api_auth_required` 中 `.unwrap_or(true)` fail-closed 源码仍在；它不执行这些运行期行为。提交 `4d1f7d0f7` 后在提交字节上复跑同一 `commands::tests -- --nocapture`，源码守卫仍通过，19 项结果一致（19 passed、0 failed、1126 filtered out），官方队列耗时 1m12s。两组测试共享 1,145 项测试二进制：纯函数组 3 + 1,142 filtered，commands 组 19 + 1,126 filtered，计数一致。
 
-**边界与解除条件**：`store::get_store` 返回固定 `Store<tauri::Wry>` 且使用进程级 `STORE_CACHE`，MockRuntime 无法走 `SettingsStore::get` 的命令调用链；本切片因此只证明纯布尔映射和源码合同。设置读取 `Err`／`None` 时 `.unwrap_or(true)` 的真实运行期结果仍未测试，只有源码守卫；真实 `AppHandle`／`SettingsStore` 运行期三分支仍需独立测试（若要在 MockRuntime 测命令，需另行泛型化 store 运行时，超出本切片）。真实 App 运行还需启动／安装 App，本轮未获授权。持久 opt-out marker 语义已有 `_in` 系列合成测试覆盖，但 command 入口路径解析未单独原生验证。故 **T011 保持 `[ ]`**，不据此提升 T009／T010／T025、FR／SC、C＋D 或 140 T020／T021 状态；未安装依赖、未生成绑定、未 push／merge／发布／安装。
+**边界与解除条件**：`store::get_store` 返回固定 `Store<tauri::Wry>` 且使用进程级 `STORE_CACHE`，MockRuntime 无法走 `SettingsStore::get` 的命令调用链；本切片因此只证明纯布尔映射和源码合同。设置读取 `Err`／`None` 时 `.unwrap_or(true)` 的真实运行期结果仍未测试，只有源码守卫。T011 完成前仍须：①在真实 `AppHandle`／`SettingsStore` 下验证认证运行期三分支；若采用 MockRuntime，须先在另一切片泛型化 store 运行时；②验证真实 App 运行，需启动／安装 App，本轮未获授权；③单独验证持久 opt-out command 入口路径解析（marker 语义已有 `_in` 系列合成测试覆盖）。故 **T011 保持 `[ ]`**，不据此提升 T009／T010／T025、FR／SC、C＋D 或 140 T020／T021 状态；未安装依赖、未生成绑定、未 push／merge／发布／安装。
 
 ## T010／T025 前置核查（2026-12-03）
 
