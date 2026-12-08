@@ -191,9 +191,21 @@ mod tests {
         let auth_end = auth_source
             .find("\n}\n")
             .expect("unterminated local API auth helper");
-        let auth = &auth_source[..auth_end];
-        assert!(auth.contains("auth_required_for_settings"));
-        assert!(auth.contains(".unwrap_or(true)"));
+        let auth_source = &auth_source[..auth_end];
+        assert!(auth_source.contains("SettingsStore::get(app)"));
+        assert!(auth_source.contains("local_api_auth_required_from_store_result"));
+
+        let decision_needle = concat!("fn ", "local_api_auth_required_from_store_result");
+        let decision_start = recording_source
+            .find(decision_needle)
+            .expect("local API auth decision helper missing");
+        let decision_source = &recording_source[decision_start..];
+        let decision_end = decision_source
+            .find("\n}\n")
+            .expect("unterminated local API auth decision helper");
+        let decision = &decision_source[..decision_end];
+        assert!(decision.contains(".map(auth_required_for_settings)"));
+        assert!(decision.contains(".unwrap_or(true)"));
 
         // 纯函数定义必须先于其他同名引用，避免源码守卫截取错误片段。
         let decision_needle = concat!("fn ", "auth_required_for_settings");
