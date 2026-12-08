@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "name": "@hono/node-server",
+  "version": "1.19.9",
+  "license": "MIT",
+  "package_sha256": "c09c13fbc5f162558692311d4dd860b95df589e1f97936d0c43cfee325b550fa",
+  "license_sha256": "6895190430d809c4c57a7582ecc2f99acbc2ea39a5dfad20262a41d5b3e91733",
+  "source": "https://raw.githubusercontent.com/honojs/node-server/58c44121523b418578be5bd911f2b67d8ef73ceb/LICENSE",
+  "package_source": "https://registry.npmjs.org/@hono/node-server/-/node-server-1.19.9.tgz",
+  "package_archive_sha256": "a6c2c236d9a9a0191b4ec19f06b7cf20bc0578bbe6422ffd7eeebc92d1d136e9",
+  "package_revision": "26f5e89da0abd87752da1f35dc01010f1d428648",
+  "package_file_count": 54,
+  "package_digest_algorithm": "SHA-256 over UTF-8-byte-sorted regular file paths: relative POSIX path + NUL + lowercase SHA-256 of original file bytes + NUL; nested node_modules excluded",
+  "license_revision": "58c44121523b418578be5bd911f2b67d8ef73ceb",
+  "comparison": "https://github.com/honojs/node-server/compare/26f5e89da0abd87752da1f35dc01010f1d428648...58c44121523b418578be5bd911f2b67d8ef73ceb",
+  "basis": "Supplemental upstream text, not a file included in the 1.19.9 archive. The license revision is two commits after the package revision; the comparison changes only LICENSE (added) and README.md (formatting and author credits), with no source-code changes. The release already declares MIT in package.json and README.md. This record binds the original upstream text to the exact installed package contents; it is not an independent legal or distribution-rights opinion."
+}

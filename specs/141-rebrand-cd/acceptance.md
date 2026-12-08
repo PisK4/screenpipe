@@ -2884,6 +2884,58 @@ python3 -I target/t009-upstream-license.kwj6j5yl/scripts/check-evidence.py
 
 内容身份得到单项补证，但该固定版本没有可直接补抓的独立许可正文。保留现有收集器的缺项失败语义，不新增“来源声明等于正文”的回退，不手写或复制另一 revision 的许可来冒充对应材料；真实 bundle 分发继续 blocked。解除需能绑定该版本内容的权利方原始许可／归属材料，或另行核定且保留行为的固定替代项；这仍不替代整体内联成分与再分发权审核。机器级原生时段、App 资源复制、固定 Bun 和 CLI／UI 消费入口仍分别开放。
 
+## T009 内容绑定的上游补充许可（2026-12-09）
+
+基线为 `49602c1927a274976e2313ac21765e61df79c5e3` 加本节所列未提交差异。本切片修改共享 stage 收集器与测试，新增 Hono 原文及来源记录；未升级或安装依赖，未改写安装包、第三方正文、release workflow 或 App 当前暂存资源。前节 2026-12-05 的无正文及拒绝记录作为历史保留；本节补足的是精确内容绑定材料，不把另一 revision 的正文冒充 1.19.9 随包文件。
+
+### 来源、内容与实现边界
+
+- `@hono/node-server@1.19.9` 官方归档仍为 23,781 B、54 文件，SHA-256 `a6c2c236d9a9a0191b4ec19f06b7cf20bc0578bbe6422ffd7eeebc92d1d136e9`，发布提交为 `26f5e89da0abd87752da1f35dc01010f1d428648`。安装目录全部非 `node_modules/` 普通文件按 UTF-8 字节顺序排列，以 `相对 POSIX 路径 + NUL + 文件原始字节 SHA-256 小写十六进制 + NUL` 聚合，得 `c09c13fbc5f162558692311d4dd860b95df589e1f97936d0c43cfee325b550fa`。
+- 上游在 `58c44121523b418578be5bd911f2b67d8ef73ceb` 新增 MIT `LICENSE`。与发布提交的固定比较结果为 ahead 2，merge base 是发布提交，差异仅 `LICENSE` 新增和 `README.md` 格式／作者信息变化，无源码文件变化。正文 1,101 B、SHA-256 `6895190430d809c4c57a7582ecc2f99acbc2ea39a5dfad20262a41d5b3e91733`，逐字复制到 `packages/screenpipe-mcp/third-party-licenses/@hono__node-server@1.19.9/LICENSE`。原始 URL、两个 revision、归档摘要、比较链接及非独立法律意见的边界保存在同目录 `PROVENANCE.json`。
+- 仅当安装包没有 LICENSE／NOTICE 等原文时才采用补充材料；包内原文优先。收集器要求 schema、名称、版本、许可声明、安装内容聚合摘要、正文摘要及可解析 HTTPS 来源匹配，拒绝符号链接。来源真实性和许可适用性依赖已记录的人工复核，收集器不会联网审核，也不凭 HTTPS 或哈希自动证明授权。
+- 原文和 `PROVENANCE.json` 一同进入 `THIRD_PARTY_LICENSES/` 与源码输入指纹。复用前重新收集并逐字比对当前通知和许可文件，不再反解析旧通知判断缺项；构建后再次收集，避免沿用构建前已失效的补充许可快照。校验失败不替换旧 bundle，未放宽 CLI 的唯一 `Distribution blocked` 无缺项段门禁。
+
+### 红绿与联动回归
+
+补充许可初始回归为 17 pass／5 fail／102 expect；身份／来源失配和过期复用各另有红测。构建期间改变安装内容的回归在修复前为 0 pass／1 fail／23 filtered／1 expect（原实现错误 resolved），补回构建后收集后纳入以下最终结果。各轮结果不相加。
+
+以下命令均从 worktree 根执行；最后一条是本轮使用的 ignored 本机验证脚本，不是检入工具，清理 `target/` 后不能假定附件仍在。
+
+```bash
+bun --no-install --no-env-file test apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.test.ts --test-name-pattern '构建期间安装内容变化'
+# 修复前 exit 1；0 pass、1 fail、23 filtered、1 expect；旧实现未拒绝构建中新增文件
+bun --no-install --no-env-file test apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.test.ts packages/cli/npm-e2e/lib/mcp-payload.test.ts packages/cli/npm-e2e/lib/linux-payload.test.ts
+# 最终 exit 0；Bun 1.4.5 (a7733435c)；81 pass、0 fail、328 expect；3 files
+git diff --check
+# exit 0
+bun --no-install --no-env-file target/t009-license-evidence/validate-real-supplement.ts
+# exit 0；隔离构建、内容校验、补充材料逐字比对、再次复用、CLI 成对预期身份校验、四份原输入未变
+```
+
+真实验证脚本只把 bundle 输出到独占的 `target/t009-license-evidence/real-platform-HacZMh/bin/mcp/`；使用已有 Bun 和锁定安装内容执行包内构建。未替换 `src-tauri/mcp/`，也未安装、启动或重启 App。结果保存为 ignored `target/t009-license-evidence/real-validation.json`：
+
+| 项目 | 本轮结果 |
+|---|---|
+| MCP 版本／声明文件数 | `0.20.4`／100 |
+| manifest 原始字节 SHA-256 | `8ec4b9271a4ea4a9d35293e748975855b0b1644e5c8cd8118a49f8a312a37290` |
+| 源码输入指纹 | `2581a8c7ffeb345638158e51c273be176564495aa096932e80b12bdc81c5665a` |
+| 收集器缺项 | `distribution_blocked: []` |
+| 再次 stage | `reused: true`，manifest 原始字节摘要不变 |
+| CLI 门禁 | `validate-mcp-package --package-root <上述 real-platform 目录> --expect-mcp-manifest-sha256 <上述摘要> --expect-mcp-version 0.20.4`，exit 0，stderr 为空 |
+
+脚本逐字比对复制后的 Hono `LICENSE`／`PROVENANCE.json`；构建前后还核对 `packages/screenpipe-mcp/package.json`、`bun.lock`、`src/generated/bundled-skills.ts` 和 App 现有 `src-tauri/mcp/screenpipe-mcp.bundle.json` 未变。App 现有 manifest 摘要仍为 `2c744ed0e1b09877a71ea5b4b09f5a71a19f0f07d278afe5a373ca5627ef807c`；本节 100 文件隔离产物不能冒充此前已安装的 98 文件产物。
+
+### 本轮文件身份与剩余条件
+
+| 文件 | SHA-256 |
+|---|---|
+| `apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.ts` | `5c8196062daff61b42aac236d2fbd0c79c03955d7f1c1b9e2513ca5b086e6fcf` |
+| `apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.test.ts` | `1101471c2a34bc2f0d8c6da130826248280297611977fdb0fdb85f0ecb36ad30` |
+| `packages/screenpipe-mcp/third-party-licenses/@hono__node-server@1.19.9/LICENSE` | `6895190430d809c4c57a7582ecc2f99acbc2ea39a5dfad20262a41d5b3e91733` |
+| `packages/screenpipe-mcp/third-party-licenses/@hono__node-server@1.19.9/PROVENANCE.json` | `8eb6ca57509f0975b43712ae6440d2d86a5fe7168ad990349795123b967ca41b` |
+
+本轮解除的是 Hono 原文缺失这一项收集器门禁，**不是独立法律／完整内联成分或再分发权审核**。仅检验隔离真实 MCP 构建与 CLI 内容／许可合同，未重跑 MCP 运行时握手、Tauri／bindings／App 原生构建或预热，未验证新 100 文件产物的安装／资源复制、Windows／Linux 或持续录制；此前原生及暂停态安装证据仅属于其原产物身份。固定四平台 Bun／原始许可、宿主身份与正式出包门禁、真实归档／npm 及平台运行仍待 T025。故 **T009／T025 保持 `[ ]`、FR-008 保持 blocked、T010 未解锁**，不提升 C＋D 或 140 T020／T021；未 push、merge、发布、上传或安装。
+
 ## T008 执行证据（2026-12-03）
 
 被测 worktree：`feature/rebrand-cd`，T007 基线 `07c99d7b6` + 本 T008 未提交差异。`bun run bindings:generate` 更新了检入的 `lib/utils/tauri.ts` 命令文档，不改变 command 签名；前述 `bindings:check` 失败仅因文档不一致，生成后复查通过。`src-tauri` 命令经官方 `native-build-queue.ts`、`pre_build.js` 与机器级队列执行；skills wiremock 使用显式 loopback 端口 `48811`–`48818`。

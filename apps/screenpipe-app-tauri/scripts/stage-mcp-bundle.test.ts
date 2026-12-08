@@ -413,6 +413,210 @@ test("同版本的不同安装位置各自遍历依赖，但共享许可只保�
   }
 });
 
+async function addSupplementalLicense(fixture: Awaited<ReturnType<typeof makeFixture>>) {
+  const installed = path.join(fixture.packageRoot, "node_modules/unlicensed");
+  const packageBytes = JSON.stringify({ name: "unlicensed", version: "1.0.0", license: "MIT" });
+  await write(path.join(installed, "package.json"), packageBytes);
+  const license = "VERBATIM UPSTREAM LICENSE\n";
+  const digest = (bytes: string) => crypto.createHash("sha256").update(bytes).digest("hex");
+  const evidenceRoot = path.join(fixture.packageRoot, "third-party-licenses/unlicensed@1.0.0");
+  const provenance = {
+    schema: 1,
+    name: "unlicensed",
+    version: "1.0.0",
+    license: "MIT",
+    package_sha256: digest(`package.json\0${digest(packageBytes)}\0`),
+    license_sha256: digest(license),
+    source: "https://example.invalid/fixed-commit/LICENSE",
+  };
+  await write(path.join(evidenceRoot, "LICENSE"), license);
+  await write(path.join(evidenceRoot, "PROVENANCE.json"), JSON.stringify(provenance, null, 2) + "\n");
+  return { evidenceRoot, installed, license, provenance };
+}
+
+test("缺失包内许可时只接受精确内容绑定的上游原文与来源证据", async () => {
+  const fixture = await makeFixture();
+  try {
+    const evidence = await addSupplementalLicense(fixture);
+    const result = await stageMcpBundle(options(fixture, fakeBuild().run));
+    expect(result.distributionBlocked).toEqual([]);
+    const target = path.join(fixture.bundleRoot, "THIRD_PARTY_LICENSES/unlicensed@1.0.0");
+    expect(await fs.readFile(path.join(target, "LICENSE"), "utf8")).toBe(evidence.license);
+    expect(await fs.readFile(path.join(target, "PROVENANCE.json"), "utf8"))
+      .toBe(await fs.readFile(path.join(evidence.evidenceRoot, "PROVENANCE.json"), "utf8"));
+    expect(await fs.readFile(path.join(fixture.bundleRoot, "THIRD_PARTY_NOTICES.md"), "utf8"))
+      .toContain("reviewed upstream supplements");
+    expect(await fs.readdir(evidence.installed)).toEqual(["package.json"]);
+    await verifyMcpBundle(fixture.bundleRoot, { packageRoot: fixture.packageRoot });
+  } finally {
+    await cleanup(fixture);
+  }
+});
+
+test("补充许可身份、声明或内容摘要失配时保留旧 bundle", async () => {
+  const fixture = await makeFixture();
+  try {
+    const evidence = await addSupplementalLicense(fixture);
+    await stageMcpBundle(options(fixture, fakeBuild().run));
+    const manifestPath = path.join(fixture.bundleRoot, "screenpipe-mcp.bundle.json");
+    const before = await fs.readFile(manifestPath, "utf8");
+    for (const change of [
+      { schema: 2 },
+      { name: "different" },
+      { version: "2.0.0" },
+      { license: "Apache-2.0" },
+      { package_sha256: "0".repeat(64) },
+      { license_sha256: "0".repeat(64) },
+      { source: undefined },
+      { source: "" },
+      { source: "file:///unreviewed-license" },
+    ]) {
+      await write(path.join(evidence.evidenceRoot, "PROVENANCE.json"),
+        JSON.stringify({ ...evidence.provenance, ...change }));
+      await expect(stageMcpBundle(options(fixture, fakeBuild().run)))
+        .rejects.toThrow(/补充许可/);
+      expect(await fs.readFile(manifestPath, "utf8")).toBe(before);
+    }
+    await write(path.join(evidence.evidenceRoot, "PROVENANCE.json"), "{invalid");
+    await expect(stageMcpBundle(options(fixture, fakeBuild().run))).rejects.toThrow();
+    expect(await fs.readFile(manifestPath, "utf8")).toBe(before);
+  } finally {
+    await cleanup(fixture);
+  }
+});
+
+test("补充许可不覆盖不同安装内容或额外文件，原始正文损坏也拒绝复用", async () => {
+  const fixture = await makeFixture();
+  try {
+    const evidence = await addSupplementalLicense(fixture);
+    await stageMcpBundle(options(fixture, fakeBuild().run));
+    const manifestPath = path.join(fixture.bundleRoot, "screenpipe-mcp.bundle.json");
+    const before = await fs.readFile(manifestPath, "utf8");
+    await write(path.join(evidence.installed, "extra.js"), "modified package\n");
+    await expect(stageMcpBundle(options(fixture, fakeBuild().run, { force: true })))
+      .rejects.toThrow(/补充许可/);
+    await fs.unlink(path.join(evidence.installed, "extra.js"));
+    const pkg = path.join(evidence.installed, "package.json");
+    const packageBytes = await fs.readFile(pkg, "utf8");
+    await write(pkg, packageBytes + "\n");
+    await expect(stageMcpBundle(options(fixture, fakeBuild().run, { force: true })))
+      .rejects.toThrow(/补充许可/);
+    await write(pkg, packageBytes);
+    await write(path.join(evidence.evidenceRoot, "LICENSE"), "replacement license\n");
+    await expect(stageMcpBundle(options(fixture, fakeBuild().run)))
+      .rejects.toThrow(/补充许可/);
+    expect(await fs.readFile(manifestPath, "utf8")).toBe(before);
+  } finally {
+    await cleanup(fixture);
+  }
+});
+
+test("构建期间安装内容变化时重新校验补充许可并保留旧 bundle", async () => {
+  const fixture = await makeFixture();
+  try {
+    const evidence = await addSupplementalLicense(fixture);
+    const build = fakeBuild();
+    await stageMcpBundle(options(fixture, build.run));
+    const manifestPath = path.join(fixture.bundleRoot, "screenpipe-mcp.bundle.json");
+    const before = await fs.readFile(manifestPath, "utf8");
+    await expect(stageMcpBundle(options(fixture, async (context) => {
+      await write(path.join(evidence.installed, "extra.js"), "changed during build\n");
+      await build.run(context);
+    }, { force: true }))).rejects.toThrow(/补充许可/);
+    expect(await fs.readFile(manifestPath, "utf8")).toBe(before);
+  } finally {
+    await cleanup(fixture);
+  }
+});
+
+test("补充许可不能借符号链接绕过指纹或正文校验", async () => {
+  const fixture = await makeFixture();
+  try {
+    const evidence = await addSupplementalLicense(fixture);
+    await stageMcpBundle(options(fixture, fakeBuild().run));
+    const original = path.join(evidence.evidenceRoot, "LICENSE");
+    const outside = path.join(fixture.repoRoot, "outside-license");
+    await fs.rename(original, outside);
+    await fs.symlink(outside, original);
+    await expect(stageMcpBundle(options(fixture, fakeBuild().run)))
+      .rejects.toThrow(/符号链接|补充许可/);
+    await fs.unlink(original);
+    await fs.rename(outside, original);
+    const evidenceRoot = path.dirname(evidence.evidenceRoot);
+    await fs.rename(evidenceRoot, evidenceRoot + "-outside");
+    await fs.symlink(evidenceRoot + "-outside", evidenceRoot);
+    await expect(stageMcpBundle(options(fixture, fakeBuild().run)))
+      .rejects.toThrow(/符号链接|补充许可/);
+  } finally {
+    await cleanup(fixture);
+  }
+});
+
+test("包内原始许可优先，补充材料不能改写它或泛化到其他版本", async () => {
+  const fixture = await makeFixture();
+  try {
+    const evidence = await addSupplementalLicense(fixture);
+    await write(path.join(evidence.installed, "LICENSE"), "INSTALLED ORIGINAL\n");
+    await write(path.join(evidence.evidenceRoot, "PROVENANCE.json"), "invalid unused supplement");
+    await stageMcpBundle(options(fixture, fakeBuild().run));
+    const copied = path.join(fixture.bundleRoot, "THIRD_PARTY_LICENSES/unlicensed@1.0.0");
+    expect(await fs.readFile(path.join(copied, "LICENSE"), "utf8")).toBe("INSTALLED ORIGINAL\n");
+    expect(await fs.readdir(copied)).toEqual(["LICENSE"]);
+    await fs.unlink(path.join(evidence.installed, "LICENSE"));
+    await write(path.join(evidence.installed, "package.json"),
+      JSON.stringify({ name: "unlicensed", version: "1.0.1", license: "MIT" }));
+    const result = await stageMcpBundle(options(fixture, fakeBuild().run, { force: true }));
+    expect(result.distributionBlocked).toEqual([{
+      package: "unlicensed", version: "1.0.1", reason: "no LICENSE/NOTICE file in installed package",
+    }]);
+  } finally {
+    await cleanup(fixture);
+  }
+});
+
+test("复用前重新比较许可收集结果，不沿用已经过时的无缺项通知", async () => {
+  const fixture = await makeFixture();
+  try {
+    const evidence = await addSupplementalLicense(fixture);
+    const build = fakeBuild();
+    await stageMcpBundle(options(fixture, build.run));
+    const reused = await stageMcpBundle(options(fixture, build.run));
+    expect(reused.reused).toBe(true);
+    expect(build.calls()).toBe(1);
+
+    await write(path.join(evidence.installed, "package.json"),
+      JSON.stringify({ name: "unlicensed", version: "1.0.1", license: "MIT" }));
+    const changed = await stageMcpBundle(options(fixture, build.run));
+    expect(changed.reused).toBe(false);
+    expect(changed.distributionBlocked).toEqual([{
+      package: "unlicensed", version: "1.0.1", reason: "no LICENSE/NOTICE file in installed package",
+    }]);
+    expect(await fs.readFile(path.join(fixture.bundleRoot, "THIRD_PARTY_NOTICES.md"), "utf8"))
+      .toContain("unlicensed@1.0.1");
+  } finally {
+    await cleanup(fixture);
+  }
+});
+
+test("补充许可原文与来源记录都纳入构建指纹", async () => {
+  const fixture = await makeFixture();
+  try {
+    const fingerprint = () => computeSourceFingerprint({ ...fixture, bunVersion: "1.4.5" });
+    const before = await fingerprint();
+    const evidence = await addSupplementalLicense(fixture);
+    const withEvidence = await fingerprint();
+    expect(withEvidence).not.toBe(before);
+    await write(path.join(evidence.evidenceRoot, "LICENSE"), evidence.license + "changed");
+    expect(await fingerprint()).not.toBe(withEvidence);
+    await write(path.join(evidence.evidenceRoot, "LICENSE"), evidence.license);
+    await write(path.join(evidence.evidenceRoot, "PROVENANCE.json"),
+      JSON.stringify({ ...evidence.provenance, source: "different source" }));
+    expect(await fingerprint()).not.toBe(withEvidence);
+  } finally {
+    await cleanup(fixture);
+  }
+});
+
 test("缺入口的构建失败，不替换旧 bundle", async () => {
   const fixture = await makeFixture();
   try {
