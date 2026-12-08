@@ -2812,3 +2812,139 @@ D2 桌面 T009 源码已从浮动的 `screenpipe-mcp@latest` 改为随包本地�
 ## 本轮不证明
 
 本规划及后续合成测试不证明：真实 OAuth/Composio 授权与撤权、真实模型下载、对外分发许可或法律结论、Windows/Linux 原生可用性、持续采集与运行期单 writer、完整档案恢复、真实安装替换后运行。上述各项必须在相应环境实际执行并单列证据。
+
+## T009 本机原生检查、暂停态安装与资源校验（2026-12-08）
+
+### 范围与被测身份
+
+被测源码为 `feature/rebrand-cd` 的 `7cc2156f698f59630d8c66632373e2ef479f73e8`，执行前后工作树均干净。本节补录 macOS arm64 的官方队列编译、单项预热测试、签名构建、本机暂停态安装及磁盘资源校验；不改历史轮次的身份和结论，不勾选 T009／T011／T025／T026／T027，不提升 C＋D 整体验收状态。
+
+用户已明确允许按现有锁文件补齐项目依赖、去掉额外禁网保护重试官方编译检查，并在编译验证后安装本机 App。本次仅走官方队列和共享 sccache，没有裸 Cargo／Tauri 回退或手工启动另一缓存服务；不把此次执行外推为一般下载、发布或远端资源创建授权。
+
+临时证据目录为 `target/t009-native-resume.6P2Bw0g0/`；这些文件未提交，清理 target 后会消失，因此关键命令、身份、结果和限制在本节内联保存。
+
+### 冻结依赖补齐
+
+`bun install --cwd apps/screenpipe-app-tauri --frozen-lockfile --ignore-scripts` 退出 0，Bun `1.4.5 (a7733435c)` 安装 1638 个包，安装脚本未执行。安装前及原生测试后的下列三项 SHA-256 相同；未升级 manifest／lock。
+
+| 输入 | SHA-256 |
+|---|---|
+| `apps/screenpipe-app-tauri/package.json` | `878d94a491a5d64781b92a85fd5c092910804af18a3683b824df69853933cc36` |
+| `apps/screenpipe-app-tauri/bun.lock` | `d81d85165b5b9bcc47e6d0c52c46c642e3087dce6772fee75d526f8bbef6d71f` |
+| `packages/workflows-ui/package.json` | `cf4b899690ea1c7958e8897692394d2223cac3a560a6d1406edf08ba9b5b94e7` |
+
+这只证明项目构建环境已补齐。宿主 Bun 1.4.5 不是 T025 要求的固定平台 Bun 1.3.10 的供给或许可证明。
+
+### 四轮列举与一次实际测试
+
+所有原生命令从本 worktree 根执行。四轮共用筛选器 `mcp_prewarm_handles_success_nonzero_spawn_failure_and_timeout_reaping`、PATH 前置 `/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin`、`CARGO_NET_OFFLINE=true`、`SCREENPIPE_I18N_MODE=cached`、`env -u ORT_PREFER_DYNAMIC_LINK`；各自使用 `target/t009-native-resume.6P2Bw0g0/test-dataN`。前两轮另套仅放行 localhost 的 `sandbox-exec`；第三轮去除该保护；第四轮和实跑增加 `ORT_LIB_PATH`，值为下列 pyke 缓存目录（不是 `.a` 文件）：
+
+```text
+/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4
+```
+
+第四轮列举与之后的实际测试命令（路径均相对 worktree 根）：
+
+```bash
+env -u ORT_PREFER_DYNAMIC_LINK \
+  ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" \
+  PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" \
+  CARGO_NET_OFFLINE=true SCREENPIPE_I18N_MODE=cached \
+  SCREENPIPE_DATA_DIR="$PWD/target/t009-native-resume.6P2Bw0g0/test-data4" \
+  bun run --no-install --cwd apps/screenpipe-app-tauri test:tauri \
+  mcp_prewarm_handles_success_nonzero_spawn_failure_and_timeout_reaping \
+  --locked --offline -- --list \
+  > "$PWD/target/t009-native-resume.6P2Bw0g0/mcp-prewarm-list4.log" 2>&1
+
+env -u ORT_PREFER_DYNAMIC_LINK \
+  ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" \
+  PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" \
+  CARGO_NET_OFFLINE=true SCREENPIPE_I18N_MODE=cached \
+  SCREENPIPE_DATA_DIR="$PWD/target/t009-native-resume.6P2Bw0g0/test-data5" \
+  bun run --no-install --cwd apps/screenpipe-app-tauri test:tauri \
+  mcp_prewarm_handles_success_nonzero_spawn_failure_and_timeout_reaping \
+  --locked --offline -- --nocapture \
+  > "$PWD/target/t009-native-resume.6P2Bw0g0/mcp-prewarm-run.log" 2>&1
+```
+
+| 轮次／日志 | 退出码 | 实际结果 |
+|---|---|---|
+| 第一轮 `mcp-prewarm-list.log` | 1 | 队列取得槽后 0 秒释放；共享缓存检查拒绝，未编译、未收集或执行测试 |
+| 第二轮 `mcp-prewarm-list2.log` | 1 | 冻结依赖补齐后仍为同一缓存错误；未编译、未收集或执行测试 |
+| 第三轮 `mcp-prewarm-list3.log` | 101 | 去掉 sandbox 后通过缓存检查，pre_build 完成；编译并在链接阶段失败，队列 4 分 18 秒释放，0 项收集／执行 |
+| 第四轮 `mcp-prewarm-list4.log` | 0 | 指定现有 ORT 目录后编译成功，收集 1 项测试；另一 harness 为 0 项，队列 1 分 37 秒释放 |
+| 实跑 `mcp-prewarm-run.log` | 0 | `pi::tests::mcp_prewarm_handles_success_nonzero_spawn_failure_and_timeout_reaping`：1 passed／0 failed／1140 filtered out，耗时 0.18 秒；另一 harness 0 passed／1 filtered out；队列 1 分 5 秒释放 |
+
+前两轮错误原文为 `[native-build-queue] machine-wide sccache did not start with all worktree bases; refusing local compilation`，来自 `localSccacheEnvironment` 的拒绝分支。第三轮链接器报告 `Undefined symbols for architecture arm64` 和 `_OrtGetApiBase`；ort-sys 同时指出未设置 `ORT_LIB_PATH`／`ORT_IOS_XCFWK_PATH`，离线模式下未取得可链接的运行库。第四轮使用既有 `libonnxruntime.a`（73,696,536 B）的父目录；ort-sys 会在目录下查找该文件，变量不能指向 `.a` 文件本身。
+
+移除 sandbox 后缓存检查通过，与“额外保护影响缓存启动”的推测一致，但未单独证明因果；未修改队列校验或 sccache 配置。第三轮起日志中的原生资源均命中 ready，未见 curl／下载执行记录；pre_build 打印的 `Commands to build: bun install / bun tauri build` 是提示文本，不是依赖安装记录。日志检索不替代网络审计。
+
+这一项预热测试使用测试夹具覆盖成功、非零退出、spawn 失败和超时回收，不是已安装 App 的真实 MCP 握手或整套预热回归。编译仍有既有 manifest license／license-file、unused、macOS deployment target 和 rust-objcopy 缺 libLLVM 等告警，不写成无警告通过。
+
+### 签名构建与本机暂停态安装
+
+安装预检与正式安装均退出 0，执行命令如下。安装器清除测试数据目录等隔离变量，保留 `ORT_LIB_PATH`：
+
+```bash
+ort_dir="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4"
+evidence_dir="$PWD/target/t009-native-resume.6P2Bw0g0"
+env ORT_LIB_PATH="$ort_dir" \
+  PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" \
+  bun run --no-install --cwd apps/screenpipe-app-tauri app:install:local --check \
+  > "$evidence_dir/install-check.log" 2>&1
+
+env ORT_LIB_PATH="$ort_dir" \
+  PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" \
+  CARGO_NET_OFFLINE=true SCREENPIPE_I18N_MODE=cached \
+  bun run --no-install --cwd apps/screenpipe-app-tauri app:install:local \
+  > "$evidence_dir/install-local.log" 2>&1
+```
+
+预检确认旧实例 PID 33104 已暂停、交接能力与签名身份可用。正式路径经 `native-build-queue.ts signed`、`build_macos.sh --queue-held` 和 `tauri build --bundles app -- --profile debug-dev`，Rust 构建完成耗时 2 分 20 秒，生成 1 个 App bundle，队列 3 分 14 秒后释放。前端 Next.js 15.5.21 构建完成并缓存；仍有本地化 fallback、Tailwind duration 与 workflows-ui 动态依赖告警，日志显示跳过 lint，不能将打包成功记为 lint 通过。
+
+安装状态来自 `/Applications/.screenpipe-local-install.eRvW6L/install.json`：
+
+```json
+{
+  "mode": "paused",
+  "oldPid": 33104,
+  "oldHash": "3745dba7946de456566093ab6e4e7c56a81ca574",
+  "newHash": "53198870b81df3e552476a038537762eb2e9cc64",
+  "startedAt": "2026-12-08T03:35:27.512Z",
+  "stage": "intent_verified",
+  "newPid": 4830,
+  "backupRemoved": true
+}
+```
+
+记录的 source 指向本 worktree 的 `apps/screenpipe-app-tauri`。正式安装命令退出 0，日志终行是“安装验证通过：PID 4830 保持暂停（capture_intended=false）。”已替换 `/Applications/screenpipe.app` 并验证暂停意图，旧包备份已清理；不把此结果写为 `capture_verified` 或录制恢复通过，也不宣称零中断采集。`codesign --verify --deep --strict /Applications/screenpipe.app` 返回无输出、未报告错误；该回执未单列数字退出码。
+
+### 已安装 MCP 内容与构建身份
+
+第三轮 pre_build 因输入指纹不一致重建 bundle，随后列举、实跑与签名构建复用该已校验产物。以下是本轮制品身份：
+
+| 项 | 值 |
+|---|---|
+| package／版本／入口 | `screenpipe-mcp`／`0.20.4`／`dist/cli.js` |
+| manifest 原始字节 SHA-256 | `2c744ed0e1b09877a71ea5b4b09f5a71a19f0f07d278afe5a373ca5627ef807c` |
+| source.git_commit | `7cc2156f698f59630d8c66632373e2ef479f73e8` |
+| source.fingerprint | `9062ec00d272690aa6af3facbc12eae318ab98dc72c54e4d8b3cd07e0faa91aa` |
+| source.bun_version | `1.4.5` |
+| 声明／实际文件数 | 98／99（包含 manifest 自身） |
+| `dist/cli.js` | 734,085 B；SHA-256 `57b83cd222b87ecdf31c5f2bfbf23062c33122b2c9f2d70cfd1e4db0b986f5cc` |
+
+历史 `20459db42489eb31e98518bcbca7462e63b1e82edb61a1ef8303dad8b924ea91` manifest 与 `b17b3059193dea8ed41c3d9c1a66c103ebd810c48c49cacdaba13dfbbc4c218c` 输入指纹属于旧轮次。本轮记录的是输入变化后重建的不同制品；不改绑旧证据，也不因版本同为 0.20.4 将两份 bundle 或 npm 同号 tarball 判为等价。
+
+执行 `python3 -I target/t009-native-resume.6P2Bw0g0/verify-app-mcp.py apps/screenpipe-app-tauri/src-tauri/mcp /Applications/screenpipe.app/Contents/Resources/mcp`：两根目录拒绝符号链接／特殊文件，对完整相对路径集合逐文件比较 size 与 SHA-256，结果 `byte_inventory_equal=true`，`only_stage=[]`、`only_installed=[]`、`changed=[]`。这是实际 App 资源复制一致性证据，不是只检查 Tauri 配置。
+
+执行 `bun --no-install target/t009-native-resume.6P2Bw0g0/verify-installed-mcp.ts`：复用 `verifyMcpBundle`，显式传入上表 manifest 摘要、版本与指纹，以及仓内 packageRoot；安装目录通过校验，输出 `version=0.20.4`、`entrypoint=dist/cli.js`、`verifiedFiles=98`。因此即使输出未再次打印摘要，调用本身仍校验了独立传入的预期身份。
+
+`rg -n '^cargo:rustc-env=SCREENPIPE_MCP_BUNDLE_' apps/screenpipe-app-tauri/src-tauri/target/debug-dev/build/screenpipe-app-*/output` 在 `screenpipe-app-a6c99c29bacb5714` 与 `screenpipe-app-1d6af9a828539fdb` 两份构建输出中均得到上述 manifest 摘要与 `0.20.4`。这证明本次 build script 的编译输入身份与已安装资源相符；未另行通过 Mach-O 常量提取或真实会话验证运行期读取。
+
+### 状态与保留边界
+
+本机 App 编译、这一项原生预热夹具、签名打包、暂停态安装与资源复制校验已有实际证据。历史段落中的“App 未编译／未安装／资源复制未验”仍保留为当时状态，本节不覆盖其原测试身份。实际依赖安装命令见上文；签名构建通过 `app:install:local` 官方入口执行，不将其内部 `tauri build` 提示当作独立命令。
+
+本轮未在已安装 App 中触发或观察真实预热握手、ACP stdio／HTTP 会话和完整工具面；旧轮 staged Bun 的 stdio 32 tools／3 resources、HTTP 3 tools／无 resources 合同不重绑成本轮运行结果。T011 的 TS 可信宿主 launch、官方绑定生成／检查、持久 opt-out 和原生日志去重定向行为仍未验；T010 两条 CLI 浮动入口及 T025 四平台正式供给／出包门禁未完成。
+
+借用本机 pyke 1.24.2 ORT 静态库只解决链接前置，不证明来源统一、缓存完整性或分发许可；Windows audio 仍有 1.22.0 路径。`@hono/node-server@1.19.9` 缺 LICENSE／NOTICE 正文的分发门禁保持 blocked。真实录制、音频精度、Windows／Linux、真实 OAuth、140 T020／T021 与其他未闭合义务不因本机安装提升，T009 和 C＋D 整体仍未完成。
