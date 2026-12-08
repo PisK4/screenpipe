@@ -126,6 +126,79 @@ mod tests {
     /// degrades to the resolved key the spawning server adopts verbatim, not to
     /// the `key: null` that originally forced the blocking `await`.
     #[test]
+    fn mcp_launch_config_checks_clients_auth_and_non_blocking_access() {
+        let command_source = include_str!("commands.rs");
+        let command_needle = concat!("pub async fn ", "get_mcp_launch_config");
+        let command_start = command_source
+            .find(command_needle)
+            .expect("MCP launch command renamed — update this guard");
+        let command_source = &command_source[command_start..];
+        let command_end = command_source
+            .find("\n}\n")
+            .expect("unterminated MCP launch command");
+        let command = &command_source[..command_end];
+        for client in [
+            "claude",
+            "claude-code",
+            "codex",
+            "cursor",
+            "gemini",
+            "openclaw",
+            "hermes",
+            "runner",
+            "windsurf",
+            "vscode",
+            "opencode",
+            "antigravity",
+            "cline",
+            "kiro",
+            "grok",
+            "perplexity",
+        ] {
+            assert!(
+                command.contains(&format!("\"{client}\"")),
+                "MCP launch client {client} is missing from the allowlist"
+            );
+        }
+
+        let auth_check = command
+            .find("local_api_auth_required(&app_handle) && context.api_key.is_none()")
+            .expect("MCP launch must reject missing keys when authentication is required");
+        let bundle_validation = command
+            .find("tauri::async_runtime::spawn_blocking")
+            .expect("MCP bundle validation must run on a blocking thread");
+        assert!(auth_check < bundle_validation);
+        assert!(!command.contains(concat!("server.lock()", ".await")));
+
+        let recording_source = include_str!("recording.rs");
+        let context_needle = concat!("pub fn ", "local_api_context_from_app");
+        let context_start = recording_source
+            .find(context_needle)
+            .expect("local API context helper renamed — update this guard");
+        let context_source = &recording_source[context_start..];
+        let context_end = context_source
+            .find("\n}\n")
+            .expect("unterminated local API context helper");
+        let context = &context_source[..context_end];
+        assert!(context.contains("server.try_lock()"));
+        assert!(!context.contains(concat!("server.lock()", ".await")));
+
+        let auth_needle = concat!("pub(crate) fn ", "local_api_auth_required");
+        let auth_start = recording_source
+            .find(auth_needle)
+            .expect("local API auth helper renamed — update this guard");
+        let auth_source = &recording_source[auth_start..];
+        let auth_end = auth_source
+            .find("\n}\n")
+            .expect("unterminated local API auth helper");
+        let auth = &auth_source[..auth_end];
+        assert!(auth.contains(
+            "store.recording.api_auth || store.recording.listen_on_lan"
+        ));
+        assert!(auth.contains(".unwrap_or(true)"));
+    }
+
+    #[test]
     fn contended_lock_falls_back_to_a_usable_key_not_null() {
         let config = fallback_local_api_config(Some("sp-abc123".to_string()), 3030);
         assert_eq!(config["key"], "sp-abc123");
