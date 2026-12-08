@@ -140,13 +140,48 @@ pub fn notify_audio_engine_fallback(store: &SettingsStore) {
     );
 }
 
+fn auth_required_for_settings(store: &SettingsStore) -> bool {
+    store.recording.api_auth || store.recording.listen_on_lan
+}
+
 pub(crate) fn local_api_auth_required(app: &tauri::AppHandle) -> bool {
     // 读不到设置时保守要求认证：宁可让本地 MCP 明确失败，也不无认证放行。
     SettingsStore::get(app)
         .ok()
         .flatten()
-        .map(|store| store.recording.api_auth || store.recording.listen_on_lan)
+        .as_ref()
+        .map(auth_required_for_settings)
         .unwrap_or(true)
+}
+
+#[cfg(test)]
+mod mcp_auth_tests {
+    use super::auth_required_for_settings;
+    use crate::store::SettingsStore;
+
+    #[test]
+    fn api_auth_requires_authentication() {
+        let mut settings = SettingsStore::default();
+        settings.recording.api_auth = true;
+        settings.recording.listen_on_lan = false;
+        assert!(auth_required_for_settings(&settings));
+    }
+
+    #[test]
+    fn disabled_auth_allows_local_mcp_without_key() {
+        let mut settings = SettingsStore::default();
+        settings.recording.api_auth = false;
+        settings.recording.listen_on_lan = false;
+        assert!(!auth_required_for_settings(&settings));
+    }
+
+    #[test]
+    fn lan_listener_always_requires_authentication() {
+        let mut settings = SettingsStore::default();
+        settings.recording.api_auth = false;
+        settings.recording.listen_on_lan = true;
+        assert!(auth_required_for_settings(&settings));
+    }
 }
 
 pub fn local_api_context_from_app(app: &tauri::AppHandle) -> LocalApiContext {

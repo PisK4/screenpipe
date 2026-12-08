@@ -1149,6 +1149,30 @@ printf '%s\n' "$rc" > "$eval_dir/run.exit"
 
 本轮没有下载、安装、取消 offline 或改 feature／lock／项目配置／workflow，仅解除这组 engine lib 测试的本机链接阻塞。ORT 来源／许可／分发、T009 真实 stage、Tauri 预构建及逐 provider 真实授权仍按各自记录保持 blocked/not-run；T003–T006、T009–T022、T025 的勾选及 FR／SC 矩阵不提升，140 T020／T021 义务不关闭。
 
+## T011 认证决策纯函数测试（2026-12-08）
+
+**被测源码**：`apps/screenpipe-app-tauri/src-tauri/src/recording.rs` 的 `auth_required_for_settings` 与 `local_api_auth_required`，以及 `apps/screenpipe-app-tauri/src-tauri/src/commands.rs` 的 `mcp_launch_config_checks_clients_auth_and_non_blocking_access` 守卫。本切片仅抽取认证布尔映射并增加定向测试，不改 Task 勾选或绑定。
+
+**认证决策测试**（先列举再运行；两次命令均由 `scripts/native-build-queue.ts` 持有原生队列）：
+
+```bash
+PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" CARGO_NET_OFFLINE=true SCREENPIPE_I18N_MODE=cached bun run test:tauri recording::mcp_auth_tests -- --list
+PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" CARGO_NET_OFFLINE=true SCREENPIPE_I18N_MODE=cached bun run test:tauri recording::mcp_auth_tests -- --nocapture
+```
+
+列举 exit **0**，3 项；运行 exit **0**，**3 passed、0 failed、1142 filtered out**。覆盖 `api_auth=true`、`api_auth=false && listen_on_lan=false`、`listen_on_lan=true` 的纯函数布尔结果。
+
+**源码守卫复验**：
+
+```bash
+PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" CARGO_NET_OFFLINE=true SCREENPIPE_I18N_MODE=cached bun run test:tauri commands::tests -- --list
+PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" CARGO_NET_OFFLINE=true SCREENPIPE_I18N_MODE=cached bun run test:tauri commands::tests -- --nocapture
+```
+
+列举 exit **0**，19 项；运行 exit **0**，**19 passed、0 failed、1126 filtered out**，其中 `mcp_launch_config_checks_clients_auth_and_non_blocking_access` 通过。守卫确认命令认证检查先于 bundle 后台校验、16 项 client 白名单、非阻塞锁路径、纯函数布尔映射，以及 `local_api_auth_required` 中 `.unwrap_or(true)` fail-closed 源码仍在；它不执行这些运行期行为。
+
+**边界与解除条件**：`store::get_store` 返回固定 `Store<tauri::Wry>` 且使用进程级 `STORE_CACHE`，MockRuntime 无法走 `SettingsStore::get` 的命令调用链；本切片因此只证明纯布尔映射和源码合同。设置读取 `Err`／`None` 时 `.unwrap_or(true)` 的真实运行期结果仍未测试，只有源码守卫；真实 `AppHandle`／`SettingsStore` 运行期三分支仍需独立测试（若要在 MockRuntime 测命令，需另行泛型化 store 运行时，超出本切片）。真实 App 运行还需启动／安装 App，本轮未获授权。持久 opt-out marker 语义已有 `_in` 系列合成测试覆盖，但 command 入口路径解析未单独原生验证。故 **T011 保持 `[ ]`**，不据此提升 T009／T010／T025、FR／SC、C＋D 或 140 T020／T021 状态；未安装依赖、未生成绑定、未 push／merge／发布／安装。
+
 ## T010／T025 前置核查（2026-12-03）
 
 前置核查提交 `af4e85496` 仅修订 SDD，没有修改 CLI／桌面自动连接产品代码。其后 T025 的 engine 切片及局部验证见下节；T010、T011、T025 均未勾选，FR-008 仍 blocked。

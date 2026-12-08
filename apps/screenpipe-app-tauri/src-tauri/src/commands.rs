@@ -192,10 +192,20 @@ mod tests {
             .find("\n}\n")
             .expect("unterminated local API auth helper");
         let auth = &auth_source[..auth_end];
-        assert!(auth.contains(
-            "store.recording.api_auth || store.recording.listen_on_lan"
-        ));
+        assert!(auth.contains("auth_required_for_settings"));
         assert!(auth.contains(".unwrap_or(true)"));
+
+        // 纯函数定义必须先于其他同名引用，避免源码守卫截取错误片段。
+        let decision_needle = concat!("fn ", "auth_required_for_settings");
+        let decision_start = recording_source
+            .find(decision_needle)
+            .expect("pure auth decision helper missing");
+        let decision_source = &recording_source[decision_start..];
+        let decision_end = decision_source
+            .find("\n}\n")
+            .expect("unterminated auth decision helper");
+        let decision = &decision_source[..decision_end];
+        assert!(decision.contains("store.recording.api_auth || store.recording.listen_on_lan"));
     }
 
     #[test]
