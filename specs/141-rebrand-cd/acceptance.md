@@ -3325,4 +3325,37 @@ bun --no-env-file ./node_modules/typescript/bin/tsc --noEmit
 
 ### 保留边界
 
-本节仅闭合动态翻译调用造成的构建阻塞及新增白名单源码守卫原生执行缺口，**安装重试尚未完成**，真实 Msty 面板 IPC／实际客户端导入仍未验。T011／T025 保持 `[ ]`，FR-008 保持 `blocked`；T009／T010、其他平台与许可、真实 OAuth／持续采集及 140 T020／T021 均不提升。未 push／merge／发布，不改真实用户或第三方配置。
+前述首次安装失败只记录构建阻塞的历史状态；随后已按用户授权重跑官方安装并完成暂停态替换。动态翻译调用造成的构建阻塞及新增白名单源码守卫原生执行缺口已闭合，但真实 Msty 面板 IPC／实际客户端导入仍未验。T011／T025 保持 `[ ]`，FR-008 保持 `blocked`；T009／T010、其他平台与许可、真实 OAuth／持续采集及 140 T020／T021 均不提升。未 push／merge／发布，不改真实用户或第三方配置。
+
+### 安装重试与暂停态运行检查（2026-12-10）
+
+修复提交 `4059f8165fdd4d9bbd2228b498441e96b1f0b147` 后，先执行官方预检，再执行同一官方替换入口；未裸跑 Cargo／Tauri，未启动第二缓存服务：
+
+```bash
+PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" \
+  CARGO_NET_OFFLINE=true bun --no-env-file run app:install:local --check
+PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" \
+  ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" \
+  CARGO_NET_OFFLINE=true bun --no-env-file run app:install:local
+```
+
+预检 exit 0，确认旧 PID `4830` 为 paused、签名身份为 `Fenri Local`。正式安装 exit 0：debug-dev Rust 构建耗时 1m46s，官方队列在约 2m25s 后释放；签名使用 `Fenri Local`，原子替换完成，旧备份已删除。收据 `/Applications/.screenpipe-local-install.hKY5vP/install.json` 的关键字段为 `mode=paused`、`stage=intent_verified`、`oldPid=4830`、`newPid=9524`、`backupRemoved=true`，新 hash 为 `c463030a94db84372f509bfdf673d3b6abcc1e4b`。`codesign --verify --deep --strict /Applications/screenpipe.app` exit 0。
+
+运行态只读检查：3030 与 11435 均由 PID `9524` 监听；`GET http://127.0.0.1:11435/install-state` 返回 `{"pid":9524,"capture_intended":false,"capture_running":false,"search_only":true,"keep_search_after_quit":true}`。因此本轮没有把暂停态误报成录制恢复或 `capture_verified`。App 进程当前无窗口（`screenpipe-app, 0`），这是 dormant UI 的预期状态。
+
+### 随包 MCP 资源复核
+
+使用本轮构建输出中的 `SCREENPIPE_MCP_BUNDLE_MANIFEST_SHA256`／版本作为预期身份，并从仓内输入重新计算源码指纹；未从安装目录自报值建立信任。对暂存目录与 `/Applications/screenpipe.app/Contents/Resources/mcp` 分别执行完整 `verifyMcpBundle`，再逐文件比较：
+
+```bash
+bun --no-env-file --no-install target/t011-native-install-20261210.AT1gXv/verify-installed-mcp.ts \
+  apps/screenpipe-app-tauri/src-tauri/target/debug-dev/build/screenpipe-app-a6c99c29bacb5714/output
+```
+
+exit 0，结果为：manifest SHA-256 `d717c98dfd517217221823c8d4eb0511cc4612c845416ba0e9b48519fd978a6e`、版本 `0.20.4`、源码提交 `be33ebc735c1ddc4c0de0b08504001cdb34cc6e3`、源码指纹 `2581a8c7ffeb345638158e51c273be176564495aa096932e80b12bdc81c5665a`、Bun `1.4.5`；manifest 声明 100 个文件，连同 manifest 共比较 101 个文件，`byteInventoryEqual=true`。本次安装随包通知为 `Distribution blocked: None`；这只说明本轮 bundle 通过仓内收集与编译门禁，不构成完整分发权利或四平台供给证明。
+
+### 真实 Msty 面板边界
+
+本机只读检查的四个标准位置（`/Applications/Msty.app`、`/Applications/Msty Studio.app`、`$HOME/Applications/Msty.app`、`$HOME/Applications/Msty Studio.app`）均不存在，因此 Msty 实际客户端导入和 3.x 合同为 `not-run`。Msty 磁贴仍可在连接目录中存在，客户端检测只影响推荐位置；这不等同于客户端安装。
+
+同时，当前安装保持 `search_only=true` 且 UI dormant。源码 `search_only::wake` 会结束暂停、清除 suspended 状态、设置 `capture_intent=true` 并请求恢复采集；为避免在未获得恢复录制许可时改变机器状态，本轮没有调用 `/focus`、菜单 Settings、`open -a`、AppleScript 激活或其他唤醒路径。因此没有真实 App 的 Msty IPC 字段存在性／加载／失败显示观察，不以 browser mock 或静态前端测试冒充；T011／T025 不勾选，FR-008 仍 `blocked`。
