@@ -87,8 +87,12 @@ mod tests {
                 "package.json",
                 r#"{"name":"screenpipe-mcp","version":"0.20.4"}"#,
             ),
+            (
+                "THIRD_PARTY_NOTICES.md",
+                "## Distribution blocked\n\nNone. Every detected package had at least one LICENSE/NOTICE file.\n",
+            ),
         ];
-        let files = files
+        let mut files = files
             .into_iter()
             .map(|(path, body)| {
                 fs::write(root.join(path), body).unwrap();
@@ -99,6 +103,7 @@ mod tests {
                 })
             })
             .collect::<Vec<_>>();
+        files.sort_by(|left, right| left["path"].as_str().cmp(&right["path"].as_str()));
         let manifest = serde_json::to_vec(&json!({
             "schema": 1,
             "name": "screenpipe-mcp",
@@ -187,6 +192,29 @@ mod tests {
         );
     }
 
+    fn refresh_manifest(root: &Path) {
+        fn sha256(bytes: &[u8]) -> String {
+            format!("{:x}", Sha256::digest(bytes))
+        }
+
+        let manifest_path = root.join(mcp_bundle::MANIFEST_FILE);
+        let mut manifest: serde_json::Value =
+            serde_json::from_slice(&fs::read(&manifest_path).unwrap()).unwrap();
+        let notices = root.join("THIRD_PARTY_NOTICES.md");
+        let files = manifest["files"].as_array_mut().unwrap();
+        files.retain(|file| file["path"] != "THIRD_PARTY_NOTICES.md");
+        if notices.exists() {
+            let bytes = fs::read(&notices).unwrap();
+            files.push(json!({
+                "path": "THIRD_PARTY_NOTICES.md",
+                "size": bytes.len(),
+                "sha256": sha256(&bytes),
+            }));
+            files.sort_by(|left, right| left["path"].as_str().cmp(&right["path"].as_str()));
+        }
+        fs::write(manifest_path, serde_json::to_vec(&manifest).unwrap()).unwrap();
+    }
+
     fn run_build_script(root: Option<&Path>, required: &str) -> std::process::Output {
         let mut command = Command::new(std::env::current_exe().unwrap());
         command
@@ -252,6 +280,83 @@ mod tests {
         assert!(!run_build_script(Some(&dir.path().join("mcp")), "1")
             .status
             .success());
+    }
+
+    #[test]
+    fn build_accepts_distribution_notice_heading_whitespace() {
+        let (dir, _executable, _digest) = fixture();
+        let root = dir.path().join("mcp");
+        fs::write(
+            root.join("THIRD_PARTY_NOTICES.md"),
+            "## \t  Distribution blocked \t\r\n\r\nNone. Every detected package had at least one LICENSE/NOTICE file.\r\n",
+        )
+        .unwrap();
+        refresh_manifest(&root);
+        let output = run_build_script(Some(&root), "1");
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+
+    #[test]
+    fn build_rejects_distribution_blocked_notices() {
+        for (notices, expected_error) in [
+            (
+                "## Distribution blocked\n\n- package has no license\n",
+                "Distribution blocked section is unresolved",
+            ),
+            (
+                "## Distribution blocked\n\n",
+                "Distribution blocked section is unresolved",
+            ),
+            (
+                "None. Every detected package had at least one LICENSE/NOTICE file.\n",
+                "exactly one Distribution blocked section",
+            ),
+            (
+                "##Distribution blocked\n\nNone. Every detected package had at least one LICENSE/NOTICE file.\n",
+                "exactly one Distribution blocked section",
+            ),
+        ] {
+            let (dir, _executable, _digest) = fixture();
+            let root = dir.path().join("mcp");
+            fs::write(root.join("THIRD_PARTY_NOTICES.md"), notices).unwrap();
+            refresh_manifest(&root);
+            let output = run_build_script(Some(&root), "1");
+            assert!(!output.status.success(), "{notices}");
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(stderr.contains(expected_error), "{stderr}");
+        }
+    }
+
+    #[test]
+    fn build_rejects_missing_distribution_notices() {
+        let (dir, _executable, _digest) = fixture();
+        let root = dir.path().join("mcp");
+        fs::remove_file(root.join("THIRD_PARTY_NOTICES.md")).unwrap();
+        refresh_manifest(&root);
+        let output = run_build_script(Some(&root), "1");
+        assert!(!output.status.success());
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains("notices are unavailable"), "{stderr}");
+    }
+
+    #[test]
+    fn build_rejects_ambiguous_distribution_notices() {
+        let (dir, _executable, _digest) = fixture();
+        let root = dir.path().join("mcp");
+        fs::write(
+            root.join("THIRD_PARTY_NOTICES.md"),
+            "## Distribution blocked\n\nNone. Every detected package had at least one LICENSE/NOTICE file.\n\n## Distribution blocked\n\nNone. Every detected package had at least one LICENSE/NOTICE file.\n",
+        )
+        .unwrap();
+        refresh_manifest(&root);
+        let output = run_build_script(Some(&root), "1");
+        assert!(!output.status.success());
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(stderr.contains("Distribution blocked"), "{stderr}");
     }
 
     #[test]

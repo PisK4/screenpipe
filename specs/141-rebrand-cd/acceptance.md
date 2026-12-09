@@ -2656,7 +2656,7 @@ cargo:rustc-env=SCREENPIPE_CLI_MCP_VERSION=0.20.4
 
 另一个旧目录 `screenpipe-engine-f03c814d8706f970/output` 修改于 `2026-12-03T18:14:27+0800`，仅有 Swift rpath 输出；没有拿该旧目录作为本次身份依据。逐项重算真实 bundle 的 98 文件 size／SHA-256 仍与 manifest 一致，供给变量未留在当前 shell。
 
-**结论边界**：现有真实 bundle 在 `required=1` 下被 build script 接受，输出的预期摘要／版本正确；`cargo check` 不链接可执行制品、不执行 `current_exe().parent()/mcp` 的实际部署解析、不验证 Bun、归档／npm 或 App 资源复制。build script 不检查 `Distribution blocked`，因此其成功与本地 payload 门禁因 `@hono/node-server@1.19.9` 缺原始许可正文而拒绝并不矛盾，更不代表分发获准。没有改 workflow、下载／安装依赖、发布或运行 App；CLI 类型检查阻塞、T009 原生阻塞及其他剩余条件不变。T025 保持 `[ ]`，FR-008 保持 `blocked`，其余 Task／FR／SC 不提升。
+**结论边界**：现有真实 bundle 在 `required=1` 下被 build script 接受，输出的预期摘要／版本正确；`cargo check` 不链接可执行制品、不执行 `current_exe().parent()/mcp` 的实际部署解析、不验证 Bun、归档／npm 或 App 资源复制。build script 不检查 `Distribution blocked`，因此其成功与本地 payload 门禁因 `@hono/node-server@1.19.9` 缺原始许可正文而拒绝并不矛盾，更不代表分发获准。没有改 workflow、下载／安装依赖、发布或运行 App；CLI 类型检查阻塞、T009 原生阻塞及其他剩余条件不变。T025 保持 `[ ]`，FR-008 保持 `blocked`，其余 Task／FR／SC 不提升。（该限制已由 2026-12-10 编译期分发门禁切片取代。）
 
 ## T025 调用方预期身份校验切片（2026-12-04）
 
@@ -2724,6 +2724,16 @@ bun --no-install --no-env-file target/t025-mcp-payload-eval.xN33Fp/validate-real
 本切片不改 workflow、Rust manifest／lock 或 T010／T011 消费代码，不安装／下载／上传，不运行原生测试、App、发布或真实授权，不重建现有真实 stage。共享 stage 脚本属于输入指纹的一部分，本轮修改后不能声称旧真实 bundle 的指纹代表当前源码；其既有 98 文件与许可阻塞证据仍按原身份记录。`@hono/node-server@1.19.9` 缺原始 LICENSE／NOTICE 正文的分发阻塞未解除，不改通知文件求通过。
 
 release 宿主身份接线、固定 Bun、真实可分发材料、App 原生、归档／npm 发布前必需门禁和平台运行仍待完成；T025 保持 `[ ]`，FR-008 保持 `blocked`，其他 Task／FR／SC 及 140 T020／T021 义务不提升。
+
+## T025 编译期分发门禁切片（2026-12-10）
+
+本切片在 CLI `screenpipe-engine` 的 `build.rs` 中接入 `THIRD_PARTY_NOTICES.md` 校验；`mcp_bundle::resolve_in` 未修改，桌面／ACP 运行期校验语义不变。显式 MCP 供给必须包含恰好一个 `## Distribution blocked` 标题（标题后至少一个空格或 Tab，允许额外前导／尾随空白与 CRLF），其标题后正文去除首尾空白后必须严格等于 `None. Every detected package had at least one LICENSE/NOTICE file.`；缺文件、缺标题、重复标题、未解决正文、非 UTF-8、超出 4 MiB 或非普通文件均在编译期失败。真实 bundle 被拒时应重新生成并复核供给，不得编辑通知文件或放宽门禁求通过。
+
+红测先于实现：在 build script 尚未调用 notices 校验时，三个拒绝用例均失败（exit 101，`0 passed; 3 failed`；日志 `/tmp/t025-build-rejects-red.txt`）。实现后，标题空白兼容用例 exit 0（`1 passed; 0 failed`；`/tmp/t025-whitespace-green.txt`），`cargo test --locked --offline -p screenpipe-engine --lib cli::mcp_bundle::tests -- --nocapture` exit 0：`14 passed; 0 failed; 1757 filtered out`，日志 `target/t025-distribution-gate-final-20261210.xBalgt/mcp-tests.log`；该回归中的 `build_rejects_distribution_blocked_notices` 一个测试覆盖四种拒绝输入（未解决正文、空正文、缺标题、`##` 后无分隔空白）。`rustfmt --check crates/screenpipe-engine/build.rs crates/screenpipe-engine/src/cli/mcp_bundle.rs` exit 0（`target/t025-distribution-gate-final-20261210.xBalgt/rustfmt.log`）；无供给 `env -u SCREENPIPE_CLI_MCP_REQUIRED -u SCREENPIPE_CLI_MCP_BUNDLE_DIR cargo check --locked --offline -p screenpipe-engine --bin screenpipe` exit 0，日志 `no-bundle-check-final.log`；`cargo test --locked --offline -p screenpipe-engine --lib cli::agent::tests -- --nocapture` exit 0：`49 passed; 0 failed; 1722 filtered out`，日志 `cli-agent-tests-final.log`。真实 `apps/screenpipe-app-tauri/src-tauri/mcp` bundle 的只读负例以 exit 101 被拒，stderr 为 `invalid CLI MCP supply: MCP bundle Distribution blocked section is unresolved`，日志 `real-blocked-bundle-final.log`；拒绝源于 `@hono/node-server@1.19.9` 缺原始 LICENSE／NOTICE 正文，保持正确的 blocked 状态。
+
+本轮源码摘要：`crates/screenpipe-engine/build.rs` `ea7d9968adc864547ac734e36e88f16d16c530e7ca6407b2f35f2a0c86344ebf`；`crates/screenpipe-engine/src/cli/mcp_bundle.rs` `5769fdd2dac6685d9b0449685607e17a5150c1d182f59aa943ad95a587c8ad35`。测试夹具将声明文件按路径排序，是为满足既有 `resolve_in` manifest 合同，并非第二项产品功能。`cargo fmt --all --check` 的全仓基线仍含无关文件格式差异，本切片只记录修改文件 `rustfmt --check` 通过；既有 SPDX／未使用代码警告未修。
+
+本切片只补本地编译期门禁，不接 `.github/workflows/release-cli.yml`，不证明固定平台 Bun、四平台归档／npm 发布前门禁、正式制品、宿主编译身份、分发权利或平台运行。T025 仍 `[ ]`、FR-008 仍 `blocked`；T009／T010／T011 与 C＋D 整体状态不提升。
 
 ## T025 显式校验器仓内版本合同补强（2026-12-08）
 

@@ -64,7 +64,7 @@
 
 - 目标是从同一源码／lock 和经确认的构建依赖生成一次 MCP bundle，将校验后的同一份字节供给四个 target。内部 artifact 是候选传递方式，供给与上传方式仍待确认；不得假定 ignored `src-tauri/mcp/` 存在于 runner，也不能仅信任 artifact 名称或包内自报摘要。
 - 待接线位置是 macOS 两个矩阵 target、Windows x64、Linux x64 的 `cargo build` 之前：各 job 对输入重新校验，显式设置绝对目录 `SCREENPIPE_CLI_MCP_BUNDLE_DIR` 和 `SCREENPIPE_CLI_MCP_REQUIRED=1`。版本须等于仓内 `packages/screenpipe-mcp/package.json`（当前 `0.20.4`）；记录源码输入指纹与 manifest 原始字节 SHA-256，禁止编译后重建另一份内容用于出包。
-- 本机一次 frozen／ignore-scripts 恢复授权已经用完，不延伸为 CI `bun install` 授权；CI 依赖恢复及 artifact 供给尚未实施。本次不选择安装、上传或新 registry 路线。现有 build script 可绑定 MCP 摘要／版本，但不检查 `Distribution blocked`；真实 bundle 的离线 `cargo check` 不能代替分发门禁。
+- 本机一次 frozen／ignore-scripts 恢复授权已经用完，不延伸为 CI `bun install` 授权；CI 依赖恢复及 artifact 供给尚未实施。本次不选择安装、上传或新 registry 路线。engine build script 现已在显式 MCP 供给路径校验 `THIRD_PARTY_NOTICES.md` 的唯一、已解决 `Distribution blocked` 段落；这只是本地编译期门禁，不替代 workflow 接线、正式归档或分发权利审查。真实 bundle 的离线 `cargo check` 仍不能代替完整分发门禁。
 
 ### 2. 归档与 npm 布局
 
