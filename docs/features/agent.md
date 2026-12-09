@@ -9,7 +9,7 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；Agent 身份、prompt、模型与对话绑定已实现，后台任务可通过 Pipe 引用 Agent；Agent 级的任务管理与调度尚未实现 |
-| 最近核对 | 2026-12-09；本机 App 此前已经官方队列编译、单项 MCP 预热测试通过、暂停态安装并校验资源复制，官方 TS 绑定已有生成／漂移检查证据；AnythingLLM、Msty 前端接线合成测试通过（Msty 仅按 Studio 2.x 扁平示例），新增宿主白名单尚未原生验证；运行时 MCP 握手、真实宿主认证、CLI、Windows／Linux 与分发许可仍未验 |
+| 最近核对 | 2026-12-10；本机 App 此前已经官方队列编译、单项 MCP 预热测试通过、暂停态安装并校验资源复制，官方 TS 绑定已有生成／漂移检查证据；AnythingLLM、Msty 前端接线合成测试通过（Msty 仅按 Studio 2.x 扁平示例），18 client 白名单源码守卫已由官方队列实跑 1 passed；手动配置指引的动态翻译调用已修复，真实提取器与 cached 本地化准备通过，本轮安装尚未完成；运行时 MCP 握手、真实宿主认证、CLI、Windows／Linux 与分发许可仍未验 |
 | 规格 | [023-agent-role-identity](../../specs/023-agent-role-identity/spec.md)、[024-agent-terminology](../../specs/024-agent-terminology/spec.md)、[025-agent-execution-visibility](../../specs/025-agent-execution-visibility/spec.md)、[141-rebrand-cd](../../specs/141-rebrand-cd/spec.md) |
 | 主要入口 | 设置 → 智能体（Agents）；左栏 → 智能体；Chat 的智能体选择器；任务侧 → Agent 自动化 |
 | 上下文补核 | 2026-11-29；基线 `ee4c766b3b37615989be8ef42a0ecc715906716a`；补核用户画像、技能学习、外部工具接入及聊天结果留存；未重跑原身份／绑定验收 |
@@ -54,7 +54,7 @@ Pi 的自我改进扩展缓存会话快照；普通 ACP 后端在构造新会话
 
 ### 随包第一方 MCP（源码已改，本机资源复制已校验）
 
-141 T009 的桌面源码已将预热、ACP stdio 和 ACP HTTP 改为运行同一份随包本地 `dist/cli.js`，不再通过 `bun x screenpipe-mcp@latest` 获取第一方 MCP。当前仓内版本是 `0.20.4`；它不等同于 npm 同号制品，也不预设等同于盘点时的线上 `0.22.0`。T011 的 Rust 后台配置生成也已改用同一校验合同；Cursor、Codex、Grok、AnythingLLM、Msty 的 UI 手动配置源码均请求宿主校验后的本地 launch，再分别渲染为目标格式；Msty 仅按 Studio 2.x 官方扁平 `command`／`args`／`env` 示例输出宿主 launch 本体，不添加 `mcpServers` 包装，不代表 3.x 合同或真实导入已验收。五个入口尚不覆盖 Warp、LM Studio deeplink 与远程配置；standalone CLI 仍待 T010。官方绑定已通过 `bindings:generate` 生成并由 `bindings:check` 校验，前端 typecheck 与 `commands::tests -- --list` 原生编译／收集均通过；认证布尔映射已有纯函数原生测试；宿主运行期三分支与真实 App 运行未验。
+141 T009 的桌面源码已将预热、ACP stdio 和 ACP HTTP 改为运行同一份随包本地 `dist/cli.js`，不再通过 `bun x screenpipe-mcp@latest` 获取第一方 MCP。当前仓内版本是 `0.20.4`；它不等同于 npm 同号制品，也不预设等同于盘点时的线上 `0.22.0`。T011 的 Rust 后台配置生成也已改用同一校验合同；Cursor、Codex、Grok、AnythingLLM、Msty 的 UI 手动配置源码均请求宿主校验后的本地 launch，再分别渲染为目标格式；Msty 仅按 Studio 2.x 官方扁平 `command`／`args`／`env` 示例输出宿主 launch 本体，不添加 `mcpServers` 包装，不代表 3.x 合同或真实导入已验收。五个入口尚不覆盖 Warp、LM Studio deeplink 与远程配置；standalone CLI 仍待 T010。Cursor 的手动配置位置指引在调用点以字面量翻译，共享面板只渲染已翻译文本；真实提取器回归和 `cached` 本地化准备通过，不关闭提取校验或联网翻译。官方绑定已通过 `bindings:generate` 生成并由 `bindings:check` 校验，前端 typecheck 与 `commands::tests -- --list` 原生编译／收集均通过；认证布尔映射已有纯函数原生测试；宿主运行期三分支与真实 App 运行未验。
 
 - 本地构建使用已有 Bun 和锁定依赖，不自动 install／下载替代包。manifest 记录源码输入与逐文件 size／SHA-256；App 编译预期摘要／版本，运行时先校验内容。资源自己的 manifest 不能单独建立信任。
 - 三条桌面路径都设置 local-only，只接受显式 `SCREENPIPE_LOCAL_API_KEY`；generic `SCREENPIPE_API_KEY` 不作为本地认证，缺 key 不启动 Bun／npx 的远端 CLI discovery。用户 Provider 凭据、用户 MCP、独立 companion 和权限边界不因此删除。独立 package 非 local-only 的既有发现行为保留。

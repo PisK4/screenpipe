@@ -3271,3 +3271,58 @@ env ORT_LIB_PATH="$ort_dir" \
 本轮未在已安装 App 中触发或观察真实预热握手、ACP stdio／HTTP 会话和完整工具面；旧轮 staged Bun 的 stdio 32 tools／3 resources、HTTP 3 tools／无 resources 合同不重绑成本轮运行结果。T011 的 TS 可信宿主 launch、官方绑定生成／检查、持久 opt-out 和原生日志去重定向行为仍未验；T010 两条 CLI 浮动入口及 T025 四平台正式供给／出包门禁未完成。
 
 借用本机 pyke 1.24.2 ORT 静态库只解决链接前置，不证明来源统一、缓存完整性或分发许可；Windows audio 仍有 1.22.0 路径。`@hono/node-server@1.19.9` 缺 LICENSE／NOTICE 正文的分发门禁保持 blocked。真实录制、音频精度、Windows／Linux、真实 OAuth、140 T020／T021 与其他未闭合义务不因本机安装提升，T009 和 C＋D 整体仍未完成。
+
+## T011 手动配置本地化构建阻塞修复（2026-12-10）
+
+### 范围、授权与源码身份
+
+本轮起点为 `feature/rebrand-cd` 的 `be33ebc735c1ddc4c0de0b08504001cdb34cc6e3`，原生列举、实跑及第一次安装前工作树干净。用户在本会话明确表示安装可直接执行，使用已有安装替换脚本；本轮不再将历史 AB 排期缺项作为阻止该操作的原因，但保留官方机器级队列、共享 sccache、签名、暂停意图与安装验证保护。未裸跑 Cargo／Tauri，未手工另起缓存服务器。
+
+证据目录 `target/t011-native-install-20261210.AT1gXv/` 为 ignored 的本机易失附件，下文内联关键命令、状态与边界；不以附件未来可用为前提。源代码修复只有 `ManualMcpConfig` 渲染已翻译的 `prompt`，唯一 Cursor 调用点使用 `ui("add to ~/.cursor/mcp.json:")`。`prompt` 仍是可选字符串，不改变配置生成、认证或客户端格式，不修改提取规则。新增回归复制真实组件到临时根并调用真实 `prepareLocalization`／GT collector，未构造只检查源码字符串的伪提取器。
+
+| 修复后文件 | SHA-256 |
+|---|---|
+| `apps/screenpipe-app-tauri/components/settings/connections-section.tsx` | `6ada16d089c7a62a5d3757f9702d5199e02ab1d17b8ba539a4ec96d3a3484311` |
+| `apps/screenpipe-app-tauri/scripts/i18n/collect.test.ts` | `1bc52d6cabcbe560d1a00bb3cca03dac5fd0a96de8bd3569d16618919bac33f7` |
+
+两项源码修复的 `i18n-fix.patch` SHA-256 为 `f1b7eb2f403b48025f4ad4b864d70f25f641902330bc4c6dc10076ae066d3514`；不含随后文档记录。未安装或升级依赖，manifest／lock 未改。
+
+### 官方原生守卫
+
+以下命令从 `apps/screenpipe-app-tauri` 执行，统一前置 `PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH"`、`ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4"`、`CARGO_NET_OFFLINE=true SCREENPIPE_I18N_MODE=cached`。ORT 仅为命令级链接输入，不是分发验收。
+
+```bash
+bun --no-env-file run test:tauri commands::tests::mcp_launch_config_checks_clients_auth_and_non_blocking_access -- --list
+bun --no-env-file run test:tauri commands::tests::mcp_launch_config_checks_clients_auth_and_non_blocking_access -- --exact --nocapture
+```
+
+两条退出 0。列举准确命中该一项（`1 test, 0 benchmarks`）；实跑 `1 passed; 0 failed; 0 ignored; 1148 filtered out`，附属测试二进制另为 0 tests，不相加。队列分别约 1m52s、5s 后释放。告警包括既有 license／license-file、unused／dead-code、`rust-objcopy` SIGABRT 和 linker unwind 体积告警，未清理也不称无告警。该测试只验证 18 client 白名单、认证顺序及非阻塞访问等源码约束，不执行真实 `AppHandle`／`SettingsStore`／Bun／bundle。
+
+### 首次安装与红绿证据
+
+安装命令从同一 App 目录执行，前置上述 PATH 与 `CARGO_NET_OFFLINE=true`；真实安装另带上述 `ORT_LIB_PATH`：
+
+```bash
+bun --no-env-file run app:install:local --check
+bun --no-env-file run app:install:local
+```
+
+预检退出 0：PID 4830，mode `paused`，原数据目录、主动交接与签名身份 `Fenri Local` 均核验。安装退出 1：官方签名队列在 `beforeBuildCommand` 的 cached 本地化提取阶段报 `connections-section.tsx (274:61): Found non-string literal (prompt)`，6s 后释放；未构建出可交换的新包，**已安装 App 未改动、未重启**。pre_build 复用既有已校验 MCP bundle，未因本轮失败修改通知文件或放宽许可门禁。
+
+定位后从 App 目录执行：
+
+```bash
+SCREENPIPE_I18N_MODE=cached bun --no-env-file run i18n:prepare
+bun --no-env-file test scripts/i18n/collect.test.ts --test-name-pattern 'connection manual config copy'
+# 最小修复后：
+bun --no-env-file test scripts/i18n/collect.test.ts
+SCREENPIPE_I18N_MODE=cached bun --no-env-file run i18n:prepare
+bun --no-env-file ./node_modules/vitest/vitest.mjs run --config vitest.config.ts lib/__tests__/ai-tools-mcp.test.ts components/settings/__tests__/anythingllm-manual-mcp.test.tsx components/settings/__tests__/connection-descriptions.test.tsx
+bun --no-env-file ./node_modules/typescript/bin/tsc --noEmit
+```
+
+前两条均退出 1：独立准备重现相同源码错误；回归为 0 pass／1 fail，错误精确落在复制真实组件的 `ui(prompt)`，不是缺依赖或网络错误。临时根额外给出无 package.json 与 `localizeDefinitions` import 未解析警告，不影响其锁定本次真实错误；全量 cached 准备另覆盖实际 App 根。修复后的四条均退出 0：collector 2 pass／0 fail／7 expect；cached 准备为 ja frontend 0/5257、native 0/347，zh-CN frontend 4984/5257、native 347/347，仍有英文 fallback 警告，不代表全部已翻译；前端 3 files／106 passed（94 生成器、8 双客户端面板、4 描述）；TypeScript 无输出通过。测试未复制、读取或回显真实凭据。
+
+### 保留边界
+
+本节仅闭合动态翻译调用造成的构建阻塞及新增白名单源码守卫原生执行缺口，**安装重试尚未完成**，真实 Msty 面板 IPC／实际客户端导入仍未验。T011／T025 保持 `[ ]`，FR-008 保持 `blocked`；T009／T010、其他平台与许可、真实 OAuth／持续采集及 140 T020／T021 均不提升。未 push／merge／发布，不改真实用户或第三方配置。

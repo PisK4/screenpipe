@@ -271,7 +271,7 @@ function ManualMcpConfig({
 
   return (
     <>
-      {prompt && <p className="mt-2 whitespace-pre-wrap">{ui(prompt)}</p>}
+      {prompt && <p className="mt-2 whitespace-pre-wrap">{prompt}</p>}
       {manualConfigError ? (
         <p className="mt-2 text-destructive">{ui("Manual config unavailable: {value1}", { value1: manualConfigError })}</p>
       ) : (
@@ -1384,7 +1384,7 @@ function CursorPanel({ onConnected, onDisconnected }: { onConnected?: () => void
       {connectError && <PanelConfigError err={connectError} />}
       <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">Manual config</summary>
-        <ManualMcpConfig client="cursor" prompt="add to ~/.cursor/mcp.json:" />
+        <ManualMcpConfig client="cursor" prompt={ui("add to ~/.cursor/mcp.json:")} />
       </details>
     </div>
   );
