@@ -78,19 +78,19 @@ vi.mock("@/components/ui/use-toast", () => ({
   useToast: () => ({ toast: vi.fn() }),
 }));
 
-const launch = {
+const launch = (client: "anythingllm" | "msty") => ({
   command: "/app/bun",
   args: ["/app/Resources/mcp/dist/cli.js"],
   env: {
     SCREENPIPE_API_URL: "http://localhost:3041",
     SCREENPIPE_LOCAL_API_KEY: "sp-test",
-    SCREENPIPE_MCP_CLIENT: "anythingllm",
+    SCREENPIPE_MCP_CLIENT: client,
     SCREENPIPE_MCP_LOCAL_ONLY: "1",
   },
-};
+});
 
-function renderAnythingLLM() {
-  render(<ConnectionsSection focusConnectionId="anythingllm" focusRequestId={1} panelOnly />);
+function renderManualPanel(client: "anythingllm" | "msty") {
+  render(<ConnectionsSection focusConnectionId={client} focusRequestId={1} panelOnly />);
 }
 
 function copyButton() {
@@ -102,50 +102,63 @@ function copyButton() {
 beforeEach(() => {
   sessionStorage.clear();
   apiCache.invalidate("connections/list");
-  mocks.getMcpLaunchConfig.mockReset().mockResolvedValue({ status: "ok", data: launch });
+  mocks.getMcpLaunchConfig.mockReset().mockImplementation(async (client: "anythingllm" | "msty") => ({
+    status: "ok", data: launch(client),
+  }));
   mocks.copyTextToClipboard.mockReset().mockResolvedValue({ status: "ok", data: null });
 });
 
 afterEach(cleanup);
 
-describe("AnythingLLM manual MCP panel", () => {
+describe.each(["anythingllm", "msty"] as const)("%s manual MCP panel", (client) => {
   it("disables copying while the host launch is loading", async () => {
-    let resolveLaunch!: (value: { status: "ok"; data: typeof launch }) => void;
+    const clientLaunch = launch(client);
+    let resolveLaunch!: (value: { status: "ok"; data: typeof clientLaunch }) => void;
     mocks.getMcpLaunchConfig.mockReturnValue(new Promise((resolve) => { resolveLaunch = resolve; }));
 
-    renderAnythingLLM();
+    renderManualPanel(client);
 
     expect(await screen.findByText("Loading manual config...")).toBeInTheDocument();
     expect(copyButton()).toBeDisabled();
     fireEvent.click(copyButton());
     expect(mocks.copyTextToClipboard).not.toHaveBeenCalled();
-    expect(mocks.getMcpLaunchConfig).toHaveBeenCalledWith("anythingllm");
+    expect(mocks.getMcpLaunchConfig).toHaveBeenCalledWith(client);
 
-    await act(async () => { resolveLaunch({ status: "ok", data: launch }); });
+    await act(async () => { resolveLaunch({ status: "ok", data: clientLaunch }); });
     await waitFor(() => expect(copyButton()).toBeEnabled());
   });
 
   it("displays and copies the complete host launch from the real connection entry", async () => {
-    renderAnythingLLM();
+    const clientLaunch = launch(client);
+    renderManualPanel(client);
 
     const pre = await screen.findByText((_, element) =>
       element?.tagName === "PRE" && element.textContent?.includes("/app/bun") === true,
     );
     const config = pre.textContent!;
-    expect(JSON.parse(config)).toEqual({ mcpServers: { screenpipe: launch } });
+    expect(JSON.parse(config)).toEqual(
+      client === "anythingllm" ? { mcpServers: { screenpipe: clientLaunch } } : clientLaunch,
+    );
     expect(config).not.toContain("npx");
     expect(config).not.toContain("@latest");
-    expect(mocks.getMcpLaunchConfig).toHaveBeenCalledWith("anythingllm");
+    expect(mocks.getMcpLaunchConfig).toHaveBeenCalledWith(client);
+    if (client === "msty") {
+      expect(screen.getByText("Msty Studio 2.x")).toBeInTheDocument();
+    }
     expect(copyButton()).toBeEnabled();
 
     await act(async () => { fireEvent.click(copyButton()); });
     expect(mocks.copyTextToClipboard).toHaveBeenCalledWith(config);
   });
 
-  it("shows host failure without a package-manager fallback or copying", async () => {
-    mocks.getMcpLaunchConfig.mockResolvedValue({ status: "error", error: "MCP bundle unavailable" });
+  it.each(["result", "ipc"] as const)("shows host %s failure without a package-manager fallback or copying", async (failure) => {
+    if (failure === "result") {
+      mocks.getMcpLaunchConfig.mockResolvedValue({ status: "error", error: "MCP bundle unavailable" });
+    } else {
+      mocks.getMcpLaunchConfig.mockRejectedValue(new Error("MCP bundle unavailable"));
+    }
 
-    renderAnythingLLM();
+    renderManualPanel(client);
 
     expect(await screen.findByText("Manual config unavailable: MCP bundle unavailable")).toBeInTheDocument();
     expect(copyButton()).toBeDisabled();

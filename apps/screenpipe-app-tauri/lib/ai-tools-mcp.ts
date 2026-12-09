@@ -36,6 +36,7 @@ import { parse, modify, applyEdits, type ParseError } from "jsonc-parser";
 import { isMap, isScalar, parseDocument } from "yaml";
 
 export type McpCommand = { command: string; args: string[]; env?: Record<string, string> };
+export type ManualMcpClient = "cursor" | "codex" | "grok" | "anythingllm" | "msty";
 
 // ─── Tool matrix ──────────────────────────────────────────────────────────────
 
@@ -137,7 +138,7 @@ export async function detectAiTools(): Promise<ConnectAllToolId[]> {
  * 向宿主请求经过验证的本地 MCP 启动配置。UI 不自行推导 bundle 路径、摘要、Bun 路径或认证环境。
  */
 export async function buildMcpConfig(opts: {
-  client: ConnectAllToolId | "grok" | "perplexity" | "anythingllm";
+  client: ConnectAllToolId | "perplexity" | ManualMcpClient;
 }): Promise<McpCommand> {
   const result = await commands.getMcpLaunchConfig(opts.client);
   if (result.status === "error") throw new Error(result.error);
@@ -165,12 +166,17 @@ export function buildGrokMcpJson(config: McpCommand): string {
   return JSON.stringify({ mcp: { servers: [buildGrokMcpServer(config)] } }, null, 2);
 }
 
+export function buildMstyMcpJson(config: McpCommand): string {
+  return JSON.stringify(config, null, 2);
+}
+
 export async function buildManualMcpConfig(
-  client: "cursor" | "codex" | "grok" | "anythingllm",
+  client: ManualMcpClient,
 ): Promise<string> {
   const config = await buildMcpConfig({ client });
   if (client === "cursor" || client === "anythingllm") return buildCursorMcpJson(config);
   if (client === "codex") return buildCodexMcpToml(config);
+  if (client === "msty") return buildMstyMcpJson(config);
   return buildGrokMcpJson(config);
 }
 

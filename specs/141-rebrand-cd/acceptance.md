@@ -1288,6 +1288,58 @@ bun run i18n:prepare
 
 原生守卫命令本轮未执行：没有已确认的 AB 机器级队列时段，不能以当前 queue idle 或 Browser Mock 代替授权。真实 `AppHandle`／`SettingsStore`、Bun／MCP bundle、宿主认证分支、真实 App 与 AnythingLLM 加载仍未验。Msty、Warp、LM Studio、`remote-agent-card.tsx`、复制命令 `Result.status` 既有缺陷均不在本切片。故 **T011 保持 `[ ]`**，FR-008、T009、T010、T025 及 C＋D 整体状态不变。
 
+## T011 Msty 手动配置宿主 launch（2026-12-09）
+
+本切片基于 `e922c3b73f74cccee22577c8ae5136645f89ae61`，只将 Msty 手动配置改为复用 `buildManualMcpConfig("msty")` → `buildMcpConfig` → 宿主 `get_mcp_launch_config`。格式依据是 [Msty Studio 2.x 官方工具配置示例](https://docs.msty.ai/studio/v2/toolbox/tools)中的扁平 `command`／`args`／`env` 对象；`buildMstyMcpJson` 直接序列化宿主 launch，不添加 `mcpServers` 或 Grok 的 `mcp.servers` 包装。该示例不是 Studio 3.x 精确 schema 或实际导入证明，面板已明确标注 `Msty Studio 2.x`。
+
+共享 `ManualMcpClient` 类型覆盖生成器、hook 和组件 props，同时消除 props 漏掉 AnythingLLM 的类型漂移。宿主白名单及源码守卫数组同步加入 `msty`（17→18 项），命令签名未变，不重生成 bindings。配置完整保留宿主提供的 API URL、client、local-only 与可选本地 key；无 key 时不补造。面板在等待中禁用复制，成功时复制展示的同一文本，宿主 error Result 或 IPC reject 时显示不可用、无可复制配置、不回退包管理器。没有将 Msty 加入 connect-all、自动安装／卸载或 skills 集合，也不写任何第三方客户端配置。
+
+### 前端红绿与最终复验
+
+从 worktree 的 `apps/screenpipe-app-tauri` 运行，直接使用已安装文件，不下载依赖：
+
+```bash
+bun ./node_modules/vitest/vitest.mjs run --config vitest.config.ts \
+  lib/__tests__/ai-tools-mcp.test.ts \
+  components/settings/__tests__/anythingllm-manual-mcp.test.tsx \
+  components/settings/__tests__/connection-descriptions.test.tsx
+# 修正参数化夹具后的红测：exit 1；2 files failed／1 passed，6 failed／100 passed
+# 实现后的绿测及最终复验：exit 0；3 files，106 passed／0 failed
+
+bun ./node_modules/typescript/bin/tsc --noEmit
+# 最终复验 exit 0；日志为空
+
+SCREENPIPE_I18N_MODE=off bun run i18n:prepare
+# exit 0；显式关闭联网翻译，仅准备 off 模式产物，不证明翻译生成或 cached 模式覆盖
+```
+
+最终 106 项包含 `ai-tools-mcp.test.ts` 94 项、`anythingllm-manual-mcp.test.tsx` 8 项、`connection-descriptions.test.tsx` 4 项，不与历史切片计数相加。保留原组件测试文件名，但它现在通过 `describe.each` 覆盖 AnythingLLM 与 Msty：从真实 `ConnectionsSection` focus 路径挂载，不 mock 面板、hook 或 formatter；IPC、HTTP、文件探测等外围服务仍为合成夹具，不代表真实宿主或第三方客户端。
+
+红测日志中的 6 项失败均对应实现缺口：2 项 Msty 生成器错误落到 Grok 包装（含无 key 场景），4 项 Msty 面板仍是静态 `npx`、缺少加载／成功／两类失败接线；AnythingLLM 回归通过。此前将夹具函数误作 launch 返回值的试跑不计为行为红灯。生成器对带 key／无 key 的配置分别完整比较预期对象，并覆盖 error Result／IPC reject 后文件、opt-out、skills 零副作用。
+
+证据目录 `target/t011-msty-eval-20261209/` 保留 `frontend-red.log`、`frontend-green.log`、`frontend-green-final.log`、`typecheck.log`、`typecheck-final.log`、`i18n-prepare.log`；最终前端日志开始时间为本机 `2026-12-09 21:11:59 +0800`。日志与翻译生成物均在忽略范围，未纳入提交；i18n 准备后没有新增需入库的生成文件变更。Vite CJS API 弃用警告保留在日志中，非断言失败。
+
+本切片源码 SHA-256（最终复验文件）：
+
+- `apps/screenpipe-app-tauri/lib/ai-tools-mcp.ts`: `40c936dcfdc079112585dbad808ba34d6c131ec9e0598c5471d7b1c1f81b1264`
+- `apps/screenpipe-app-tauri/components/settings/connections-section.tsx`: `436ca13bf77e42293f6f772ac672f36a08fe98751171251781ba5380db209d63`
+- `apps/screenpipe-app-tauri/src-tauri/src/commands.rs`: `78690ef4022f80b7fe7ae55cc643fafe8104e4f5076c7f3f5a30cc3eb11845c3`
+- `apps/screenpipe-app-tauri/lib/__tests__/ai-tools-mcp.test.ts`: `c2b7020437c5bea038382c61baeda6d6cbb37325a218376bc5a4f6f12e3855d1`
+- `apps/screenpipe-app-tauri/components/settings/__tests__/anythingllm-manual-mcp.test.tsx`: `db33a597fe7928f00d56631489254cee0058d183e73b286f14b0916b62715335`
+
+### 原生与剩余边界
+
+本轮没有已确认的 AB 机器级队列时段，下列官方队列命令均 **未执行（blocked）**，不能用 queue idle、Browser Mock 或上述前端合成测试代替：
+
+```bash
+bun run test:tauri commands::tests::mcp_launch_config_checks_clients_auth_and_non_blocking_access -- --list
+bun run test:tauri commands::tests::mcp_launch_config_checks_clients_auth_and_non_blocking_access -- --exact --nocapture
+```
+
+取得已确认时段后仍须先列举、再精确执行；该测试本身也只是源码守卫，不执行真实 command／`AppHandle`／`SettingsStore`。本轮未构建、安装或启动／重启本地 App。用户已有本地操作授权仍以确认时段和官方安装检查为前提，不改变暂停态或认证设置。真实宿主认证运行期分支、真实 Bun／MCP bundle、实际 App 面板、Msty 2.x 导入／完整 MCP 会话、3.x、Windows／Linux 与分发许可均未由本切片验收。
+
+Warp 官方多服务器格式与当前 `CLI Server (Command)` 输入框合同未对齐，按既定范围暂缓；LM Studio deeplink 与 `remote-agent-card.tsx` 未迁移，不能宣称所有手动入口已统一。LM Studio 的 `lmstudio://` opener scope 缺项只是独立静态发现，不是本轮实测故障，本切片不改 capability。既有复制命令未检查 `Result.status`、重复 `useUiLocale` 导入、Browser Mock 未校验 client 白名单与 MCP 包将 `msty` 分类为 `unknown`（影响 `x-screenpipe-agent` 头）均未修复。此前检查点保留其当时事实；本节只补 Msty 范围。故 **T011 保持 `[ ]`、FR-008 保持 `blocked`**，T009／T010／T025、140 T020／T021 及 Rebrand C＋D 整体状态不变。
+
 ## T010／T025 前置核查（2026-12-03）
 
 前置核查提交 `af4e85496` 仅修订 SDD，没有修改 CLI／桌面自动连接产品代码。其后 T025 的 engine 切片及局部验证见下节；T010、T011、T025 均未勾选，FR-008 仍 blocked。

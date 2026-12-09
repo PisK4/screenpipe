@@ -185,7 +185,7 @@ beforeEach(() => {
 });
 
 describe("T011 trusted MCP launch", () => {
-  it.each(["cursor", "codex", "grok", "anythingllm"] as const)("formats manual %s config from the host launch", async (client) => {
+  it.each(["cursor", "codex", "grok", "anythingllm", "msty"] as const)("formats manual %s config from the host launch", async (client) => {
     const config = hostLaunch(client);
     const output = await buildManualMcpConfig(client);
 
@@ -200,13 +200,63 @@ describe("T011 trusted MCP launch", () => {
     if (client === "anythingllm") {
       expect(JSON.parse(output)).toEqual({ mcpServers: { screenpipe: config } });
     }
+    if (client === "msty") {
+      expect(JSON.parse(output)).toEqual({
+        command: "/app/bun",
+        args: [MCP_ENTRY],
+        env: {
+          SCREENPIPE_API_URL: "http://localhost:3041",
+          SCREENPIPE_LOCAL_API_KEY: "sp-test",
+          SCREENPIPE_MCP_CLIENT: "msty",
+          SCREENPIPE_MCP_LOCAL_ONLY: "1",
+        },
+      });
+      expect(JSON.parse(output)).not.toHaveProperty("mcpServers");
+      expect(JSON.parse(output)).not.toHaveProperty("mcp");
+    }
   });
 
-  it.each(["cursor", "anythingllm"] as const)("does not fall back to a package-manager manual %s config when host launch fails", async (client) => {
+  it("preserves exactly the host environment when Msty launch has no local key", async () => {
+    const launchWithoutKey = {
+      command: "/app/bun",
+      args: [MCP_ENTRY],
+      env: {
+        SCREENPIPE_API_URL: "http://localhost:3041",
+        SCREENPIPE_MCP_CLIENT: "msty",
+        SCREENPIPE_MCP_LOCAL_ONLY: "1",
+      },
+    };
+    tauriMock.getMcpLaunchConfig.mockResolvedValue({ status: "ok", data: launchWithoutKey });
+
+    const output = await buildManualMcpConfig("msty");
+
+    expect(JSON.parse(output)).toEqual({
+      command: "/app/bun",
+      args: [MCP_ENTRY],
+      env: {
+        SCREENPIPE_API_URL: "http://localhost:3041",
+        SCREENPIPE_MCP_CLIENT: "msty",
+        SCREENPIPE_MCP_LOCAL_ONLY: "1",
+      },
+    });
+  });
+
+  it.each(["cursor", "anythingllm", "msty"] as const)("does not fall back to a package-manager manual %s config when host launch fails", async (client) => {
     tauriMock.getMcpLaunchConfig.mockResolvedValue({ status: "error", error: "MCP bundle unavailable" });
     const before = new Map(fsMock.files);
 
     await expect(buildManualMcpConfig(client)).rejects.toThrow("MCP bundle unavailable");
+    expect(fsMock.files).toEqual(before);
+    expect(tauriMock.setAiToolAutoConnectOptOut).not.toHaveBeenCalled();
+    expect(skillsMock.installExternalAgentSkills).not.toHaveBeenCalled();
+    expect(skillsMock.removeExternalAgentSkills).not.toHaveBeenCalled();
+  });
+
+  it.each(["cursor", "anythingllm", "msty"] as const)("rejects manual %s config without side effects when host IPC rejects", async (client) => {
+    tauriMock.getMcpLaunchConfig.mockRejectedValue(new Error("host launch unavailable"));
+    const before = new Map(fsMock.files);
+
+    await expect(buildManualMcpConfig(client)).rejects.toThrow("host launch unavailable");
     expect(fsMock.files).toEqual(before);
     expect(tauriMock.setAiToolAutoConnectOptOut).not.toHaveBeenCalled();
     expect(skillsMock.installExternalAgentSkills).not.toHaveBeenCalled();
