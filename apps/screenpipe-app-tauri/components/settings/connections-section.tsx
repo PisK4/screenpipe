@@ -233,7 +233,7 @@ import { useUiLocale } from "@/lib/i18n/provider";
 import { useUiLocale as useLocale } from "@/lib/i18n/provider";
 
 
-function useManualMcpConfig(client: "cursor" | "codex" | "grok") {
+function useManualMcpConfig(client: "cursor" | "codex" | "grok" | "anythingllm") {
   const [manualConfig, setManualConfig] = useState<string | null>(null);
   const [manualConfigError, setManualConfigError] = useState<string | null>(null);
 
@@ -1906,22 +1906,17 @@ function ObsidianMemorySyncSubsection() {
 }
 
 function AnythingLLMPanel() {
+  const ui = useGT();
   const [copied, setCopied] = useState(false);
-  const config = JSON.stringify({
-    mcpServers: {
-      screenpipe: {
-        command: "npx",
-        args: ["-y", "screenpipe-mcp@latest"],
-      },
-    },
-  }, null, 2);
+  const { manualConfig, manualConfigError } = useManualMcpConfig("anythingllm");
   const handleCopy = useCallback(async () => {
+    if (!manualConfig) return;
     try {
-      await commands.copyTextToClipboard(config);
+      await commands.copyTextToClipboard(manualConfig);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {}
-  }, [config]);
+  }, [manualConfig]);
 
   return (
     <div className="space-y-3">
@@ -1935,8 +1930,12 @@ function AnythingLLMPanel() {
         2. Add this config to your <code className="bg-muted px-1 rounded">anythingllm_mcp_servers.json</code>:
       </p>
       <div className="relative group">
-        <pre className="bg-muted border border-border rounded-lg p-3 pr-10 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">{config}</pre>
-        <Button variant="ghost" size="sm" onClick={handleCopy} className="absolute top-2 right-2 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity">
+        {manualConfigError ? (
+          <p className="text-xs text-destructive">{ui("Manual config unavailable: {value1}", { value1: manualConfigError })}</p>
+        ) : (
+          <pre className="bg-muted border border-border rounded-lg p-3 pr-10 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">{manualConfig ?? ui("Loading manual config...")}</pre>
+        )}
+        <Button variant="ghost" size="sm" onClick={handleCopy} disabled={!manualConfig} className="absolute top-2 right-2 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity">
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3 text-muted-foreground" />}
         </Button>
       </div>

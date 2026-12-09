@@ -137,7 +137,7 @@ export async function detectAiTools(): Promise<ConnectAllToolId[]> {
  * 向宿主请求经过验证的本地 MCP 启动配置。UI 不自行推导 bundle 路径、摘要、Bun 路径或认证环境。
  */
 export async function buildMcpConfig(opts: {
-  client: ConnectAllToolId | "grok" | "perplexity";
+  client: ConnectAllToolId | "grok" | "perplexity" | "anythingllm";
 }): Promise<McpCommand> {
   const result = await commands.getMcpLaunchConfig(opts.client);
   if (result.status === "error") throw new Error(result.error);
@@ -166,10 +166,10 @@ export function buildGrokMcpJson(config: McpCommand): string {
 }
 
 export async function buildManualMcpConfig(
-  client: "cursor" | "codex" | "grok",
+  client: "cursor" | "codex" | "grok" | "anythingllm",
 ): Promise<string> {
   const config = await buildMcpConfig({ client });
-  if (client === "cursor") return buildCursorMcpJson(config);
+  if (client === "cursor" || client === "anythingllm") return buildCursorMcpJson(config);
   if (client === "codex") return buildCodexMcpToml(config);
   return buildGrokMcpJson(config);
 }

@@ -185,7 +185,7 @@ beforeEach(() => {
 });
 
 describe("T011 trusted MCP launch", () => {
-  it.each(["cursor", "codex", "grok"] as const)("formats manual %s config from the host launch", async (client) => {
+  it.each(["cursor", "codex", "grok", "anythingllm"] as const)("formats manual %s config from the host launch", async (client) => {
     const config = hostLaunch(client);
     const output = await buildManualMcpConfig(client);
 
@@ -197,12 +197,20 @@ describe("T011 trusted MCP launch", () => {
     if (client === "cursor") expect(JSON.parse(output)).toEqual(JSON.parse(buildCursorMcpJson(config)));
     if (client === "codex") expect(output).toBe(buildCodexMcpToml(config));
     if (client === "grok") expect(JSON.parse(output)).toEqual(JSON.parse(buildGrokMcpJson(config)));
+    if (client === "anythingllm") {
+      expect(JSON.parse(output)).toEqual({ mcpServers: { screenpipe: config } });
+    }
   });
 
-  it("does not fall back to a package-manager manual config when host launch fails", async () => {
+  it.each(["cursor", "anythingllm"] as const)("does not fall back to a package-manager manual %s config when host launch fails", async (client) => {
     tauriMock.getMcpLaunchConfig.mockResolvedValue({ status: "error", error: "MCP bundle unavailable" });
+    const before = new Map(fsMock.files);
 
-    await expect(buildManualMcpConfig("cursor")).rejects.toThrow("MCP bundle unavailable");
+    await expect(buildManualMcpConfig(client)).rejects.toThrow("MCP bundle unavailable");
+    expect(fsMock.files).toEqual(before);
+    expect(tauriMock.setAiToolAutoConnectOptOut).not.toHaveBeenCalled();
+    expect(skillsMock.installExternalAgentSkills).not.toHaveBeenCalled();
+    expect(skillsMock.removeExternalAgentSkills).not.toHaveBeenCalled();
   });
 
   it.each([

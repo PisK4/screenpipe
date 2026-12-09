@@ -1258,6 +1258,36 @@ bun run i18n:prepare
 
 这是前端合成证据，不证明真实 `get_mcp_launch_config`、Bun、MCP bundle、`AppHandle`／`SettingsStore`、真实 App 或第三方客户端加载。AnythingLLM、Msty、Warp 的其他手动配置片段，以及 `remote-agent-card.tsx`，仍保留既有 `npx` 文案；本检查点不能声称所有生成配置已统一。故 **T011 保持 `[ ]`**，不提升 T009／T010／T025、FR／SC、C＋D 或 140 T020／T021 状态。
 
+## T011 AnythingLLM 手动配置宿主 launch（2026-12-09）
+
+AnythingLLM 手动配置面板现在复用 `buildManualMcpConfig("anythingllm")` 与宿主校验后的 `get_mcp_launch_config`，按官方 `mcpServers.screenpipe` 形状渲染，并保留 `SCREENPIPE_API_URL`、`SCREENPIPE_LOCAL_API_KEY`（若有）、`SCREENPIPE_MCP_CLIENT` 与 `SCREENPIPE_MCP_LOCAL_ONLY` 环境变量。面板在宿主配置加载期间显示加载态、宿主失败时显示不可用且不回退 `npx`，配置未就绪时禁止复制。宿主白名单及源码守卫测试数组同步加入 `anythingllm`；没有加入 connect-all、自动连接或 MCP 包 client 分类。
+
+```bash
+cd apps/screenpipe-app-tauri
+bun ./node_modules/vitest/vitest.mjs run --config vitest.config.ts \
+  lib/__tests__/ai-tools-mcp.test.ts \
+  components/settings/__tests__/anythingllm-manual-mcp.test.tsx \
+  components/settings/__tests__/connection-descriptions.test.tsx
+# exit 0；3 files，95 passed、0 failed
+
+bun ./node_modules/typescript/bin/tsc --noEmit
+# exit 0；日志为空
+
+bun run i18n:prepare
+# exit 0
+```
+
+红测先验证了实现缺口：相同定向前端命令 exit 1，2 files failed、4 tests failed、91 passed；生成器输出错误的 Grok 包装，面板缺少加载／成功／失败接线。改动后 3 files／95 tests 通过；证据日志保存在 `target/t011-anythingllm-eval-20261209/` 的 `frontend-red.log`、`frontend-green.log`、`typecheck.log` 与 `i18n-prepare.log`。
+
+本切片源码 SHA-256（提交前最终文件）：
+- `apps/screenpipe-app-tauri/components/settings/connections-section.tsx`: `e859da28e0d97f158b5c9030e03860dcd5dbf0e9bca0c07d9e766a3ad635be85`
+- `apps/screenpipe-app-tauri/lib/ai-tools-mcp.ts`: `7eb4e0a477c48bae13ac2e0b758b872a2e8bad264e0e6a4128c1dfeef11cc8d4`
+- `apps/screenpipe-app-tauri/lib/__tests__/ai-tools-mcp.test.ts`: `f77e1c81d2419738e8177ab4cc4eea7dc75b81e39fae17e86aa31dd578f7fd98`
+- `apps/screenpipe-app-tauri/components/settings/__tests__/anythingllm-manual-mcp.test.tsx`: `a018d86b2ec78dc499ba0ee9d074d00bab5a5393f6e3700466c20cf431574a5b`
+- `apps/screenpipe-app-tauri/src-tauri/src/commands.rs`: `4ea3ae24070db6695219ca9168f451a987844085fd0141a94809ea95a494eb8f`
+
+原生守卫命令本轮未执行：没有已确认的 AB 机器级队列时段，不能以当前 queue idle 或 Browser Mock 代替授权。真实 `AppHandle`／`SettingsStore`、Bun／MCP bundle、宿主认证分支、真实 App 与 AnythingLLM 加载仍未验。Msty、Warp、LM Studio、`remote-agent-card.tsx`、复制命令 `Result.status` 既有缺陷均不在本切片。故 **T011 保持 `[ ]`**，FR-008、T009、T010、T025 及 C＋D 整体状态不变。
+
 ## T010／T025 前置核查（2026-12-03）
 
 前置核查提交 `af4e85496` 仅修订 SDD，没有修改 CLI／桌面自动连接产品代码。其后 T025 的 engine 切片及局部验证见下节；T010、T011、T025 均未勾选，FR-008 仍 blocked。
