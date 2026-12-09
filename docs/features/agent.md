@@ -9,7 +9,7 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；Agent 身份、prompt、模型与对话绑定已实现，后台任务可通过 Pipe 引用 Agent；Agent 级的任务管理与调度尚未实现 |
-| 最近核对 | 2026-12-10；本机 App 此前已经官方队列编译、单项 MCP 预热测试通过、暂停态安装并校验资源复制，官方 TS 绑定已有生成／漂移检查证据；AnythingLLM、Msty 前端接线合成测试通过（Msty 仅按 Studio 2.x 扁平示例），18 client 白名单源码守卫已由官方队列实跑 1 passed；手动配置指引的动态翻译调用已修复，真实提取器与 cached 本地化准备通过，修复后官方签名安装已完成并保持暂停，当前 MCP 的 100 个声明文件加 manifest 共 101 文件与暂存逐字节一致；真实面板 IPC、运行时 MCP 握手、宿主认证、CLI、Windows／Linux 与分发许可仍未验 |
+| 最近核对 | 2026-12-10；本机 App 此前已经官方队列编译、单项 MCP 预热测试通过、暂停态安装并校验资源复制，官方 TS 绑定已有生成／漂移检查证据；AnythingLLM、Msty 前端接线合成测试通过（Msty 仅按 Studio 2.x 扁平示例），18 client 白名单源码守卫已由官方队列实跑 1 passed；手动配置指引的动态翻译调用已修复，真实提取器与 cached 本地化准备通过，修复后官方签名安装已完成并保持暂停，当前 MCP 的 100 个声明文件加 manifest 共 101 文件与暂存逐字节一致；真实面板 IPC、运行时 MCP 握手、宿主认证、CLI、Windows／Linux 与分发许可仍未验；本轮一次有界真实 UI 观察已进入连接页，但 Msty 所在的“所有应用”折叠列表未能展开，真实 IPC 仍为 not-run。 |
 | 规格 | [023-agent-role-identity](../../specs/023-agent-role-identity/spec.md)、[024-agent-terminology](../../specs/024-agent-terminology/spec.md)、[025-agent-execution-visibility](../../specs/025-agent-execution-visibility/spec.md)、[141-rebrand-cd](../../specs/141-rebrand-cd/spec.md) |
 | 主要入口 | 设置 → 智能体（Agents）；左栏 → 智能体；Chat 的智能体选择器；任务侧 → Agent 自动化 |
 | 上下文补核 | 2026-11-29；基线 `ee4c766b3b37615989be8ef42a0ecc715906716a`；补核用户画像、技能学习、外部工具接入及聊天结果留存；未重跑原身份／绑定验收 |

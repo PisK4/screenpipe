@@ -3358,4 +3358,12 @@ exit 0，结果为：manifest SHA-256 `d717c98dfd517217221823c8d4eb0511cc4612c84
 
 本机只读检查的四个标准位置（`/Applications/Msty.app`、`/Applications/Msty Studio.app`、`$HOME/Applications/Msty.app`、`$HOME/Applications/Msty Studio.app`）均不存在，因此 Msty 实际客户端导入和 3.x 合同为 `not-run`。Msty 磁贴仍可在连接目录中存在，客户端检测只影响推荐位置；这不等同于客户端安装。
 
-同时，当前安装保持 `search_only=true` 且 UI dormant。源码 `search_only::wake` 会结束暂停、清除 suspended 状态、设置 `capture_intent=true` 并请求恢复采集；为避免在未获得恢复录制许可时改变机器状态，本轮没有调用 `/focus`、菜单 Settings、`open -a`、AppleScript 激活或其他唤醒路径。因此没有真实 App 的 Msty IPC 字段存在性／加载／失败显示观察，不以 browser mock 或静态前端测试冒充；T011／T025 不勾选，FR-008 仍 `blocked`。
+### 真实 Msty 面板观察边界
+
+本机只读检查的四个标准位置（`/Applications/Msty.app`、`/Applications/Msty Studio.app`、`$HOME/Applications/Msty.app`、`$HOME/Applications/Msty Studio.app`）均不存在，因此 Msty 实际客户端导入和 3.x 合同为 `not-run`。Msty 磁贴仍属于连接目录的“所有应用”列表；客户端检测只影响推荐位置，不等同于客户端安装。
+
+用户授权一次有界的真实 UI 观察后，先记录到 `install-state-before-panel.json` 的状态为 `pid=9524`、`capture_intended=true`、`capture_running=true`、`search_only=false`。随后通过官方 `POST /focus` 唤醒并用 AX 读取真实窗口：主侧栏的 `连接` 按钮可进入连接页；连接页显示已连接／推荐区域，但 `AXDisclosureTriangle` `浏览所有应用程序 78 more` 处于折叠状态，Msty 磁贴不在当前树中。尝试按可访问性标题展开时未找到匹配控件，之后窗口消失；未观察到 Msty 面板、`Manual config unavailable:`、`Loading manual config...` 或复制按钮，因此没有取得宿主 `get_mcp_launch_config` 的真实 IPC 字段存在性证据。
+
+设置菜单打开的是设置窗口，侧栏没有 `连接`；源码 `settingsSectionFromDeepLink` 目前只把 `storage` 映射为设置区段，`home?section=connections` 不能作为现成的连接页聚焦入口。本轮没有点击复制、不读剪贴板、不读第三方 Msty 配置，也不以 browser mock 或静态前端测试冒充真实 IPC。观察结束后两次独立读取 `/install-state` 均为 `{"pid":9524,"capture_intended":false,"capture_running":false,"search_only":false,"keep_search_after_quit":true}`；3030／11435 仍由 PID `9524` 监听。期间没有执行显式 stop 命令，回到暂停态的来源未确认，故不把它表述为已由本轮操作置回暂停。
+
+因此本轮真实 Msty IPC、加载／失败显示和实际客户端导入均为 `not-run`；T011／T025 不勾选，FR-008 仍 `blocked`。源码 `search_only::wake` 会在 dormant UI 唤醒时请求恢复采集，后续若要重新尝试，必须另行确认一次有界观察窗口。
