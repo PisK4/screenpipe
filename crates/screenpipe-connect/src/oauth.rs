@@ -48,6 +48,12 @@
 //!      in the provider's developer console.
 //!
 //! That's it -- all Tauri commands and frontend rendering are automatic.
+//!
+//! 五个 Google／Microsoft Connector 可显式使用 `user_app` 的 S256 直连流程；
+//! app 与带绑定的 token 必须使用 SecretStore，不能明文回退。无配置的新授权及
+//! 无绑定的旧 token 仍走原 broker；配置 app 不迁移旧 token。
+
+pub mod user_app;
 
 use anyhow::Result;
 use once_cell::sync::Lazy;
@@ -269,7 +275,7 @@ pub(crate) async fn load_oauth_json_with_instance(
     instance: Option<&str>,
 ) -> Option<(Value, Option<String>)> {
     if let Some(v) = load_oauth_json_exact(store, integration_id, instance).await {
-        if instance.is_some() || oauth_json_is_recoverable(&v) {
+        if instance.is_some() || oauth_json_is_recoverable(integration_id, &v) {
             return Some((v, instance.map(String::from)));
         }
 
@@ -357,8 +363,10 @@ fn oauth_json_has_valid_access_token(v: &Value) -> bool {
     }
 }
 
-fn oauth_json_is_recoverable(v: &Value) -> bool {
-    oauth_json_has_valid_access_token(v) || v["refresh_token"].as_str().is_some()
+fn oauth_json_is_recoverable(integration_id: &str, v: &Value) -> bool {
+    oauth_json_has_valid_access_token(v)
+        || v["refresh_token"].as_str().is_some()
+        || user_app::renewable_installation(integration_id, v).is_some()
 }
 
 /// Stable, non-secret identity used to key one OAuth connection instance.
@@ -366,6 +374,12 @@ fn oauth_json_is_recoverable(v: &Value) -> bool {
 /// identifies the connected workspace with a team id, so use that id only for
 /// Slack rather than treating all workspace metadata as an instance key.
 pub fn oauth_instance_identity<'a>(integration_id: &str, token_data: &'a Value) -> Option<&'a str> {
+    if integration_id == "zendesk" && token_data.get(user_app::APP_FIELD).is_some() {
+        return user_app::zendesk::subdomain(token_data).ok();
+    }
+    if integration_id == "vercel" && token_data.get(user_app::APP_FIELD).is_some() {
+        return user_app::renewable_installation(integration_id, token_data);
+    }
     if integration_id == "slack" {
         return token_data["team_id"]
             .as_str()
@@ -456,7 +470,21 @@ pub async fn read_oauth_token_instance(
     integration_id: &str,
     instance: Option<&str>,
 ) -> Option<String> {
-    let v = load_oauth_json(store, integration_id, instance).await?;
+    let (v, effective_instance) =
+        load_oauth_json_with_instance(store, integration_id, instance).await?;
+    // 新绑定缓存也需校验；旧无绑定令牌保持原有读取与刷新路线。
+    if matches!(integration_id, "zoom" | "zendesk") && v.get(user_app::APP_FIELD).is_some() {
+        user_app::validate_token_binding(store, integration_id, &v)
+            .await
+            .ok()?;
+        if integration_id == "zoom" {
+            user_app::zoom::validate_stored(&v).ok()?;
+        } else {
+            user_app::zendesk::validate_stored(&v).ok()?;
+            user_app::zendesk::validate_slot(&v, effective_instance.as_deref()).ok()?;
+            user_app::bound_zendesk_subdomain(&v, instance, None).ok()?;
+        }
+    }
 
     if let Some(expires_at) = v["expires_at"].as_u64() {
         if unix_now() >= expires_at.saturating_sub(60) {
@@ -477,7 +505,7 @@ pub async fn is_oauth_instance_connected(
     load_oauth_json(store, integration_id, instance)
         .await
         .as_ref()
-        .is_some_and(oauth_json_is_recoverable)
+        .is_some_and(|v| oauth_json_is_recoverable(integration_id, v))
 }
 
 /// True when at least one token row exists in the store for this integration,
@@ -509,7 +537,7 @@ pub async fn list_connected_oauth_instances(
         if load_oauth_json_exact(store, integration_id, inst.as_deref())
             .await
             .as_ref()
-            .is_some_and(oauth_json_is_recoverable)
+            .is_some_and(|v| oauth_json_is_recoverable(integration_id, v))
         {
             connected.push(inst);
         }
@@ -529,7 +557,7 @@ async fn list_recoverable_named_oauth_instances(
         if load_oauth_json_exact(store, integration_id, Some(&name))
             .await
             .as_ref()
-            .is_some_and(oauth_json_is_recoverable)
+            .is_some_and(|v| oauth_json_is_recoverable(integration_id, v))
         {
             instances.push(name);
         }
@@ -644,6 +672,10 @@ pub async fn write_oauth_token_instance(
     instance: Option<&str>,
     data: &Value,
 ) -> Result<()> {
+    user_app::validate_token_binding(store, integration_id, data).await?;
+    if integration_id == "zendesk" && data.get(user_app::APP_FIELD).is_some() {
+        user_app::zendesk::validate_write(data, instance)?;
+    }
     let manifest_key = connection_manifest_key(integration_id, instance);
     let mut stored = data.clone();
     if let Some(expires_in) = data["expires_in"].as_u64() {
@@ -890,7 +922,9 @@ pub async fn sweep_shadowed_default_slots(store: &SecretStore) -> Result<usize> 
         let default_identity = default_val
             .as_ref()
             .and_then(|v| oauth_instance_identity(id, v).map(String::from));
-        let is_distinct_recoverable = default_val.as_ref().is_some_and(oauth_json_is_recoverable)
+        let is_distinct_recoverable = default_val
+            .as_ref()
+            .is_some_and(|v| oauth_json_is_recoverable(id, v))
             && default_identity
                 .as_ref()
                 .is_some_and(|identity| !named_for_id.contains(identity));
@@ -974,7 +1008,7 @@ pub async fn reconcile_default_slot_after_instanced_save(
     };
 
     let default_identity = oauth_instance_identity(integration_id, &default_val);
-    let is_distinct_recoverable = oauth_json_is_recoverable(&default_val)
+    let is_distinct_recoverable = oauth_json_is_recoverable(integration_id, &default_val)
         && default_identity.is_some_and(|identity| identity != new_instance);
 
     if is_distinct_recoverable {
@@ -1016,6 +1050,26 @@ fn looks_like_invalid_grant(status: reqwest::StatusCode, body: &str) -> bool {
     body.to_ascii_lowercase().contains("invalid_grant")
 }
 
+// 同步只允许在原 app 路线内补回轮换令牌；不能把另一 app 的令牌发给当前端点。
+fn synced_refresh_token<'a>(stored: &Value, fresh: &'a Value) -> Option<&'a str> {
+    let refresh = fresh["refresh_token"].as_str()?;
+    (fresh.get(user_app::APP_FIELD) == stored.get(user_app::APP_FIELD)
+        && !refresh.is_empty()
+        && Some(refresh) != stored["refresh_token"].as_str())
+    .then_some(refresh)
+}
+
+/// shortcut: 仅替换已知授权材料的字面值，编码或截断后的回显需另行处理。
+pub(crate) fn redact_oauth_secrets(body: &str, secrets: &[&str]) -> String {
+    secrets.iter().fold(body.to_string(), |redacted, secret| {
+        if secret.is_empty() {
+            redacted
+        } else {
+            redacted.replace(secret, "<redacted>")
+        }
+    })
+}
+
 /// Attempt a token refresh via the backend proxy.
 /// Writes the new token on success, returns the new `access_token`.
 pub async fn refresh_token(client: &reqwest::Client, integration_id: &str) -> Result<String> {
@@ -1028,10 +1082,30 @@ pub async fn refresh_token_instance(
     integration_id: &str,
     instance: Option<&str>,
 ) -> Result<String> {
+    refresh_token_instance_at(store, client, EXCHANGE_PROXY_URL, integration_id, instance).await
+}
+
+// URL 注入仅供受控测试；生产入口默认仍使用 EXCHANGE_PROXY_URL。
+async fn refresh_token_instance_at(
+    store: Option<&SecretStore>,
+    client: &reqwest::Client,
+    exchange_url: &str,
+    integration_id: &str,
+    instance: Option<&str>,
+) -> Result<String> {
     let (mut stored, effective_instance) =
         load_oauth_json_with_instance(store, integration_id, instance)
             .await
             .ok_or_else(|| anyhow::anyhow!("no stored token for {}", integration_id))?;
+    if stored.get(user_app::APP_FIELD).is_some() {
+        return user_app::refresh_bound_token(
+            store,
+            integration_id,
+            effective_instance.as_deref(),
+            stored,
+        )
+        .await;
+    }
     let mut refresh_tok = stored["refresh_token"]
         .as_str()
         .ok_or_else(|| anyhow::anyhow!("no refresh_token stored for {}", integration_id))?
@@ -1062,16 +1136,22 @@ pub async fn refresh_token_instance(
         ) {
             obj.insert("subdomain".to_string(), Value::from(sub));
         }
-        let raw = client
-            .post(EXCHANGE_PROXY_URL)
-            .json(&refresh_body)
-            .send()
-            .await?;
+        let raw = client.post(exchange_url).json(&refresh_body).send().await?;
         let status = raw.status();
         let body = raw.text().await.unwrap_or_default();
         if status.is_success() {
             break serde_json::from_str(&body).map_err(|e| {
-                anyhow::anyhow!("oauth refresh returned non-JSON body: {e}: {body}")
+                let safe_body = redact_oauth_secrets(
+                    &body,
+                    &[
+                        refresh_tok.as_str(),
+                        stored
+                            .get("access_token")
+                            .and_then(Value::as_str)
+                            .unwrap_or_default(),
+                    ],
+                );
+                anyhow::anyhow!("oauth refresh returned non-JSON body: {e}: {safe_body}")
             })?;
         }
 
@@ -1079,26 +1159,34 @@ pub async fn refresh_token_instance(
             if let Some(fresh) =
                 load_oauth_json_exact(store, integration_id, effective_instance.as_deref()).await
             {
-                if let Some(new_rt) = fresh["refresh_token"].as_str() {
-                    if new_rt != refresh_tok {
-                        tracing::info!(
-                            "oauth refresh for {}(instance={:?}) hit invalid_grant; retrying with refresh token delivered by cross-device sync",
-                            integration_id,
-                            effective_instance,
-                        );
-                        refresh_tok = new_rt.to_string();
-                        stored = fresh;
-                        continue;
-                    }
+                if let Some(new_rt) = synced_refresh_token(&stored, &fresh) {
+                    tracing::info!(
+                        "oauth refresh for {}(instance={:?}) hit invalid_grant; retrying with refresh token delivered by cross-device sync",
+                        integration_id,
+                        effective_instance,
+                    );
+                    refresh_tok = new_rt.to_string();
+                    stored = fresh;
+                    continue;
                 }
             }
         }
 
+        let safe_body = redact_oauth_secrets(
+            &body,
+            &[
+                refresh_tok.as_str(),
+                stored
+                    .get("access_token")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default(),
+            ],
+        );
         return Err(anyhow::anyhow!(
             "oauth refresh for {} returned {}: {}",
             integration_id,
             status,
-            body
+            safe_body
         ));
     };
 
@@ -1120,6 +1208,10 @@ pub async fn refresh_token_instance(
     //    subsequent lookups find first (exact-match wins over fallback) —
     //    a stranded entry which, per (1), also lacks refresh_token. This is
     //    the "google calendar reconnects every hour" loop.
+    let access_token = resp["access_token"]
+        .as_str()
+        .map(String::from)
+        .ok_or_else(|| anyhow::anyhow!("no access_token in refresh response"))?;
     let merged = merge_refresh_response(&stored, &resp);
     write_oauth_token_instance(
         store,
@@ -1129,10 +1221,7 @@ pub async fn refresh_token_instance(
     )
     .await?;
 
-    resp["access_token"]
-        .as_str()
-        .map(String::from)
-        .ok_or_else(|| anyhow::anyhow!("no access_token in refresh response"))
+    Ok(access_token)
 }
 
 /// Overlay `resp` on top of `stored`. Fields in `resp` win; fields only in
@@ -1171,7 +1260,8 @@ fn merge_refresh_response(stored: &Value, resp: &Value) -> Value {
         return merged;
     };
     for (k, v) in resp_obj {
-        if v.is_null() {
+        // app 绑定只来自本地授权流程，provider 不能注入或改写。
+        if k == user_app::APP_FIELD || v.is_null() {
             continue;
         }
         merged_obj.insert(k.clone(), v.clone());
@@ -1244,10 +1334,172 @@ mod tests {
     use super::*;
     use serde_json::json;
     use sqlx::SqlitePool;
+    use wiremock::matchers::{method, path};
+    use wiremock::{Mock, MockServer, ResponseTemplate};
 
     async fn mem_store() -> SecretStore {
         let pool = SqlitePool::connect(":memory:").await.unwrap();
         SecretStore::new(pool, None).await.unwrap()
+    }
+
+    #[test]
+    fn user_app_synced_refresh_stays_on_the_original_route() {
+        for binding in [None, Some(json!("app-a"))] {
+            let mut stored = json!({"refresh_token": "old-refresh"});
+            if let Some(binding) = binding {
+                stored[user_app::APP_FIELD] = binding;
+            }
+            let mut fresh = stored.clone();
+            assert_eq!(synced_refresh_token(&stored, &fresh), None);
+            fresh["refresh_token"] = json!("rotated-refresh");
+            assert_eq!(
+                synced_refresh_token(&stored, &fresh),
+                Some("rotated-refresh")
+            );
+            fresh["refresh_token"] = json!("");
+            assert_eq!(synced_refresh_token(&stored, &fresh), None);
+            fresh["refresh_token"] = json!("another-app-refresh");
+            for other in [Value::Null, json!(17), json!("app-b")] {
+                fresh[user_app::APP_FIELD] = other;
+                assert_eq!(synced_refresh_token(&stored, &fresh), None);
+            }
+            fresh.as_object_mut().unwrap().remove(user_app::APP_FIELD);
+            if stored.get(user_app::APP_FIELD).is_some() {
+                assert_eq!(synced_refresh_token(&stored, &fresh), None);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn user_app_configuration_does_not_take_over_legacy_refresh() {
+        use user_app::{save_user_app, UserOAuthApp};
+        use wiremock::{
+            matchers::{method, path},
+            Mock, MockServer, ResponseTemplate,
+        };
+
+        for configured in [false, true] {
+            let store = mem_store().await;
+            let id = "google-docs";
+            if configured {
+                save_user_app(
+                    &store,
+                    id,
+                    UserOAuthApp {
+                        client_id: "new-client".into(),
+                        client_secret: Some("new-secret".into()),
+                    },
+                )
+                .await
+                .unwrap();
+            }
+            let app_before = store.get("oauth-app:google-docs").await.unwrap();
+            let key = store_key(id, Some("legacy@example.test"));
+            store.set_json(&key, &json!({
+                "access_token": "old-access", "refresh_token": "legacy-refresh", "email": "legacy@example.test",
+            })).await.unwrap();
+            let broker = MockServer::start().await;
+            Mock::given(method("POST"))
+                .and(path("/exchange"))
+                .respond_with(
+                    ResponseTemplate::new(200).set_body_json(json!({"access_token": "new-access"})),
+                )
+                .expect(1)
+                .mount(&broker)
+                .await;
+            assert_eq!(
+                refresh_token_instance_at(
+                    Some(&store),
+                    &reqwest::Client::new(),
+                    &format!("{}/exchange", broker.uri()),
+                    id,
+                    None,
+                )
+                .await
+                .unwrap(),
+                "new-access"
+            );
+            let requests = broker.received_requests().await.unwrap();
+            let body: Value = serde_json::from_slice(&requests[0].body).unwrap();
+            assert_eq!(
+                body,
+                json!({"integration_id": id, "grant_type": "refresh_token", "refresh_token": "legacy-refresh"})
+            );
+            let saved: Value = store.get_json(&key).await.unwrap().unwrap();
+            assert_eq!(saved["refresh_token"], "legacy-refresh");
+            assert_eq!(saved["email"], "legacy@example.test");
+            assert!(saved.get(user_app::APP_FIELD).is_none());
+            assert!(store.get(&store_key(id, None)).await.unwrap().is_none());
+            assert_eq!(
+                store.get("oauth-app:google-docs").await.unwrap(),
+                app_before
+            );
+        }
+    }
+
+    #[test]
+    fn user_app_binding_survives_refresh_overlay() {
+        let stored = json!({"access_token": "old", "_screenpipe_oauth_app": "app-a"});
+        let response = json!({"access_token": "new", "_screenpipe_oauth_app": "app-b"});
+        assert_eq!(
+            merge_refresh_response(&stored, &response)["_screenpipe_oauth_app"],
+            "app-a"
+        );
+        let legacy = merge_refresh_response(&json!({"access_token": "old"}), &response);
+        assert!(legacy.get("_screenpipe_oauth_app").is_none());
+    }
+
+    #[tokio::test]
+    async fn user_app_tagged_write_without_config_preserves_bytes() {
+        let store = mem_store().await;
+        let key = store_key("google-docs", Some("first@example.test"));
+        store
+            .set(
+                &key,
+                br#"{ "access_token": "last-good", "refresh_token": "keep" }"#,
+            )
+            .await
+            .unwrap();
+        let before = store.get(&key).await.unwrap();
+        let result = write_oauth_token_instance(
+            Some(&store),
+            "google-docs",
+            Some("first@example.test"),
+            &json!({"access_token": "new", "_screenpipe_oauth_app": "missing-app"}),
+        )
+        .await;
+        assert!(
+            result.is_err(),
+            "绑定 token 不得在没有匹配 app 时覆盖旧凭据"
+        );
+        assert_eq!(store.get(&key).await.unwrap(), before);
+    }
+
+    #[tokio::test]
+    async fn user_app_tagged_refresh_without_config_never_uses_broker() {
+        let store = mem_store().await;
+        let key = store_key("google-calendar", None);
+        store.set(&key, br#"{ "access_token": "last-good", "refresh_token": "keep", "_screenpipe_oauth_app": "missing-app" }"#).await.unwrap();
+        let before = store.get(&key).await.unwrap();
+        let broker = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/exchange"))
+            .respond_with(
+                ResponseTemplate::new(200).set_body_json(json!({"access_token": "broker-token"})),
+            )
+            .mount(&broker)
+            .await;
+        let result = refresh_token_instance_at(
+            Some(&store),
+            &reqwest::Client::new(),
+            &format!("{}/exchange", broker.uri()),
+            "google-calendar",
+            None,
+        )
+        .await;
+        assert!(result.is_err(), "绑定 token 缺 app 时应要求重新授权");
+        assert!(broker.received_requests().await.unwrap().is_empty());
+        assert_eq!(store.get(&key).await.unwrap(), before);
     }
 
     #[tokio::test]
@@ -1366,6 +1618,137 @@ mod tests {
         assert!(!looks_like_invalid_grant(
             StatusCode::BAD_REQUEST,
             r#"{"error":"invalid_scope"}"#
+        ));
+    }
+
+    #[tokio::test]
+    async fn exchange_error_redacts_the_authorization_code() {
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/oauth/exchange"))
+            .respond_with(ResponseTemplate::new(400).set_body_string(
+                r#"{"error":"invalid_grant","code":"code-sentinel","token":"access-sentinel"}"#,
+            ))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let error = exchange_code_at(
+            &reqwest::Client::new(),
+            &format!("{}/oauth/exchange", server.uri()),
+            "_t_exchange_error_redaction",
+            "code-sentinel",
+            "http://localhost/callback",
+            None,
+        )
+        .await
+        .expect_err("the mock broker must reject the exchange");
+        let error = format!("{error:#}");
+
+        assert!(error.contains("<redacted>"));
+        assert!(!error.contains("code-sentinel"));
+    }
+
+    #[tokio::test]
+    async fn refresh_without_access_token_preserves_the_stored_instance() {
+        let store = mem_store().await;
+        let id = "_t_refresh_missing_access";
+        let instance = "alice@example.invalid";
+        let key = store_key(id, Some(instance));
+        let original = json!({
+            "access_token": "access-sentinel",
+            "refresh_token": "refresh-sentinel",
+            "email": instance,
+        });
+        store.set_json(&key, &original).await.unwrap();
+
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/oauth/exchange"))
+            .respond_with(ResponseTemplate::new(200).set_body_json(json!({
+                "token_type": "Bearer"
+            })))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let error = refresh_token_instance_at(
+            Some(&store),
+            &reqwest::Client::new(),
+            &format!("{}/oauth/exchange", server.uri()),
+            id,
+            Some(instance),
+        )
+        .await
+        .expect_err("a refresh response without access_token must fail");
+
+        assert!(format!("{error:#}").contains("no access_token"));
+        assert!(
+            store.get_json::<Value>(&key).await.unwrap() == Some(original),
+            "stored credentials changed after a failed refresh"
+        );
+    }
+
+    #[tokio::test]
+    async fn refresh_error_redacts_the_stored_tokens() {
+        let store = mem_store().await;
+        let id = "_t_refresh_error_redaction";
+        let instance = "alice@example.invalid";
+        let key = store_key(id, Some(instance));
+        let original = json!({
+            "access_token": "access-sentinel",
+            "refresh_token": "refresh-sentinel",
+            "email": instance,
+        });
+        store.set_json(&key, &original).await.unwrap();
+
+        let server = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/oauth/exchange"))
+            .respond_with(ResponseTemplate::new(400).set_body_string(
+                r#"{"error":"invalid_grant","refresh_token":"refresh-sentinel","access_token":"access-sentinel"}"#,
+            ))
+            .expect(1)
+            .mount(&server)
+            .await;
+
+        let error = refresh_token_instance_at(
+            Some(&store),
+            &reqwest::Client::new(),
+            &format!("{}/oauth/exchange", server.uri()),
+            id,
+            Some(instance),
+        )
+        .await
+        .expect_err("the mock provider must reject the refresh");
+        let error = format!("{error:#}");
+
+        assert!(error.contains("<redacted>"));
+        assert!(!error.contains("refresh-sentinel"));
+        assert!(!error.contains("access-sentinel"));
+        assert!(
+            store.get_json::<Value>(&key).await.unwrap() == Some(original),
+            "stored credentials changed after a failed refresh"
+        );
+    }
+
+    #[test]
+    fn redact_oauth_secrets_hides_literal_secrets_and_keeps_safe_bodies() {
+        assert_eq!(
+            redact_oauth_secrets("error: code-123 rt-456", &["code-123", "rt-456"]),
+            "error: <redacted> <redacted>"
+        );
+        assert_eq!(
+            redact_oauth_secrets("invalid_grant", &["code-123", "rt-456"]),
+            "invalid_grant"
+        );
+        assert_eq!(redact_oauth_secrets("body", &[""]), "body");
+        assert!(looks_like_invalid_grant(
+            reqwest::StatusCode::BAD_REQUEST,
+            &redact_oauth_secrets(
+                r#"{"error":"invalid_grant","refresh_token":"rt-456"}"#,
+                &["rt-456"]
+            )
         ));
     }
 
@@ -2450,9 +2833,30 @@ mod tests {
 /// On failure, includes the raw response body in the error so callers can
 /// surface the upstream provider message (AADSTS, invalid_grant, …) instead
 /// of just the HTTP status. Without this, every OAuth failure logged the
-/// same opaque `400 Bad Request` and we had no way to tell the cause.
+/// same opaque `400 Bad Request` and we had no way to tell the cause. The
+/// authorization code is redacted before the body is included in the error.
 pub async fn exchange_code(
     client: &reqwest::Client,
+    integration_id: &str,
+    code: &str,
+    redirect_uri: &str,
+    extra: Option<&serde_json::Map<String, Value>>,
+) -> Result<Value> {
+    exchange_code_at(
+        client,
+        EXCHANGE_PROXY_URL,
+        integration_id,
+        code,
+        redirect_uri,
+        extra,
+    )
+    .await
+}
+
+// URL 注入只供受控测试；生产入口默认仍使用 EXCHANGE_PROXY_URL。
+async fn exchange_code_at(
+    client: &reqwest::Client,
+    exchange_url: &str,
     integration_id: &str,
     code: &str,
     redirect_uri: &str,
@@ -2471,22 +2875,20 @@ pub async fn exchange_code(
             obj.insert(k.clone(), v.clone());
         }
     }
-    let resp = client
-        .post(EXCHANGE_PROXY_URL)
-        .json(&payload)
-        .send()
-        .await?;
+    let resp = client.post(exchange_url).json(&payload).send().await?;
     let status = resp.status();
     let body = resp.text().await.unwrap_or_default();
     if !status.is_success() {
+        let safe_body = redact_oauth_secrets(&body, &[code]);
         return Err(anyhow::anyhow!(
             "oauth exchange for {} returned {}: {}",
             integration_id,
             status,
-            body
+            safe_body
         ));
     }
+    let safe_body = redact_oauth_secrets(&body, &[code]);
     let json: Value = serde_json::from_str(&body)
-        .map_err(|e| anyhow::anyhow!("oauth exchange returned non-JSON body: {e}: {body}"))?;
+        .map_err(|e| anyhow::anyhow!("oauth exchange returned non-JSON body: {e}: {safe_body}"))?;
     Ok(json)
 }

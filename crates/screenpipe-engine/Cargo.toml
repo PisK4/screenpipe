@@ -21,6 +21,7 @@ serde_json = { workspace = true }
 json5 = "0.4.1"
 jsonc-parser = { version = "0.33.2", features = ["cst", "serde_json"] }
 serde_yaml = { workspace = true }
+toml = { workspace = true }
 libc = { workspace = true }
 oasgen = { workspace = true }
 
@@ -137,6 +138,12 @@ dhat = { version = "0.3", optional = true }
 [target.'cfg(not(target_os = "windows"))'.dependencies]
 tikv-jemallocator = { version = "0.6", optional = true }
 
+[build-dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+libc = { workspace = true }
+
 [dev-dependencies]
 rusqlite = { workspace = true, features = ["functions"] }
 tokio = { workspace = true, features = ["test-util"] }
@@ -180,9 +187,8 @@ parakeet-mlx = ["screenpipe-audio/parakeet-mlx"]
 # is set.
 rfdetr-mlx = ["screenpipe-redact/mlx-mac"]
 
-# v45 phase 3 text-PII redactor via ONNX Runtime. CPU baseline for
-# Linux + the foundation for the GPU EPs below. ~280 MB INT8 model
-# downloaded on first run.
+# v50_distilled6l ONNX 文本模型；Linux 使用 CPU，其他平台可启用下列 GPU EP。
+# 首次运行按需下载约 114 MB 权重，其余文件另计。
 redact-onnx-cpu = ["screenpipe-redact/onnx-cpu"]
 # Mac: CoreML EP on top of CPU baseline. Apple Silicon picks up Metal
 # + Neural Engine. Stock-OS dependency — no separate install.

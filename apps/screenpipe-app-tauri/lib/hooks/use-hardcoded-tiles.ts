@@ -96,7 +96,7 @@ export function isStaleClaudeScreenpipeEntry(entry: unknown): boolean {
   if (!entry || typeof entry !== "object") return false;
   const e = entry as { command?: unknown; args?: unknown; env?: Record<string, unknown> };
 
-  // Only repair entries that exactly match a shape we produced ourselves.
+  // shortcut: 只自动修复四种历史命令，新本地 bundle 项交给后续连接逻辑更新。
   if (!commandLooksLikeOurs(e.command)) return false;
   if (!argsMatchKnownDefault(e.args)) return false;
 

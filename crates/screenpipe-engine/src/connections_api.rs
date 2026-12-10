@@ -101,6 +101,9 @@ use management::{
 #[cfg(test)]
 use management::connector_id_for_mcp_url;
 
+mod oauth_app;
+use oauth_app::{delete_oauth_app, get_oauth_app, put_oauth_app};
+
 mod browser_pairing_state;
 pub use browser_pairing_state::BrowserPairingState;
 use browser_pairing_state::{BrowserPairApproveBody, BrowserPairStartBody, BrowserPairStatusQuery};
@@ -280,6 +283,13 @@ where
         .route(
             "/:id/instances/:instance",
             axum::routing::put(connect_instance).delete(disconnect_instance_route),
+        )
+        // 用户自带 OAuth app 配置：只有 owner key 可访问，Pipe token 一律拒绝。
+        .route(
+            "/:id/oauth-app",
+            get(get_oauth_app)
+                .put(put_oauth_app)
+                .delete(delete_oauth_app),
         )
         // Generic integration routes
         .route(

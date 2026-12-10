@@ -9,13 +9,21 @@
 | 项 | 值 |
 |---|---|
 | 状态 | partial；已有多条采集、整理与读取链；完整、可靠且统一的 User Context Provider 是方向，不是当前能力承诺 |
-| 最近核对 | 2026-11-29；第五批补齐个性化、独立文件、实际 Agent 适配器与本地版边界；UC-14 保留后续 consumer MCP 合同 |
+| 最近核对 | 2026-12-06；141 T026 补 Silero 设置更新的取消一致性；2026-12-05 的固定来源、缓存校验与后台就绪恢复及 T023 的 speaker／PII／D4 汇总保留原证据，其他能力沿用第五批 2026-11-29 与各篇基线，未全篇或真机运行复验 |
 | 代码基线 | 第一至三批 `75133e3e37ff6157fbe3511f182074cbb4b600d3`；第四批 `e81e5e300fe199330291f88c2db465ee721c5a39`；第五批 `ee4c766b3b37615989be8ef42a0ecc715906716a`；UC-14 consumer MCP 沿用 `5a8f3076a`，各篇注明范围 |
 | 平台 | 仅 macOS，包括该平台使用的共享实现、原生界面与 React fallback；不评价其他平台 |
 | 文档阶段 | UC-01—14 与七项共享职责已有剖面。第五批将确认漏项并回原篇章，不新增产品功能或 UC 编号；UC-14 已采用 consumer MCP，旧 relay／token 证据保留为历史；静态结论、已知缺口与运行验收分别记录 |
-| 研究方式 | 只读源码、配置定义、数据结构与测试文本；本次改动仅文档和讲解 HTML，不启动产品、不读真实数据、不改变设置 |
-| 相关规格 | Composio consumer MCP 的现行合同见 [134](../../../specs/134-composio-account-decoupling/spec.md)；其余仍按本目录研究批次，既有规格只作局部背景 |
+| 研究方式 | 原研究批次只读源码、配置与测试文本，仅改文档及讲解 HTML；2026-12-03 的 speaker／文本 PII 模型供给切片另有隔离合成测试，见 [141 验收](../../../specs/141-rebrand-cd/acceptance.md)；不启动产品、不读真实数据、不改变用户设置 |
+| 相关规格 | Composio consumer MCP 的现行合同见 [134](../../../specs/134-composio-account-decoupling/spec.md)；连接／供给核对见 [141](../../../specs/141-rebrand-cd/spec.md)；其余仍按本目录研究批次，既有规格只作局部背景 |
 | 源码证据与检查 | [第一批](evidence/2026-11-26-batch-01/sources.md)、[第二批](evidence/2026-11-26-batch-02/sources.md)、[第三批](evidence/2026-11-26-batch-03/checks.md)、[第四批](evidence/2026-11-26-batch-04/connections-composio.md)、[第五批检查与补核目录](evidence/2026-11-29-batch-05/checks.md)；Composio 旧 relay／token 结论只作历史；正文保留稳定模块入口，行号与版本放入证据 |
+
+## 141 供给核对的边界
+
+141 T023 仅汇总已有证据，不是新一次采集或推理验收。speaker、文本与图像 PII 的固定内容／缓存保护有局部合成结果，metallib／ORT 的实体供给仍未收口。D4 的 cpal、eventkit-rs、muda、opf-rs、rusty-tesseract、sck-rs、tauri-helper、vad-rs-1 八项均只有离线静态检查点，尚未切换来源；正式候选等价、原始许可／归属、实际 feature 和平台验证仍有缺口，不能称依赖自主化完成。
+
+Silero 模型与 vad-rs 代码是独立权利对象。T026 在 `crates/screenpipe-audio/src/vad/silero.rs` 将模型固定到上游 v6.3 提交，复用共享下载器校验首次缓存与下载的尺寸／SHA-256，保留失败文件和其他写入者的临时文件；模型 MIT 原文保存于 `crates/screenpipe-audio/models/silero/LICENSE`，不提交权重。AudioManager 先使用 WebRTC，后台等待校验与加载成功后，在完整音频块开始时接入 Silero；显式 WebRTC／禁用音频不发起恢复。`crates/screenpipe-audio/src/audio_manager/manager.rs` 的设置更新先等待 VAD、再取得 options 写锁，同步替换引擎并写入配置；取消等待不会留下这两者的半更新，不代表整个设置流程具备事务性。隔离缓存与恢复测试、显式临时模型路径的推理接口探测通过，不等于真实语音精度、持续录制或三平台验收；120 秒等待失败后该包装器不再发起加载，需重新启用 Silero 或重新创建 manager，确定性坏摘要在进程内保留失败态。详见 [T026 局部验收](../../../specs/141-rebrand-cd/acceptance.md#t026-silero-固定供给与后台恢复2026-12-05)。
+
+sck-rs 与 vad-rs-1 缺许可正文，模型 MIT 原文不补齐这些代码的权利链；opf-rs runtime 的 CC BY-NC 4.0 不能由项目 MIT 或模型不随包替代。T023 的历史状态汇总保留原时点，见 [141 状态汇总](../../../specs/141-rebrand-cd/acceptance.md#t023-状态汇总与保真边界2026-12-04)。真实持续采集、单 writer、完整档案与撤回后运行仍由 140 T020／T021 及受影响 Task 承接，不由局部合成测试关闭。
 
 ## 先区分四件事
 
@@ -30,7 +38,7 @@
 |---|---|---|
 | UC-01 屏幕工作上下文 | [screen-context.md](screen-context.md) | 授权／配置、AX／OCR、存储、回看、Agent、暂停／保留／删除；补齐布局快照与 ACP 消费；2026-12-03 补首个安全帧有界等待与五项隔离回归，真实采集运行效果和派生撤销未验 |
 | UC-02 交互事件 | [interaction-events.md](interaction-events.md) | 检测、触发、持久化与配帧分开；全桌面坐标与布局关联另有边界；IME、权限恢复未运行 |
-| UC-03／04 简要音频与会议 | [meetings.md](meetings.md) | 启停、转写、绑定、笔记与总结；补齐声音训练、词表和按应用排除；不展开音频算法，运行质量未验 |
+| UC-03／04 简要音频与会议 | [meetings.md](meetings.md) | 启停、转写、绑定、笔记与总结；声音训练、词表、按应用排除；speaker 模型固定内容／缓存保护局部合成通过，许可与真实录音未验；不展开音频算法 |
 | UC-05 星标与标签 | [annotations.md](annotations.md) | 时间区间、修订 CAS、HD 请求、标签关系、搜索、UI／Agent 和删除；星标 DELETE 与独立标签管理未找到 |
 | UC-06 会话与本地历史 | [conversations.md](conversations.md) | 内置聊天、图片／附件、自动保存的工具消息、导入、原始日志检索及 ACP broker；Pi 过长输入另存文件，删除与恢复分别说明 |
 | UC-07 日历上下文 | [calendar-context.md](calendar-context.md) | 原生／Google／ICS 授权、发布／快照、Coming up 聚合、会议绑定和断开；事件不作长期归档，原生断开标记到发布器未闭合 |
@@ -41,7 +49,7 @@
 | UC-12 活动归因与摘要 | [activity-context.md](activity-context.md) | 请求型 summary、持久 ledger、AI activityHistory 的来源、时间规则、证据、展示和读取差异；生成历史的删除传播未闭合 |
 | UC-13 生成内容与用户反馈 | [generated-context.md](generated-context.md) | artifact、feedback、workflow 纠正、Live View 模板及 canvas 便签／手写文件；不假定统一搜索、回流或全量删除 |
 | UC-14 Composio 连接 | [composio.md](../composio.md) | 用户自己的 consumer MCP（`connect.composio.dev/mcp`、`x-consumer-api-key`）：本地只存 MCP 配置与 consumer key；配置不等于逐应用授权；旧 relay 保留但不计为授权；Pi／ACP 返回 unknown；真实 OAuth／工具调用未运行 |
-| S-01—07 共享控制与生命周期 | [controls-lifecycle.md](controls-lifecycle.md) | 认证、Pipe、Vault、release、search-only、外部工具接入、独立文件、按设备清理、迁移与备份 |
+| S-01—07 共享控制与生命周期 | [controls-lifecycle.md](controls-lifecycle.md) | 认证、Pipe、Vault、release、search-only、文本／图像 PII 固定来源／失败保留（局部测试通过，许可与真实推理未验；metallib／ORT 未收口）、外部工具接入、独立文件、按设备清理、迁移与备份 |
 
 这里的“链路剖面”是把已有实现和接缝写清，不表示所有环节本来就连通，也不是这次修改代码把它们连通。每篇区分亲读、定位、静态推论和未闭合；约定 macOS 静态范围下的主要链路已落盘，运行完整率、所有失败组合与安全等价性没有验收。
 

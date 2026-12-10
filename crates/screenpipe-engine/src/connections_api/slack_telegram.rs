@@ -16,15 +16,20 @@ pub(super) async fn slack_send(
     State(state): State<ConnectionsState>,
     Json(body): Json<SlackSendRequest>,
 ) -> (StatusCode, Json<Value>) {
-    let token_json = match oauth_store::load_oauth_json(
+    let token_json = match oauth_store::user_app::load_slack_oauth_json(
         state.secret_store.as_deref(),
-        "slack",
         body.instance.as_deref(),
     )
     .await
     {
-        Some(value) => value,
-        None => {
+        Ok(Some(value)) => value,
+        Err(error) => {
+            return (
+                StatusCode::UNAUTHORIZED,
+                Json(json!({ "error": error.to_string() })),
+            );
+        }
+        Ok(None) => {
             let error = oauth_store::describe_oauth_error(
                 state.secret_store.as_deref(),
                 "slack",
@@ -250,25 +255,28 @@ async fn slack_user_token(
     state: &ConnectionsState,
     instance: Option<&str>,
 ) -> Result<String, (StatusCode, Json<Value>)> {
-    let token_json = match oauth_store::load_oauth_json(
-        state.secret_store.as_deref(),
-        "slack",
-        instance,
-    )
-    .await
-    {
-        Some(value) => value,
-        None => {
-            let error = oauth_store::describe_oauth_error(
-                state.secret_store.as_deref(),
-                "slack",
-                "Slack",
-                instance,
-            )
-            .await;
-            return Err((StatusCode::UNAUTHORIZED, Json(json!({ "error": error }))));
-        }
-    };
+    let token_json =
+        match oauth_store::user_app::load_slack_oauth_json(state.secret_store.as_deref(), instance)
+            .await
+        {
+            Ok(Some(value)) => value,
+            Err(error) => {
+                return Err((
+                    StatusCode::UNAUTHORIZED,
+                    Json(json!({ "error": error.to_string() })),
+                ));
+            }
+            Ok(None) => {
+                let error = oauth_store::describe_oauth_error(
+                    state.secret_store.as_deref(),
+                    "slack",
+                    "Slack",
+                    instance,
+                )
+                .await;
+                return Err((StatusCode::UNAUTHORIZED, Json(json!({ "error": error }))));
+            }
+        };
     token_json["authed_user"]["access_token"]
         .as_str()
         .filter(|t| !t.is_empty())
@@ -371,4 +379,302 @@ pub(super) async fn slack_history(
         .send()
         .await;
     slack_api_json(resp).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::{to_bytes, Body};
+    use axum::http::{Method, Request};
+    use sha2::{Digest, Sha256};
+    use tempfile::TempDir;
+    use tower::ServiceExt;
+    use wiremock::{
+        matchers::{body_json, method, path},
+        Mock, MockServer, ResponseTemplate,
+    };
+
+    async fn fixture() -> (ConnectionsState, Router<()>, TempDir) {
+        let dir = TempDir::new().unwrap();
+        let store = Arc::new(
+            SecretStore::new(sqlx::SqlitePool::connect(":memory:").await.unwrap(), None)
+                .await
+                .unwrap(),
+        );
+        let state = ConnectionsState {
+            cm: Arc::new(Mutex::new(ConnectionManager::new(
+                dir.path().to_path_buf(),
+                Some(store.clone()),
+            ))),
+            wa: Arc::new(Mutex::new(WhatsAppGateway::new(dir.path().to_path_buf()))),
+            screenpipe_dir: dir.path().to_path_buf(),
+            secret_store: Some(store),
+            browser_bridge: BrowserBridge::new(),
+            browser_registry: BrowserRegistry::new(),
+            browser_pairing: BrowserPairingState::default(),
+            api_auth_key: None,
+        };
+        let app = crate::connections_api::router(
+            state.cm.clone(),
+            state.wa.clone(),
+            state.screenpipe_dir.clone(),
+            state.secret_store.clone(),
+            state.browser_bridge.clone(),
+            state.browser_registry.clone(),
+            None,
+        );
+        (state, app, dir)
+    }
+
+    async fn call(app: &Router<()>, uri: &str, body: Option<Value>) -> (StatusCode, Value) {
+        let request = match body {
+            Some(body) => Request::builder()
+                .method(Method::POST)
+                .uri(uri)
+                .header("content-type", "application/json")
+                .body(Body::from(body.to_string()))
+                .unwrap(),
+            None => Request::builder().uri(uri).body(Body::empty()).unwrap(),
+        };
+        let response = app.clone().oneshot(request).await.unwrap();
+        let status = response.status();
+        let bytes = to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+        (status, serde_json::from_slice(&bytes).unwrap())
+    }
+
+    fn bound_user(access: &str, team: &str) -> Value {
+        // 使用公开绑定合同生成纯合成缓存，不执行真实 OAuth 交换。
+        let identity = serde_json::to_vec(&(
+            "user-app-v1",
+            "slack",
+            "route-client",
+            "https://slack.com/api/oauth.v2.access",
+            false,
+        ))
+        .unwrap();
+        json!({
+            "access_token":access, "token_type":"user", "scope":"chat:write,search:read",
+            "authed_user":{"id":"U006-route", "access_token":access, "token_type":"user", "scope":"chat:write,search:read"},
+            "team":{"id":team, "name":"fixture-workspace"},
+            "_screenpipe_oauth_app":format!("{:x}", Sha256::digest(identity)),
+        })
+    }
+
+    #[tokio::test]
+    async fn t006_slack_routes_reject_invalid_apps_and_cached_bindings() {
+        for mutation in [
+            "delete-app",
+            "replace-app",
+            "bad-app",
+            "null-binding",
+            "wrong-binding",
+            "mirror",
+        ] {
+            let (state, app, _dir) = fixture().await;
+            let store = state.secret_store.as_deref().unwrap();
+            store
+                .set_json("oauth-app:slack", &json!({"client_id":"route-client"}))
+                .await
+                .unwrap();
+            let mut token = bound_user("never-send-route-access", "T006-route");
+            match mutation {
+                "delete-app" => store.delete("oauth-app:slack").await.unwrap(),
+                "replace-app" => store
+                    .set_json("oauth-app:slack", &json!({"client_id":"other-client"}))
+                    .await
+                    .unwrap(),
+                "bad-app" => store.set("oauth-app:slack", b"bad-json").await.unwrap(),
+                "null-binding" => token["_screenpipe_oauth_app"] = Value::Null,
+                "wrong-binding" => token["_screenpipe_oauth_app"] = json!(17),
+                "mirror" => token["access_token"] = json!("different-route-access"),
+                _ => unreachable!(),
+            }
+            store
+                .set_json("oauth:slack:T006-route", &token)
+                .await
+                .unwrap();
+            let before = store.get("oauth:slack:T006-route").await.unwrap();
+            for (uri, body) in [
+                (
+                    "/slack/send",
+                    Some(json!({"text":"fixture", "instance":"T006-route"})),
+                ),
+                ("/slack/search?q=fixture&instance=T006-route", None),
+                ("/slack/conversations?instance=T006-route", None),
+                ("/slack/history?channel=C006&instance=T006-route", None),
+            ] {
+                let (status, value) = call(&app, uri, body).await;
+                assert_eq!(status, StatusCode::UNAUTHORIZED, "{mutation}: {uri}");
+                let error = value["error"].as_str().unwrap();
+                assert!(error.starts_with("OAuth app"));
+                assert!(!error.contains("route-access"));
+                assert_eq!(store.get("oauth:slack:T006-route").await.unwrap(), before);
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn t006_slack_read_helper_keeps_long_lived_users_and_workspace_selection() {
+        let (state, app, _dir) = fixture().await;
+        let store = state.secret_store.as_deref().unwrap();
+        store
+            .set_json("oauth-app:slack", &json!({"client_id":"route-client"}))
+            .await
+            .unwrap();
+        let token = bound_user("long-lived-route-user", "T006-one");
+        store
+            .set_json("oauth:slack:T006-one", &token)
+            .await
+            .unwrap();
+        let before = store.get("oauth:slack:T006-one").await.unwrap();
+        assert_eq!(
+            slack_user_token(&state, None).await.unwrap(),
+            "long-lived-route-user"
+        );
+        assert_eq!(store.get("oauth:slack:T006-one").await.unwrap(), before);
+        store.set_json("oauth:slack:T006-two", &json!({
+            "authed_user":{"id":"legacy-user", "access_token":"legacy-route-user"}, "expires_at":1,
+            "refresh_token":"legacy-refresh",
+        })).await.unwrap();
+        assert_eq!(
+            slack_user_token(&state, Some("T006-two")).await.unwrap(),
+            "legacy-route-user"
+        );
+        let (status, _) = call(&app, "/slack/search?q=fixture", None).await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED);
+        assert_eq!(
+            slack_user_token(&state, Some("T006-one")).await.unwrap(),
+            "long-lived-route-user"
+        );
+    }
+
+    #[tokio::test]
+    async fn t006_slack_legacy_webhook_keeps_send_read_errors_and_stored_bytes() {
+        let (state, app, _dir) = fixture().await;
+        let store = state.secret_store.as_deref().unwrap();
+        let provider = MockServer::start().await;
+        let token = json!({"incoming_webhook":{"url":format!("{}/hook", provider.uri()), "channel":"#legacy"}, "workspace_name":"legacy-workspace"});
+        store
+            .set_json("oauth:slack:T006-webhook", &token)
+            .await
+            .unwrap();
+        let before = store.get("oauth:slack:T006-webhook").await.unwrap();
+        let (status, value) = call(
+            &app,
+            "/slack/send",
+            Some(json!({"instance":"T006-webhook"})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(
+            value["error"],
+            "Slack message requires text, blocks, attachments, or another payload field."
+        );
+        for uri in [
+            "/slack/search?q=fixture&instance=T006-webhook",
+            "/slack/conversations?instance=T006-webhook",
+            "/slack/history?channel=C006&instance=T006-webhook",
+        ] {
+            let (status, value) = call(&app, uri, None).await;
+            assert_eq!(status, StatusCode::BAD_REQUEST);
+            assert_eq!(value["error"], "This Slack connection has no read access. Reconnect Slack and choose \"Send + read\".");
+        }
+        assert!(provider.received_requests().await.unwrap().is_empty());
+        Mock::given(method("POST"))
+            .and(path("/hook"))
+            .and(body_json(json!({"text":"fixture"})))
+            .respond_with(ResponseTemplate::new(200).set_body_string("ok"))
+            .expect(1)
+            .mount(&provider)
+            .await;
+        let (status, value) = call(
+            &app,
+            "/slack/send",
+            Some(json!({"text":"fixture", "instance":"T006-webhook"})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK);
+        assert_eq!(
+            value,
+            json!({"ok":true, "channel":"#legacy", "team":"legacy-workspace"})
+        );
+        assert_eq!(store.get("oauth:slack:T006-webhook").await.unwrap(), before);
+    }
+
+    #[tokio::test]
+    async fn t006_slack_legacy_user_keeps_payload_and_channel_validation() {
+        let (state, app, _dir) = fixture().await;
+        let store = state.secret_store.as_deref().unwrap();
+        store
+            .set_json(
+                "oauth:slack:T006-no-channel",
+                &json!({"authed_user":{"access_token":"legacy-no-channel"}}),
+            )
+            .await
+            .unwrap();
+        let (status, value) = call(
+            &app,
+            "/slack/send",
+            Some(json!({"text":"fixture", "instance":"T006-no-channel"})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(
+            value["error"],
+            "No Slack channel to send to. Pass \"channel\" or reconnect Slack."
+        );
+        let (status, _) = call(
+            &app,
+            "/slack/send",
+            Some(json!({"instance":"T006-no-channel"})),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test]
+    async fn t006_slack_api_results_keep_logical_failures_and_read_hints() {
+        let provider = MockServer::start().await;
+        for (name, payload, status, error) in [
+            (
+                "scope",
+                json!({"ok":false,"error":"missing_scope"}),
+                StatusCode::BAD_GATEWAY,
+                Some(
+                    "Slack API error: missing_scope — reconnect Slack and choose \"Send + read\".",
+                ),
+            ),
+            (
+                "membership",
+                json!({"ok":false,"error":"not_in_channel"}),
+                StatusCode::BAD_GATEWAY,
+                Some("Slack API error: not_in_channel — you must be a member of that channel."),
+            ),
+            (
+                "success",
+                json!({"ok":true,"messages":[]}),
+                StatusCode::OK,
+                None,
+            ),
+        ] {
+            Mock::given(method("GET"))
+                .and(path(format!("/{name}")))
+                .respond_with(ResponseTemplate::new(200).set_body_json(payload.clone()))
+                .expect(1)
+                .mount(&provider)
+                .await;
+            let (actual, Json(value)) = slack_api_json(
+                build_default_client()
+                    .get(format!("{}/{name}", provider.uri()))
+                    .send()
+                    .await,
+            )
+            .await;
+            assert_eq!(actual, status);
+            match error {
+                Some(error) => assert_eq!(value, json!({"error":error})),
+                None => assert_eq!(value, payload),
+            }
+        }
+    }
 }

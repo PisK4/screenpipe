@@ -13,6 +13,7 @@ pub mod diagnose;
 pub mod export;
 pub mod install;
 pub mod mcp;
+pub mod mcp_bundle;
 pub mod pipe;
 pub mod agents;
 pub mod profile;

@@ -512,9 +512,7 @@ async exportRecording(meetingId: number | null, start: string | null, end: strin
 }
 },
 /**
- * Return the curated catalog, each entry flagged `imported` against the store.
- * Prefers the remote catalog so it can grow without an app release, but never
- * fails the panel — any hiccup falls back to the bundled copy.
+ * 离线读取随包目录，只按本地安装状态标记，不访问远端 registry。
  */
 async fetchSkillsRegistry() : Promise<Result<RegistrySkill[], string>> {
     try {
@@ -709,6 +707,17 @@ async getLogFiles() : Promise<Result<LogFile[], string>> {
 async getLowDiskGuardConfig() : Promise<LowDiskGuardConfig> {
     return await TAURI_INVOKE("get_low_disk_guard_config");
 },
+/**
+ * 返回宿主验证过的随包第一方 MCP 本地启动配置。
+ */
+async getMcpLaunchConfig(client: string) : Promise<Result<McpLaunchConfig, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("get_mcp_launch_config", { client }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async getMediaFile(filePath: string) : Promise<Result<JsonValue, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("get_media_file", { filePath }) };
@@ -896,9 +905,7 @@ async installExternalAgentSkills(target: string) : Promise<Result<string[], stri
 }
 },
 /**
- * Install a catalog skill: download its folder into a staging dir, then swap it
- * into the store atomically so a failed download never leaves a half-written
- * skill behind. Re-installing the same name refreshes it.
+ * 下载并校验随包固定内容；已有安装保持不动，成功时仅作原子无覆盖落地。
  */
 async installRegistrySkill(repo: string, gitRef: string, path: string, name: string) : Promise<Result<ImportedSkill, string>> {
     try {
@@ -3007,6 +3014,10 @@ export type LogFile = { name: string; path: string; modified_at: number }
  * from drifting away from the values enforced by the capture engine.
  */
 export type LowDiskGuardConfig = { thresholdBytes: number; checkIntervalSeconds: number }
+/**
+ * 由宿主验证后提供的本地 MCP 启动配置。
+ */
+export type McpLaunchConfig = { command: string; args: string[]; env: { [key in string]: string } }
 export type MeetingExportSummary = { job_id: string; output_path: string; frame_count: number; audio_chunk_count: number; duration_secs: number; file_size_bytes: number }
 export type MonitorDevice = { id: number; stableId: string; name: string; isDefault: boolean; width: number; height: number }
 export type NotificationActionEvent = { actionType: string | null; rawJson: string; payload: JsonValue }

@@ -89,8 +89,8 @@ impl Integration for Slack {
         _creds: &Map<String, Value>,
         secret_store: Option<&SecretStore>,
     ) -> Result<String> {
-        let token_json = oauth::load_oauth_json(secret_store, "slack", None)
-            .await
+        let token_json = oauth::user_app::load_slack_oauth_json(secret_store, None)
+            .await?
             .ok_or_else(|| anyhow!("not connected — use 'Connect with Slack' button"))?;
 
         let team = token_json["workspace_name"]
@@ -154,5 +154,96 @@ mod tests {
     #[test]
     fn advertises_multiple_oauth_workspaces() {
         assert!(Slack.supports_oauth_instances());
+    }
+
+    #[tokio::test]
+    async fn t006_slack_test_rejects_bad_binding_before_using_cached_user() {
+        let store = SecretStore::new(sqlx::SqlitePool::connect(":memory:").await.unwrap(), None)
+            .await
+            .unwrap();
+        oauth::user_app::save_user_app(
+            &store,
+            "slack",
+            oauth::user_app::UserOAuthApp {
+                client_id: "test-public-client".into(),
+                client_secret: None,
+            },
+        )
+        .await
+        .unwrap();
+        let key = "oauth:slack:t006-integration-binding";
+        store
+            .set_json(
+                key,
+                &serde_json::json!({
+                    "authed_user":{"id":"U006", "access_token":"never-send-test-user"},
+                    "_screenpipe_oauth_app":"wrong-binding",
+                }),
+            )
+            .await
+            .unwrap();
+        let before = store.get(key).await.unwrap();
+        let provider = wiremock::MockServer::start().await;
+        let client = reqwest::Client::builder()
+            .proxy(reqwest::Proxy::all(provider.uri()).unwrap())
+            .build()
+            .unwrap();
+        let error = Slack
+            .test(&client, &Map::new(), Some(&store))
+            .await
+            .unwrap_err()
+            .to_string();
+        assert_eq!(error, "OAuth app changed; authorize again with your app");
+        assert_eq!(store.get(key).await.unwrap(), before);
+        assert!(provider.received_requests().await.unwrap().is_empty());
+    }
+
+    #[tokio::test]
+    async fn t006_slack_test_preserves_legacy_webhook_with_new_app_configured() {
+        use wiremock::{
+            matchers::{body_json, method, path},
+            Mock, MockServer, ResponseTemplate,
+        };
+        let store = SecretStore::new(sqlx::SqlitePool::connect(":memory:").await.unwrap(), None)
+            .await
+            .unwrap();
+        oauth::user_app::save_user_app(
+            &store,
+            "slack",
+            oauth::user_app::UserOAuthApp {
+                client_id: "test-public-client".into(),
+                client_secret: None,
+            },
+        )
+        .await
+        .unwrap();
+        let provider = MockServer::start().await;
+        Mock::given(method("POST"))
+            .and(path("/hook"))
+            .and(body_json(
+                serde_json::json!({"text":"screenpipe connected"}),
+            ))
+            .respond_with(ResponseTemplate::new(200).set_body_string("ok"))
+            .expect(1)
+            .mount(&provider)
+            .await;
+        let key = "oauth:slack:t006-integration-webhook";
+        store.set_json(key, &serde_json::json!({
+            "access_token":"legacy-bot-for-status",
+            "incoming_webhook":{"url":format!("{}/hook", provider.uri()), "channel":"#legacy"},
+            "workspace_name":"legacy-team",
+        })).await.unwrap();
+        let before = store.get(key).await.unwrap();
+        assert_eq!(
+            Slack
+                .test(&reqwest::Client::new(), &Map::new(), Some(&store))
+                .await
+                .unwrap(),
+            "connected to legacy-team #legacy"
+        );
+        assert_eq!(store.get(key).await.unwrap(), before);
+        let requests = provider.received_requests().await.unwrap();
+        assert_eq!(requests.len(), 1);
+        assert_eq!(requests[0].url.path(), "/hook");
     }
 }

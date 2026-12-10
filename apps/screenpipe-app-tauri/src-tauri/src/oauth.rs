@@ -147,78 +147,49 @@ pub async fn oauth_connect(
         .unwrap_or_default()
         .unwrap_or_default();
 
-    // The provider redirect URI is registered as localhost:3030 (Web-type
-    // OAuth clients require an exact match), so a flow started while the API
-    // server is bound elsewhere can never receive its callback. Fail fast
-    // with an explanation instead of opening a browser flow that dead-ends
-    // on a "Session expired" page.
-    if config.redirect_uri_override.is_none() {
-        let effective_port = std::env::var("SCREENPIPE_PORT")
-            .ok()
-            .and_then(|v| v.parse::<u16>().ok())
-            .unwrap_or(settings.recording.port);
-        if effective_port != 3030 {
-            return Err(format!(
-                "OAuth callbacks require the screenpipe API on port 3030, but it is configured for port {}. Reset the port in settings to use connections.",
-                effective_port
-            ));
-        }
-    }
-
-    // Per-account providers (Zendesk) host OAuth on the customer's own subdomain,
-    // so the authorization + token endpoints are per-account. When the auth_url
-    // carries a `{subdomain}` placeholder, the subdomain arrives as `instance`
-    // and is templated in here. Validate up front — before registering the
-    // pending callback — so a bad subdomain fails fast, and so we never build a
-    // request to an attacker-controlled host.
     let needs_subdomain = config.auth_url.contains("{subdomain}");
-    let auth_url_str = if needs_subdomain {
-        let sub = instance.as_deref().map(str::trim).unwrap_or("");
-        if sub.is_empty() {
-            return Err(format!(
-                "{} needs your subdomain — enter it before connecting",
-                integration_id
-            ));
-        }
-        if !sub.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
-            return Err(format!(
-                "invalid subdomain '{}' — use only letters, numbers and hyphens (e.g. 'acme' for acme.zendesk.com)",
-                sub
-            ));
-        }
-        config.auth_url.replace("{subdomain}", sub)
+
+    // 存储故障不能被当作“未配置 app”，否则会悄悄换回旧授权路线。
+    let user_app_store = if oauth::user_app::supports_user_app(&integration_id) {
+        Some(open_secret_store().await.ok_or_else(|| {
+            "OAuth app credential store unavailable; unlock it before connecting".to_string()
+        })?)
     } else {
-        config.auth_url.to_string()
+        None
     };
-
+    let mut user_app_flow = match user_app_store.as_ref() {
+        Some(store) => oauth::user_app::begin_user_app_oauth(store, &integration_id)
+            .await
+            .map_err(|e| e.to_string())?,
+        None => None,
+    };
+    // 先绑定并校验租户，再登记回调；新路线不沿用旧模板的宽松校验。
+    let mut auth_url = prepare_authorization_url(
+        &integration_id,
+        config.auth_url,
+        instance.as_deref(),
+        user_app_flow.as_mut(),
+    )?;
+    let effective_port = std::env::var("SCREENPIPE_PORT")
+        .ok()
+        .and_then(|v| v.parse::<u16>().ok())
+        .unwrap_or(settings.recording.port);
     let state = uuid::Uuid::new_v4().simple().to_string();
-    let (tx, rx) = oneshot::channel::<OAuthCallbackResult>();
-    {
-        let mut map = PENDING_OAUTH.lock().unwrap();
-        // Timed-out flows leave their entry behind so a late callback can be
-        // told "the app stopped waiting" (see the timeout branch below).
-        // Reclaim those tombstones here — this is the only insert point.
-        map.retain(|_, p| p.created_at.elapsed() < 2 * OAUTH_CALLBACK_TIMEOUT);
-        map.insert(
-            state.clone(),
-            PendingOAuth {
-                integration_id: integration_id.clone(),
-                sender: tx,
-                created_at: std::time::Instant::now(),
-            },
-        );
-    }
+    let (redirect_uri, callback) = prepare_oauth_callback(
+        &integration_id,
+        &state,
+        user_app_flow.as_mut(),
+        config.redirect_uri_override,
+        effective_port,
+    )
+    .await?;
 
-    let redirect_uri = config.redirect_uri_override.unwrap_or(OAUTH_REDIRECT_URI);
-
-    let mut auth_url =
-        reqwest::Url::parse(&auth_url_str).map_err(|e| format!("bad auth_url: {}", e))?;
     {
         let mut pairs = auth_url.query_pairs_mut();
         pairs
             .append_pair("client_id", config.client_id)
             .append_pair("response_type", "code")
-            .append_pair("redirect_uri", redirect_uri)
+            .append_pair("redirect_uri", &redirect_uri)
             .append_pair("state", &state);
         for (k, v) in auth_params {
             pairs.append_pair(k, v);
@@ -229,6 +200,10 @@ pub async fn oauth_connect(
                 pairs.append_pair("login_hint", inst);
             }
         }
+    }
+
+    if let Some(flow) = &user_app_flow {
+        flow.apply_to_authorization_url(&mut auth_url);
     }
 
     app_handle
@@ -253,19 +228,7 @@ pub async fn oauth_connect(
         .map(std::time::Duration::from_secs)
         .unwrap_or(OAUTH_CALLBACK_TIMEOUT);
 
-    let result = tokio::time::timeout(callback_timeout, rx)
-        .await
-        .map_err(|_| {
-            // Deliberately leave the PENDING_OAUTH entry in place: dropping
-            // `rx` makes the callback's send() fail, which lets it render a
-            // "took too long" page instead of "session expired". The entry is
-            // swept on the next oauth_connect.
-            format!(
-                "{} sign-in expired before the browser steps finished — click connect to try again",
-                integration_id
-            )
-        })?
-        .map_err(|_| "OAuth channel closed before code was received".to_string())?;
+    let result = callback.wait(&integration_id, callback_timeout).await?;
 
     let (code, callback_extras): (String, Option<serde_json::Value>) = match result {
         OAuthCallbackResult::Success { code, realm_id } => {
@@ -313,15 +276,29 @@ pub async fn oauth_connect(
         None
     };
 
-    let mut token_data = oauth::exchange_code(
-        &client,
-        &integration_id,
-        &code,
-        redirect_uri,
-        exchange_extra.as_ref(),
-    )
-    .await
-    .map_err(|e| {
+    let exchanged = match (&user_app_store, &user_app_flow) {
+        (Some(store), Some(flow)) => {
+            oauth::user_app::exchange_user_app_code(
+                store,
+                &integration_id,
+                flow,
+                &code,
+                &redirect_uri,
+            )
+            .await
+        }
+        _ => {
+            oauth::exchange_code(
+                &client,
+                &integration_id,
+                &code,
+                &redirect_uri,
+                exchange_extra.as_ref(),
+            )
+            .await
+        }
+    };
+    let mut token_data = exchanged.map_err(|e| {
         error!("token exchange failed for {}: {}", integration_id, e);
         format!("token exchange failed: {}", e)
     })?;
@@ -443,12 +420,11 @@ pub async fn oauth_connect(
     // user connected with, and use it as the workspace display name + the
     // per-account instance key (oauth:zendesk:{subdomain}).
     if integration_id == "zendesk" {
-        if let Some(sub) = instance.as_deref() {
-            token_data["subdomain"] = serde_json::Value::String(sub.to_string());
-            if token_data["workspace_name"].is_null() {
-                token_data["workspace_name"] = serde_json::Value::String(sub.to_string());
-            }
-        }
+        stamp_zendesk_metadata(
+            &mut token_data,
+            instance.as_deref(),
+            user_app_flow.is_some(),
+        )?;
     }
 
     // Slack's OAuth response nests team metadata plus either a user token
@@ -619,6 +595,7 @@ pub async fn oauth_connect(
 #[tauri::command]
 #[specta::specta]
 pub fn oauth_cancel(integration_id: String) -> Result<(), String> {
+    oauth::user_app::cancel_loopback(&integration_id);
     let mut map = PENDING_OAUTH.lock().unwrap();
     let before = map.len();
     map.retain(|_, pending| pending.integration_id != integration_id);
@@ -760,6 +737,141 @@ fn extract_email_from_jwt(jwt: &str) -> Option<String> {
         .map(String::from)
 }
 
+enum OAuthCallbackWait {
+    Shared(oneshot::Receiver<OAuthCallbackResult>),
+    Zoom(oauth::user_app::ZoomLoopback),
+}
+
+impl OAuthCallbackWait {
+    async fn wait(
+        self,
+        integration_id: &str,
+        timeout: std::time::Duration,
+    ) -> Result<OAuthCallbackResult, String> {
+        match self {
+            Self::Zoom(listener) => listener.wait(timeout).await.map_err(|e| e.to_string()),
+            Self::Shared(rx) => tokio::time::timeout(timeout, rx)
+                .await
+                .map_err(|_| {
+                    // 保留旧超时墓碑，迟到回调仍能显示“等待已结束”，下次连接时回收。
+                    format!(
+                        "{} sign-in expired before the browser steps finished — click connect to try again",
+                        integration_id
+                    )
+                })?
+                .map_err(|_| "OAuth channel closed before code was received".to_string()),
+        }
+    }
+}
+
+fn prepare_authorization_url(
+    integration_id: &str,
+    template: &str,
+    instance: Option<&str>,
+    flow: Option<&mut oauth::user_app::UserAppFlow>,
+) -> Result<reqwest::Url, String> {
+    if integration_id == "zendesk" {
+        if let Some(flow) = flow {
+            return flow
+                .bind_zendesk_subdomain(instance.unwrap_or(""))
+                .map_err(|e| e.to_string());
+        }
+    }
+    let auth_url = if template.contains("{subdomain}") {
+        let sub = instance.map(str::trim).unwrap_or("");
+        if sub.is_empty() {
+            return Err(format!(
+                "{} needs your subdomain — enter it before connecting",
+                integration_id
+            ));
+        }
+        if !sub.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+            return Err(format!(
+                "invalid subdomain '{}' — use only letters, numbers and hyphens (e.g. 'acme' for acme.zendesk.com)", sub
+            ));
+        }
+        template.replace("{subdomain}", sub)
+    } else {
+        template.to_owned()
+    };
+    reqwest::Url::parse(&auth_url).map_err(|e| format!("bad auth_url: {}", e))
+}
+
+fn stamp_zendesk_metadata(
+    token: &mut serde_json::Value,
+    instance: Option<&str>,
+    user_app: bool,
+) -> Result<(), String> {
+    if user_app && (instance.is_none() || token["subdomain"].as_str() != instance) {
+        return Err("OAuth app token changed Zendesk tenant; authorize again".to_owned());
+    }
+    if let Some(sub) = instance {
+        // 新换码已盖上租户绑定，桌面只能核对，不能重新指定租户。
+        if !user_app {
+            token["subdomain"] = serde_json::Value::String(sub.to_owned());
+        }
+        if token["workspace_name"].is_null() {
+            token["workspace_name"] = serde_json::Value::String(sub.to_owned());
+        }
+    }
+    Ok(())
+}
+
+async fn prepare_oauth_callback(
+    integration_id: &str,
+    state: &str,
+    flow: Option<&mut oauth::user_app::UserAppFlow>,
+    legacy_override: Option<&'static str>,
+    effective_port: u16,
+) -> Result<(String, OAuthCallbackWait), String> {
+    let user_app = flow.is_some();
+    if let Some(flow) = flow {
+        if let Some(listener) = flow
+            .start_loopback(state)
+            .await
+            .map_err(|e| e.to_string())?
+        {
+            // Zoom 只用本次临时回环端口，不登记常驻引擎的 pending，也不依赖 API 端口。
+            return Ok((
+                listener.redirect_uri().to_owned(),
+                OAuthCallbackWait::Zoom(listener),
+            ));
+        }
+    }
+    let redirect_uri = oauth_redirect_uri(legacy_override, user_app, effective_port)?;
+    let (tx, rx) = oneshot::channel();
+    let mut map = PENDING_OAUTH.lock().unwrap();
+    map.retain(|_, p| p.created_at.elapsed() < 2 * OAUTH_CALLBACK_TIMEOUT);
+    map.insert(
+        state.to_owned(),
+        PendingOAuth {
+            integration_id: integration_id.to_owned(),
+            sender: tx,
+            created_at: std::time::Instant::now(),
+        },
+    );
+    Ok((redirect_uri.to_owned(), OAuthCallbackWait::Shared(rx)))
+}
+
+fn oauth_redirect_uri(
+    legacy_override: Option<&'static str>,
+    user_app: bool,
+    effective_port: u16,
+) -> Result<&'static str, String> {
+    let redirect_uri = if user_app {
+        OAUTH_REDIRECT_URI
+    } else {
+        legacy_override.unwrap_or(OAUTH_REDIRECT_URI)
+    };
+    if redirect_uri == OAUTH_REDIRECT_URI && effective_port != 3030 {
+        return Err(format!(
+            "OAuth callbacks require the screenpipe API on port 3030, but it is configured for port {}. Reset the port in settings to use connections.",
+            effective_port
+        ));
+    }
+    Ok(redirect_uri)
+}
+
 fn derive_effective_instance(
     integration_id: &str,
     explicit_instance: Option<String>,
@@ -772,8 +884,247 @@ fn derive_effective_instance(
 #[cfg(test)]
 mod tests {
     use super::{derive_effective_instance, oauth_cancel};
-    use screenpipe_connect::oauth::{OAuthCallbackResult, PendingOAuth, PENDING_OAUTH};
+    use screenpipe_connect::oauth::{self, OAuthCallbackResult, PendingOAuth, PENDING_OAUTH};
     use serde_json::json;
+
+    #[test]
+    fn t006_slack_user_app_uses_local_callback_instead_of_legacy_relay() {
+        let legacy = Some("https://screenpi.pe/api/oauth/callback");
+        assert_eq!(
+            super::oauth_redirect_uri(legacy, true, 3030).unwrap(),
+            super::OAUTH_REDIRECT_URI
+        );
+        assert_eq!(
+            super::oauth_redirect_uri(legacy, false, 3030).unwrap(),
+            legacy.unwrap()
+        );
+        assert_eq!(
+            super::oauth_redirect_uri(legacy, false, 4040).unwrap(),
+            legacy.unwrap()
+        );
+        assert_eq!(
+            super::oauth_redirect_uri(None, false, 3030).unwrap(),
+            super::OAUTH_REDIRECT_URI
+        );
+    }
+
+    #[test]
+    fn t006_local_callback_rejects_non_3030_before_pending_registration() {
+        for (legacy, user_app) in [
+            (Some("https://screenpi.pe/api/oauth/callback"), true),
+            (None, true),
+            (None, false),
+        ] {
+            for port in [0, 3031, 4040, u16::MAX] {
+                assert_eq!(super::oauth_redirect_uri(legacy, user_app, port).unwrap_err(), format!(
+                    "OAuth callbacks require the screenpipe API on port 3030, but it is configured for port {}. Reset the port in settings to use connections.", port,
+                ));
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn t006_zoom_callback_uses_ephemeral_port_and_cancel_closes_it() {
+        let data = tempfile::tempdir().unwrap();
+        let database = data.path().join("secrets.sqlite");
+        let store = screenpipe_secrets::SecretStore::open(database.to_str().unwrap(), None)
+            .await
+            .unwrap();
+        oauth::user_app::save_user_app(
+            &store,
+            "zoom",
+            oauth::user_app::UserOAuthApp {
+                client_id: "zoom-fixture".into(),
+                client_secret: None,
+            },
+        )
+        .await
+        .unwrap();
+        let mut flow = oauth::user_app::begin_user_app_oauth(&store, "zoom")
+            .await
+            .unwrap()
+            .unwrap();
+        let state = "t006-tauri-zoom-callback";
+        let (redirect, callback) = super::prepare_oauth_callback(
+            "zoom",
+            state,
+            Some(&mut flow),
+            Some("https://screenpi.pe/api/oauth/callback"),
+            4040,
+        )
+        .await
+        .unwrap();
+        assert!(matches!(&callback, super::OAuthCallbackWait::Zoom(_)));
+        assert!(!PENDING_OAUTH.lock().unwrap().contains_key(state));
+        let url = reqwest::Url::parse(&redirect).unwrap();
+        assert_eq!(url.scheme(), "http");
+        assert_eq!(url.host_str(), Some("127.0.0.1"));
+        assert_eq!(url.path(), "/connections/oauth/callback");
+        let addr = format!("127.0.0.1:{}", url.port().unwrap());
+        assert!(tokio::net::TcpStream::connect(&addr).await.is_ok());
+        oauth_cancel("slack".into()).unwrap();
+        assert!(tokio::net::TcpStream::connect(&addr).await.is_ok());
+        oauth_cancel("zoom".into()).unwrap();
+        assert!(tokio::net::TcpStream::connect(&addr).await.is_err());
+        assert!(callback
+            .wait("zoom", std::time::Duration::from_secs(1))
+            .await
+            .is_err());
+    }
+
+    #[tokio::test]
+    async fn t006_zoom_without_app_keeps_shared_relay_and_slack_port_guard() {
+        let state = "t006-tauri-zoom-legacy";
+        let legacy = Some("https://screenpi.pe/api/oauth/callback");
+        let (redirect, callback) = super::prepare_oauth_callback("zoom", state, None, legacy, 4040)
+            .await
+            .unwrap();
+        assert_eq!(redirect, legacy.unwrap());
+        assert!(matches!(&callback, super::OAuthCallbackWait::Shared(_)));
+        let pending = PENDING_OAUTH.lock().unwrap().remove(state).unwrap();
+        pending
+            .sender
+            .send(OAuthCallbackResult::Success {
+                code: "legacy-code".into(),
+                realm_id: None,
+            })
+            .unwrap();
+        assert!(matches!(
+            callback
+                .wait("zoom", std::time::Duration::from_secs(1))
+                .await
+                .unwrap(),
+            OAuthCallbackResult::Success { .. }
+        ));
+        let invalid = "t006-tauri-local-invalid-port";
+        assert!(
+            super::prepare_oauth_callback("slack", invalid, None, None, 4040)
+                .await
+                .is_err()
+        );
+        assert!(!PENDING_OAUTH.lock().unwrap().contains_key(invalid));
+    }
+
+    #[tokio::test]
+    async fn t006_zendesk_authorization_binds_tenant_before_shared_callback() {
+        let data = tempfile::tempdir().unwrap();
+        let database = data.path().join("secrets.sqlite");
+        let store = screenpipe_secrets::SecretStore::open(database.to_str().unwrap(), None)
+            .await
+            .unwrap();
+        oauth::user_app::save_user_app(
+            &store,
+            "zendesk",
+            oauth::user_app::UserOAuthApp {
+                client_id: "zendesk-fixture".into(),
+                client_secret: None,
+            },
+        )
+        .await
+        .unwrap();
+        let template = "https://{subdomain}.zendesk.com/oauth/authorizations/new";
+        for tenant in [None, Some(" Upper "), Some("-tenant"), Some("a.b")] {
+            let mut flow = oauth::user_app::begin_user_app_oauth(&store, "zendesk")
+                .await
+                .unwrap()
+                .unwrap();
+            assert!(
+                super::prepare_authorization_url("zendesk", template, tenant, Some(&mut flow))
+                    .is_err()
+            );
+        }
+        let mut flow = oauth::user_app::begin_user_app_oauth(&store, "zendesk")
+            .await
+            .unwrap()
+            .unwrap();
+        let mut url = super::prepare_authorization_url(
+            "zendesk",
+            template,
+            Some("acme-123"),
+            Some(&mut flow),
+        )
+        .unwrap();
+        assert_eq!(
+            url.as_str(),
+            "https://acme-123.zendesk.com/oauth/authorizations/new"
+        );
+        assert!(super::prepare_authorization_url(
+            "zendesk",
+            template,
+            Some("other"),
+            Some(&mut flow)
+        )
+        .is_err());
+        let state = "t006-tauri-zendesk-port-guard";
+        let legacy = Some("https://screenpi.pe/api/oauth/callback");
+        assert!(
+            super::prepare_oauth_callback("zendesk", state, Some(&mut flow), legacy, 4040)
+                .await
+                .is_err()
+        );
+        assert!(!PENDING_OAUTH.lock().unwrap().contains_key(state));
+        let (redirect, callback) =
+            super::prepare_oauth_callback("zendesk", state, Some(&mut flow), legacy, 3030)
+                .await
+                .unwrap();
+        assert_eq!(redirect, super::OAUTH_REDIRECT_URI);
+        assert!(matches!(&callback, super::OAuthCallbackWait::Shared(_)));
+        url.query_pairs_mut().append_pair("redirect_uri", &redirect);
+        flow.apply_to_authorization_url(&mut url);
+        let query: std::collections::HashMap<_, _> = url.query_pairs().into_owned().collect();
+        assert_eq!(query["client_id"], "zendesk-fixture");
+        assert_eq!(query["redirect_uri"], redirect);
+        assert_eq!(query["code_challenge_method"], "S256");
+        let pending = PENDING_OAUTH.lock().unwrap().remove(state).unwrap();
+        pending
+            .sender
+            .send(OAuthCallbackResult::Success {
+                code: "local-code".into(),
+                realm_id: None,
+            })
+            .unwrap();
+        assert!(matches!(
+            callback
+                .wait("zendesk", std::time::Duration::from_secs(1))
+                .await
+                .unwrap(),
+            OAuthCallbackResult::Success { .. }
+        ));
+        let legacy_url =
+            super::prepare_authorization_url("zendesk", template, Some(" Legacy "), None).unwrap();
+        assert_eq!(legacy_url.host_str(), Some("legacy.zendesk.com"));
+        assert_eq!(
+            super::oauth_redirect_uri(legacy, false, 4040).unwrap(),
+            legacy.unwrap()
+        );
+    }
+
+    #[test]
+    fn t006_zendesk_metadata_preserves_bound_tenant_and_slot() {
+        let mut token = json!({"subdomain":"acme", "_screenpipe_oauth_app":"bound", "custom":true});
+        let original = token.clone();
+        for tenant in [None, Some("other"), Some(" acme ")] {
+            assert!(super::stamp_zendesk_metadata(&mut token, tenant, true).is_err());
+            assert_eq!(token, original);
+        }
+        super::stamp_zendesk_metadata(&mut token, Some("acme"), true).unwrap();
+        assert_eq!(token["subdomain"], "acme");
+        assert_eq!(token["workspace_name"], "acme");
+        assert_eq!(token["_screenpipe_oauth_app"], "bound");
+        assert_eq!(
+            derive_effective_instance("zendesk", None, &token).as_deref(),
+            Some("acme")
+        );
+        assert_eq!(
+            derive_effective_instance("zendesk", Some("acme".into()), &token).as_deref(),
+            Some("acme")
+        );
+        let mut legacy = json!({"subdomain":"old", "workspace_name":"keep"});
+        super::stamp_zendesk_metadata(&mut legacy, Some("Legacy"), false).unwrap();
+        assert_eq!(legacy["subdomain"], "Legacy");
+        assert_eq!(legacy["workspace_name"], "keep");
+        assert!(legacy.get("_screenpipe_oauth_app").is_none());
+    }
 
     #[tokio::test]
     async fn disconnect_failure_survives_support_collection_and_rotation() {

@@ -12,6 +12,7 @@ mod piggyback_listeners;
 // pub(crate) so the transcription pipeline can persist orphaned-chunk markers
 // for reconciliation recovery (SCREENPIPE-CLI-RC). Items inside stay pub(crate).
 pub(crate) mod reconciliation;
+mod vad_recovery;
 mod windows_output_follow;
 pub(crate) mod write_retry;
 pub use builder::*;

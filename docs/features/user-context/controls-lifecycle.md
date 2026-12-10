@@ -4,7 +4,9 @@
 >
 > 2026-11-29 补核固定在 `ee4c766b3b37615989be8ef42a0ecc715906716a`：ACP 工具映射、Vault 在线锁定、按设备清理、外部结果的聊天副本，以及画像／技能、音频配置、布局和 canvas 的生命周期登记。证据见[第五批检查与目录](evidence/2026-11-29-batch-05/checks.md)，原剖面其余范围保留[第三批证据](evidence/2026-11-26-batch-03/controls-lifecycle.md)。本次不执行维护动作，不改变任何权限或数据。
 >
-> 本文分别说明采集控制、HTTP 准入、隐私释放、存储维护和删除。调查只读源码与测试文本，没有读取实际设置、录制或凭据，没有运行产品、构建、产品测试或删除实验。
+> 2026-12-03 仅补核文本／图像 PII 模型的固定来源、缓存校验与失败保留合同；隔离合成测试及许可缺口见 141 验收的 [T013](../../../specs/141-rebrand-cd/acceptance.md#t013-文本-pii-模型固定来源与运行期校验2026-12-03)／[T014](../../../specs/141-rebrand-cd/acceptance.md#t014-图像-pii-模型固定来源与共享校验2026-12-03)，不重验其余控制链。
+>
+> 本文分别说明采集控制、HTTP 准入、隐私释放、存储维护和删除。原调查只读源码与测试文本；本次模型切片另有隔离测试，没有读取实际设置、录制或凭据，没有运行产品或执行删除实验。
 
 ## 控制发生在不同环节
 
@@ -66,6 +68,10 @@ Pipe middleware 只从 Authorization Bearer 取 `sp_pipe_*`。命中注册表后
 - 两项都为 false 时，`protected_reads()` 可以返回原 manager；不是任何配置下都强制启用保护读取。
 
 未读取本机设置，因此本文不判断当前安装版是否进入该状态。单看异步 PII 开关不足以确定最终 policy。[G05](evidence/2026-11-26-batch-03/controls-lifecycle.md#g05)
+
+文本 PII 的 ONNX／OPF 下载入口已固定到不可变 revision，并共用 `crates/screenpipe-redact/src/adapters/text_model_files.rs` 校验缓存与下载摘要；失败保留已有文件，只清理本次临时文件。`onnx.rs`／`opf.rs` 的生产装配仍经 `load_or_download`，获取失败沿用 ONNX→OPF→regex，不改变上述 release policy。局部合成测试不证明实际推理效果；NC-4.0 许可声明与再分发权仍未闭合，不能把内容校验当作分发获准。
+
+图像 `rfdetr.rs`／`rfdetr_mlx.rs` 也已固定到各自 revision，并复用同一单文件校验，保留完整自定义路径；桌面默认 ONNX，engine 仅编入 MLX 且存在实验开关时尝试 MLX，失败回退 ONNX，获取失败不新增录制等待，也不放宽上述释放条件。图像许可声明矛盾与真实推理未验，metallib／各平台 ORT 仍只有静态盘点、未完成固定供给；整体保持 partial，证据见 [141 T014](../../../specs/141-rebrand-cd/acceptance.md#t014-图像-pii-模型固定来源与共享校验2026-12-03)。
 
 受保护读取开启后，全局 `release_middleware` 直接以 503 `privacy_surface_unavailable` 拒绝以下未适配 surface，`retryable=false`：
 

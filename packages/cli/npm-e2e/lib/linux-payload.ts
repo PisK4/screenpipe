@@ -4,6 +4,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { validateMcpPayload } from "./mcp-payload.ts";
 
 export const LINUX_REQUIRED_PAYLOAD = [
   { path: "bin/screenpipe", executable: true },
@@ -15,9 +16,9 @@ function invalid(relativePath: string, reason: string): never {
   throw new Error(`invalid Linux package payload: ${relativePath} ${reason}`);
 }
 
-export function validateLinuxPayload(packageRoot: string): void {
+function validateRequiredFiles(binDirectory: string): void {
   for (const required of LINUX_REQUIRED_PAYLOAD) {
-    const file = path.join(packageRoot, required.path);
+    const file = path.join(binDirectory, required.path.slice("bin/".length));
     if (!fs.existsSync(file)) invalid(required.path, "is missing");
 
     const stat = fs.lstatSync(file);
@@ -29,11 +30,36 @@ export function validateLinuxPayload(packageRoot: string): void {
   }
 }
 
-export function copyLinuxPayload(sourceBin: string, destinationBin: string): void {
+export async function validateLinuxPayload(packageRoot: string): Promise<void> {
+  validateRequiredFiles(path.join(packageRoot, "bin"));
+  await validateMcpPayload(path.join(packageRoot, "bin/mcp"));
+}
+
+export async function copyLinuxPayload(sourceBin: string, destinationBin: string): Promise<void> {
   const source = fs.statSync(sourceBin, { throwIfNoEntry: false });
   if (!source?.isDirectory()) throw new Error(`Linux payload source is not a directory: ${sourceBin}`);
 
+  validateRequiredFiles(sourceBin);
+  await validateMcpPayload(path.join(sourceBin, "mcp"));
+  const destination = fs.lstatSync(destinationBin, { throwIfNoEntry: false });
+  if (destination && (!destination.isDirectory() || destination.isSymbolicLink())) {
+    throw new Error(`Linux payload destination must be a directory, not a symlink: ${destinationBin}`);
+  }
   fs.mkdirSync(destinationBin, { recursive: true });
+  const sourceRoot = fs.realpathSync(sourceBin);
+  const destinationRoot = fs.realpathSync(destinationBin);
+  if (
+    sourceRoot === destinationRoot ||
+    sourceRoot.startsWith(destinationRoot + path.sep) ||
+    destinationRoot.startsWith(sourceRoot + path.sep)
+  ) {
+    throw new Error(`Linux payload source and destination overlap: ${sourceBin}, ${destinationBin}`);
+  }
+  // MCP 是完整清单，不能递归合并旧版本；源缺供给时也不保留目标残留。
+  const destinationMcp = path.join(destinationRoot, "mcp");
+  if (fs.lstatSync(destinationMcp, { throwIfNoEntry: false })) {
+    fs.rmSync(destinationMcp, { recursive: true, force: true });
+  }
   fs.cpSync(sourceBin, destinationBin, { recursive: true, force: true, preserveTimestamps: true });
-  validateLinuxPayload(path.dirname(destinationBin));
+  await validateLinuxPayload(path.dirname(destinationBin));
 }

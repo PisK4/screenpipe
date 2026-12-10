@@ -66,7 +66,9 @@ import { areExternalAgentSkillsInstalled } from "@/lib/external-agent-skills";
 // onboarding connect-all uses, so connect and disconnect can never drift.
 import {
   buildMcpConfig,
-  buildCodexMcpToml,
+  buildManualMcpConfig,
+  type ManualMcpClient,
+  buildGrokMcpServer,
   connectAiTool,
   connectAiToolTargets,
   disconnectAiTool,
@@ -232,7 +234,54 @@ import { useUiLocale } from "@/lib/i18n/provider";
 import { useUiLocale as useLocale } from "@/lib/i18n/provider";
 
 
-type McpCommand = { command: string; args: string[]; env?: Record<string, string> };
+function useManualMcpConfig(client: ManualMcpClient) {
+  const [manualConfig, setManualConfig] = useState<string | null>(null);
+  const [manualConfigError, setManualConfigError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    setManualConfig(null);
+    setManualConfigError(null);
+    buildManualMcpConfig(client)
+      .then((config) => {
+        if (!cancelled) setManualConfig(config);
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setManualConfigError(error instanceof Error ? error.message : String(error));
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [client]);
+
+  return { manualConfig, manualConfigError };
+}
+
+function ManualMcpConfig({
+  client,
+  prompt,
+}: {
+  client: ManualMcpClient;
+  prompt?: string;
+}) {
+  const ui = useGT();
+  const { manualConfig, manualConfigError } = useManualMcpConfig(client);
+
+  return (
+    <>
+      {prompt && <p className="mt-2 whitespace-pre-wrap">{prompt}</p>}
+      {manualConfigError ? (
+        <p className="mt-2 text-destructive">{ui("Manual config unavailable: {value1}", { value1: manualConfigError })}</p>
+      ) : (
+        <pre className="mt-2 bg-muted border border-border rounded-lg p-3 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">
+          {manualConfig ?? ui("Loading manual config...")}
+        </pre>
+      )}
+    </>
+  );
+}
 
 async function detectInstalledConnectionIds(): Promise<Set<string>> {
   const detected = new Set<string>();
@@ -431,26 +480,6 @@ async function detectInstalledConnectionIds(): Promise<Set<string>> {
   }
 
   return detected;
-}
-
-// Grok CLI stores MCP servers as an array under `mcp.servers[]` in
-// ~/.grok/user-settings.json, each entry tagged with `id`/`label`/`enabled`
-// (see superagent-ai/grok-cli src/utils/settings.ts McpServerConfig).
-function buildGrokMcpServer(config: McpCommand): Record<string, unknown> {
-  const server: Record<string, unknown> = {
-    id: "screenpipe",
-    label: "Screenpipe",
-    enabled: true,
-    transport: "stdio",
-    command: config.command,
-    args: config.args,
-  };
-  if (config.env && Object.keys(config.env).length > 0) server.env = config.env;
-  return server;
-}
-
-function buildGrokMcpJson(config: McpCommand): string {
-  return JSON.stringify({ mcp: { servers: [buildGrokMcpServer(config)] } }, null, 2);
 }
 
 async function installGrokMcp(): Promise<void> {
@@ -1156,7 +1185,7 @@ function ClaudePanel({
           try {
             const next = await buildMcpConfig({ client: "claude" });
             if (next.env?.SCREENPIPE_LOCAL_API_KEY) {
-              await installClaudeMcp();
+              await installClaudeMcp(next);
             }
           } catch (e) {
             console.warn("claude mcp auto-repair skipped:", e);
@@ -1355,7 +1384,7 @@ function CursorPanel({ onConnected, onDisconnected }: { onConnected?: () => void
       {connectError && <PanelConfigError err={connectError} />}
       <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">Manual config</summary>
-        <pre className="mt-2 bg-muted border border-border rounded-lg p-3 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">{ui("add to ~/.cursor/mcp.json:\n\n{value1}", { value1: JSON.stringify({ mcpServers: { screenpipe: { command: "npx", args: ["-y", "screenpipe-mcp@latest"] } } }, null, 2) })}</pre>
+        <ManualMcpConfig client="cursor" prompt={ui("add to ~/.cursor/mcp.json:")} />
       </details>
     </div>
   );
@@ -1373,11 +1402,6 @@ function CodexPanel({ onConnected, onDisconnected }: { onConnected?: () => void;
         }
       });
   }, []);
-
-  const manualConfig = useMemo(() => buildCodexMcpToml({
-    command: "npx",
-    args: ["-y", "screenpipe-mcp@latest"],
-  }), []);
 
   const handleConnect = async () => {
     try {
@@ -1433,7 +1457,7 @@ function CodexPanel({ onConnected, onDisconnected }: { onConnected?: () => void;
       )}
       <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">Manual config</summary>
-        <pre className="mt-2 bg-muted border border-border rounded-lg p-3 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">{manualConfig}</pre>
+        <ManualMcpConfig client="codex" />
       </details>
       <MemorySyncSubsection
         integrationId="codex"
@@ -1448,11 +1472,6 @@ function GrokPanel({ onConnected, onDisconnected }: { onConnected?: () => void; 
   const [state, setState] = useState<"idle" | "installing" | "installed">("idle");
   const [connectError, setConnectError] = useState<FriendlyToolError | null>(null);
   useEffect(() => { isGrokMcpInstalled().then(ok => { if (ok) { setState("installed"); onConnected?.(); } }); }, []);
-
-  const manualConfig = useMemo(() => buildGrokMcpJson({
-    command: "npx",
-    args: ["-y", "screenpipe-mcp@latest"],
-  }), []);
 
   const handleConnect = async () => {
     try {
@@ -1500,7 +1519,7 @@ function GrokPanel({ onConnected, onDisconnected }: { onConnected?: () => void; 
       )}
       <details className="text-xs text-muted-foreground">
         <summary className="cursor-pointer">Manual config</summary>
-        <pre className="mt-2 bg-muted border border-border rounded-lg p-3 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">{manualConfig}</pre>
+        <ManualMcpConfig client="grok" />
       </details>
     </div>
   );
@@ -1888,22 +1907,17 @@ function ObsidianMemorySyncSubsection() {
 }
 
 function AnythingLLMPanel() {
+  const ui = useGT();
   const [copied, setCopied] = useState(false);
-  const config = JSON.stringify({
-    mcpServers: {
-      screenpipe: {
-        command: "npx",
-        args: ["-y", "screenpipe-mcp@latest"],
-      },
-    },
-  }, null, 2);
+  const { manualConfig, manualConfigError } = useManualMcpConfig("anythingllm");
   const handleCopy = useCallback(async () => {
+    if (!manualConfig) return;
     try {
-      await commands.copyTextToClipboard(config);
+      await commands.copyTextToClipboard(manualConfig);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {}
-  }, [config]);
+  }, [manualConfig]);
 
   return (
     <div className="space-y-3">
@@ -1917,8 +1931,12 @@ function AnythingLLMPanel() {
         2. Add this config to your <code className="bg-muted px-1 rounded">anythingllm_mcp_servers.json</code>:
       </p>
       <div className="relative group">
-        <pre className="bg-muted border border-border rounded-lg p-3 pr-10 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">{config}</pre>
-        <Button variant="ghost" size="sm" onClick={handleCopy} className="absolute top-2 right-2 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity">
+        {manualConfigError ? (
+          <p className="text-xs text-destructive">{ui("Manual config unavailable: {value1}", { value1: manualConfigError })}</p>
+        ) : (
+          <pre className="bg-muted border border-border rounded-lg p-3 pr-10 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">{manualConfig ?? ui("Loading manual config...")}</pre>
+        )}
+        <Button variant="ghost" size="sm" onClick={handleCopy} disabled={!manualConfig} className="absolute top-2 right-2 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity">
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3 text-muted-foreground" />}
         </Button>
       </div>
@@ -1930,18 +1948,17 @@ function AnythingLLMPanel() {
 }
 
 function MstyPanel() {
+  const ui = useGT();
   const [copied, setCopied] = useState(false);
-  const config = JSON.stringify({
-    command: "npx",
-    args: ["-y", "screenpipe-mcp@latest"],
-  }, null, 2);
+  const { manualConfig, manualConfigError } = useManualMcpConfig("msty");
   const handleCopy = useCallback(async () => {
+    if (!manualConfig) return;
     try {
-      await commands.copyTextToClipboard(config);
+      await commands.copyTextToClipboard(manualConfig);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {}
-  }, [config]);
+  }, [manualConfig]);
 
   return (
     <div className="space-y-3">
@@ -1949,14 +1966,18 @@ function MstyPanel() {
         Let Msty search your screen and audio history.
       </p>
       <p className="text-xs text-muted-foreground">
-        1. Open Msty and go to <strong>Settings</strong> &gt; <strong>Toolbox</strong>
+        1. Open <strong>{ui("Msty Studio 2.x")}</strong> and go to <strong>Settings</strong> &gt; <strong>Toolbox</strong>
       </p>
       <p className="text-xs text-muted-foreground">
         2. Click <strong>Add New Tool</strong>, select <strong>STDIO / JSON</strong>, and paste this config:
       </p>
       <div className="relative group">
-        <pre className="bg-muted border border-border rounded-lg p-3 pr-10 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">{config}</pre>
-        <Button variant="ghost" size="sm" onClick={handleCopy} className="absolute top-2 right-2 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity">
+        {manualConfigError ? (
+          <p className="text-xs text-destructive">{ui("Manual config unavailable: {value1}", { value1: manualConfigError })}</p>
+        ) : (
+          <pre className="bg-muted border border-border rounded-lg p-3 pr-10 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">{manualConfig ?? ui("Loading manual config...")}</pre>
+        )}
+        <Button variant="ghost" size="sm" onClick={handleCopy} disabled={!manualConfig} className="absolute top-2 right-2 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity">
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3 text-muted-foreground" />}
         </Button>
       </div>
@@ -1971,23 +1992,17 @@ function MstyPanel() {
 }
 
 function WarpPanel() {
+  const ui = useGT();
   const [copied, setCopied] = useState(false);
-  // Warp's MCP schema is per-server: no wrapping `mcpServers` object,
-  // just one `{ name: { command, args, ... } }` block pasted in the UI.
-  const config = JSON.stringify({
-    screenpipe: {
-      command: "npx",
-      args: ["-y", "screenpipe-mcp@latest"],
-      start_on_launch: true,
-    },
-  }, null, 2);
+  const { manualConfig, manualConfigError } = useManualMcpConfig("warp");
   const handleCopy = useCallback(async () => {
+    if (!manualConfig) return;
     try {
-      await commands.copyTextToClipboard(config);
+      await commands.copyTextToClipboard(manualConfig);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {}
-  }, [config]);
+  }, [manualConfig]);
 
   return (
     <div className="space-y-3">
@@ -2001,8 +2016,12 @@ function WarpPanel() {
         2. Choose <strong>CLI Server (Command)</strong> and paste this config:
       </p>
       <div className="relative group">
-        <pre className="bg-muted border border-border rounded-lg p-3 pr-10 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">{config}</pre>
-        <Button variant="ghost" size="sm" onClick={handleCopy} className="absolute top-2 right-2 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity">
+        {manualConfigError ? (
+          <p className="text-xs text-destructive">{ui("Manual config unavailable: {value1}", { value1: manualConfigError })}</p>
+        ) : (
+          <pre className="bg-muted border border-border rounded-lg p-3 pr-10 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">{manualConfig ?? ui("Loading manual config...")}</pre>
+        )}
+        <Button variant="ghost" size="sm" onClick={handleCopy} disabled={!manualConfig} className="absolute top-2 right-2 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity">
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3 text-muted-foreground" />}
         </Button>
       </div>

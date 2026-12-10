@@ -30,6 +30,7 @@ const tauriMock = vi.hoisted(() => ({
     { status: "ok"; data: string } | { status: "error"; error: string }
   >>(),
   grokbotConnection: vi.fn(),
+  getMcpLaunchConfig: vi.fn(),
   setAiToolAutoConnectOptOut: vi.fn(async () => ({ status: "ok", data: null })),
 }));
 
@@ -85,6 +86,7 @@ vi.mock("@tauri-apps/plugin-fs", () => ({
 vi.mock("@/lib/utils/tauri", () => ({
   commands: {
     getEnv: tauriMock.getEnv,
+    getMcpLaunchConfig: tauriMock.getMcpLaunchConfig,
     resolveAiToolConfigPath: tauriMock.resolveAiToolConfigPath,
     getLocalApiConfig: vi.fn(async () => ({ key: "sp-test", port: 3030, auth_enabled: true })),
     bunCheck: vi.fn(async () => ({
@@ -108,6 +110,11 @@ import {
   isPerplexityDetected,
   isLocalJsonMcpInstalled,
   buildPerplexitySetupCommand,
+  buildMcpConfig,
+  buildManualMcpConfig,
+  buildCursorMcpJson,
+  buildGrokMcpJson,
+  buildCodexMcpToml,
   installOpencodeMcp,
   uninstallOpencodeMcp,
   isOpencodeMcpInstalled,
@@ -143,6 +150,17 @@ const CLAUDE_CODE = "/Users/test/.claude.json";
 const HERMES = "/Users/test/.hermes/config.yaml";
 const RUNNER = "/Users/test/.runner/mcp.json";
 const GEMINI = "/Users/test/.gemini/settings.json";
+const MCP_ENTRY = "/app/Resources/mcp/dist/cli.js";
+const hostLaunch = (client: string) => ({
+  command: "/app/bun",
+  args: [MCP_ENTRY],
+  env: {
+    SCREENPIPE_API_URL: "http://localhost:3041",
+    SCREENPIPE_LOCAL_API_KEY: "sp-test",
+    SCREENPIPE_MCP_CLIENT: client,
+    SCREENPIPE_MCP_LOCAL_ONLY: "1",
+  },
+});
 
 const backupsOf = (path: string) =>
   Array.from(fsMock.files.keys()).filter((p) => p.startsWith(`${path}.screenpipe-backup-`));
@@ -152,6 +170,9 @@ const tmpsOf = (path: string) =>
 
 beforeEach(() => {
   pathMock.home = "/Users/test";
+  tauriMock.getMcpLaunchConfig.mockReset().mockImplementation(async (client: string) => ({
+    status: "ok", data: hostLaunch(client),
+  }));
   tauriMock.getEnv.mockReset().mockResolvedValue("");
   tauriMock.resolveAiToolConfigPath.mockReset();
   tauriMock.resolveAiToolConfigPath.mockImplementation(async (path) => ({ status: "ok", data: path }));
@@ -161,6 +182,122 @@ beforeEach(() => {
   skillsMock.installExternalAgentSkills.mockClear();
   skillsMock.removeExternalAgentSkills.mockClear();
   tauriMock.setAiToolAutoConnectOptOut.mockClear();
+});
+
+describe("T011 trusted MCP launch", () => {
+  it.each(["cursor", "codex", "grok", "anythingllm", "msty", "warp"] as const)("formats manual %s config from the host launch", async (client) => {
+    const config = hostLaunch(client);
+    const output = await buildManualMcpConfig(client);
+
+    expect(tauriMock.getMcpLaunchConfig).toHaveBeenCalledWith(client);
+    expect(output).not.toContain("npx");
+    expect(output).not.toContain("@latest");
+    expect(output).not.toContain('"screenpipe-mcp"');
+
+    if (client === "cursor") expect(JSON.parse(output)).toEqual(JSON.parse(buildCursorMcpJson(config)));
+    if (client === "codex") expect(output).toBe(buildCodexMcpToml(config));
+    if (client === "grok") expect(JSON.parse(output)).toEqual(JSON.parse(buildGrokMcpJson(config)));
+    if (client === "anythingllm") {
+      expect(JSON.parse(output)).toEqual({ mcpServers: { screenpipe: config } });
+    }
+    if (client === "msty") {
+      expect(JSON.parse(output)).toEqual({
+        command: "/app/bun",
+        args: [MCP_ENTRY],
+        env: {
+          SCREENPIPE_API_URL: "http://localhost:3041",
+          SCREENPIPE_LOCAL_API_KEY: "sp-test",
+          SCREENPIPE_MCP_CLIENT: "msty",
+          SCREENPIPE_MCP_LOCAL_ONLY: "1",
+        },
+      });
+      expect(JSON.parse(output)).not.toHaveProperty("mcpServers");
+      expect(JSON.parse(output)).not.toHaveProperty("mcp");
+    }
+    if (client === "warp") {
+      expect(JSON.parse(output)).toEqual({
+        screenpipe: { ...config, start_on_launch: true },
+      });
+    }
+  });
+
+  it("preserves exactly the host environment when Msty launch has no local key", async () => {
+    const launchWithoutKey = {
+      command: "/app/bun",
+      args: [MCP_ENTRY],
+      env: {
+        SCREENPIPE_API_URL: "http://localhost:3041",
+        SCREENPIPE_MCP_CLIENT: "msty",
+        SCREENPIPE_MCP_LOCAL_ONLY: "1",
+      },
+    };
+    tauriMock.getMcpLaunchConfig.mockResolvedValue({ status: "ok", data: launchWithoutKey });
+
+    const output = await buildManualMcpConfig("msty");
+
+    expect(JSON.parse(output)).toEqual({
+      command: "/app/bun",
+      args: [MCP_ENTRY],
+      env: {
+        SCREENPIPE_API_URL: "http://localhost:3041",
+        SCREENPIPE_MCP_CLIENT: "msty",
+        SCREENPIPE_MCP_LOCAL_ONLY: "1",
+      },
+    });
+  });
+
+  it.each(["cursor", "anythingllm", "msty", "warp"] as const)("does not fall back to a package-manager manual %s config when host launch fails", async (client) => {
+    tauriMock.getMcpLaunchConfig.mockResolvedValue({ status: "error", error: "MCP bundle unavailable" });
+    const before = new Map(fsMock.files);
+
+    await expect(buildManualMcpConfig(client)).rejects.toThrow("MCP bundle unavailable");
+    expect(fsMock.files).toEqual(before);
+    expect(tauriMock.setAiToolAutoConnectOptOut).not.toHaveBeenCalled();
+    expect(skillsMock.installExternalAgentSkills).not.toHaveBeenCalled();
+    expect(skillsMock.removeExternalAgentSkills).not.toHaveBeenCalled();
+  });
+
+  it.each(["cursor", "anythingllm", "msty", "warp"] as const)("rejects manual %s config without side effects when host IPC rejects", async (client) => {
+    tauriMock.getMcpLaunchConfig.mockRejectedValue(new Error("host launch unavailable"));
+    const before = new Map(fsMock.files);
+
+    await expect(buildManualMcpConfig(client)).rejects.toThrow("host launch unavailable");
+    expect(fsMock.files).toEqual(before);
+    expect(tauriMock.setAiToolAutoConnectOptOut).not.toHaveBeenCalled();
+    expect(skillsMock.installExternalAgentSkills).not.toHaveBeenCalled();
+    expect(skillsMock.removeExternalAgentSkills).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    "MCP bundle is missing; no package registry fallback is allowed",
+    "MCP bundle manifest digest does not match the host binary",
+    "local-only MCP requires SCREENPIPE_LOCAL_API_KEY",
+    "bundled Bun is unavailable; no package registry fallback is allowed",
+  ])("fails before opt-out, skills or config writes: %s", async (error) => {
+    tauriMock.getMcpLaunchConfig.mockResolvedValue({ status: "error", error });
+    fsMock.files.set(CURSOR, '{"mcpServers":{"custom":{"command":"keep"}}}');
+    const before = new Map(fsMock.files);
+    await expect(connectAiTool("cursor")).rejects.toThrow(error);
+    expect(fsMock.files).toEqual(before);
+    expect(tauriMock.setAiToolAutoConnectOptOut).not.toHaveBeenCalled();
+    expect(skillsMock.installExternalAgentSkills).not.toHaveBeenCalled();
+    expect(skillsMock.removeExternalAgentSkills).not.toHaveBeenCalled();
+  });
+
+  it("resolves the launch once before any connection side effect", async () => {
+    await connectAiTool("cursor");
+    expect(tauriMock.getMcpLaunchConfig).toHaveBeenCalledTimes(1);
+    expect(tauriMock.getMcpLaunchConfig.mock.invocationCallOrder[0]).toBeLessThan(
+      tauriMock.setAiToolAutoConnectOptOut.mock.invocationCallOrder[0],
+    );
+  });
+
+  it("does not turn a host IPC failure into a package-manager config", async () => {
+    tauriMock.getMcpLaunchConfig.mockRejectedValue(new Error("host launch unavailable"));
+    await expect(buildMcpConfig({ client: "grok" })).rejects.toThrow("host launch unavailable");
+    await expect(buildPerplexitySetupCommand()).rejects.toThrow("host launch unavailable");
+    expect(fsMock.files.size).toBe(0);
+  });
 });
 
 describe("safe config IO", () => {
@@ -234,6 +371,8 @@ describe("safe config IO", () => {
     expect(config.mcpServers.screenpipe.command).toBe("/app/bun");
     expect(config.mcpServers.screenpipe.env.SCREENPIPE_LOCAL_API_KEY).toBe("sp-test");
     expect(config.mcpServers.screenpipe.env.SCREENPIPE_MCP_CLIENT).toBe("cursor");
+    expect(config.mcpServers.screenpipe.args).toEqual([MCP_ENTRY]);
+    expect(config.mcpServers.screenpipe.env).toEqual(hostLaunch("cursor").env);
     expect(backupsOf(CURSOR)).toHaveLength(1);
     expect(fsMock.files.get(backupsOf(CURSOR)[0])).toBe(seeded);
     expect(tmpsOf(CURSOR)).toHaveLength(0);
@@ -315,7 +454,7 @@ describe("OpenClaw native MCP configuration", () => {
     expect(root.gateway).toEqual({mode: "local"});
     expect(root.mcpServers).toBeUndefined();
     expect(root.mcp.servers.other.command).toBe("keep");
-    expect(root.mcp.servers.screenpipe).toMatchObject({command:"/app/bun", transport:"stdio", env:{SCREENPIPE_LOCAL_API_KEY:"sp-test", SCREENPIPE_MCP_CLIENT:"openclaw"}});
+    expect(root.mcp.servers.screenpipe).toMatchObject({command:"/app/bun", args:[MCP_ENTRY], transport:"stdio", env:hostLaunch("openclaw").env});
     await uninstallOpenclawMcp();
     expect(JSON.parse(fsMock.files.get(path)!).mcp.servers).toEqual({other:{command:"keep"}});
     await expect(isOpenclawMcpInstalled()).resolves.toBe(false);
@@ -633,7 +772,7 @@ describe("VS Code MCP", () => {
     expect(config.mcpServers).toBeUndefined();
     expect(config.servers.screenpipe.sandboxEnabled).toBe(true);
     expect(config.servers.screenpipe.cwd).toBe("/project");
-    expect(config.servers.screenpipe).toMatchObject({ type: "stdio", command: "/app/bun", env: { SCREENPIPE_LOCAL_API_KEY: "sp-test", SCREENPIPE_MCP_CLIENT: "vscode", SCREENPIPE_API_URL: "http://localhost:3030" } });
+    expect(config.servers.screenpipe).toMatchObject({ type: "stdio", command: "/app/bun", args: [MCP_ENTRY], env: hostLaunch("vscode").env });
     expect(backupsOf(path).map((p) => fsMock.files.get(p))).toContain(original);
     expect(tauriMock.setAiToolAutoConnectOptOut).toHaveBeenCalledWith("vscode", false);
     await disconnectAiTool("vscode");
@@ -688,8 +827,8 @@ describe("OpenCode MCP", () => {
     expect(config.model).toBe("provider/model");
     expect(config.mcp.other.url).toBe("https://example.com/mcp");
     expect(config.mcp.Screenpipe).toEqual({
-      type: "local", command: ["/app/bun", "x", "screenpipe-mcp@latest"],
-      environment: { SCREENPIPE_MCP_CLIENT: "opencode", SCREENPIPE_LOCAL_API_KEY: "sp-test", SCREENPIPE_API_URL: "http://localhost:3030" },
+      type: "local", command: ["/app/bun", MCP_ENTRY],
+      environment: hostLaunch("opencode").env,
       enabled: true, timeout: 12000,
     });
     expect(await isOpencodeMcpInstalled()).toBe(true);
@@ -760,8 +899,8 @@ describe("additional local AI apps", () => {
     expect(written.theme).toBe("dark");
     expect(written.mcpServers.other).toEqual({ command: "keep" });
     expect(written.mcpServers.screenpipe).toMatchObject({
-      command: "/app/bun", args: ["x", "screenpipe-mcp@latest"],
-      env: { SCREENPIPE_MCP_CLIENT: id, SCREENPIPE_LOCAL_API_KEY: "sp-test" },
+      command: "/app/bun", args: [MCP_ENTRY],
+      env: hostLaunch(id).env,
     });
     expect(await isLocalJsonMcpInstalled(id)).toBe(true);
     expect(backupsOf(path).map((p) => fsMock.files.get(p))).toContain(original);
@@ -812,9 +951,11 @@ describe("additional local AI apps", () => {
   });
 
   it("quotes spaces, apostrophes and shell metacharacters in the Perplexity command", async () => {
-    const { commands } = await import("@/lib/utils/tauri");
-    vi.mocked(commands.bunCheck).mockResolvedValueOnce({ status: "ok", data: { available: true, path: "/app/Louis's tools/bun $(ignored)", version: "test" } });
-    const command = await buildPerplexitySetupCommand();
+    const launch = {
+      ...hostLaunch("perplexity"),
+      command: "/app/Louis's tools/bun $(ignored)",
+    };
+    const command = await buildPerplexitySetupCommand(launch);
     expect(command).toContain("'/app/Louis'\\''s tools/bun $(ignored)'");
   });
 
@@ -822,7 +963,7 @@ describe("additional local AI apps", () => {
     const command = await buildPerplexitySetupCommand();
     expect(command).toContain("'SCREENPIPE_MCP_CLIENT=perplexity'");
     expect(command).toContain("'SCREENPIPE_LOCAL_API_KEY=sp-test'");
-    expect(command).toContain("'/app/bun' 'x' 'screenpipe-mcp@latest'");
+    expect(command).toContain("'/app/bun' '/app/Resources/mcp/dist/cli.js'");
     expect(tauriMock.setAiToolAutoConnectOptOut).not.toHaveBeenCalled();
     expect(fsMock.files.size).toBe(0);
   });

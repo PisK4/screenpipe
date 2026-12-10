@@ -60,7 +60,7 @@ use crate::{
         whisper::model::get_cached_whisper_model_path,
     },
     utils::{audio::resample, ffmpeg::write_audio_to_new_file},
-    vad::{silero::SileroVad, webrtc::WebRtcVad, VadEngine, VadEngineEnum},
+    vad::VadEngine,
     AudioInput, TranscriptionResult,
 };
 
@@ -391,20 +391,10 @@ impl AudioManager {
         }
         let segmentation_manager = Arc::new(SegmentationManager::new(options.is_disabled).await?);
         let status = RwLock::new(AudioManagerStatus::Stopped);
-        let vad_engine: Arc<Mutex<Box<dyn VadEngine + Send>>> = if options.is_disabled {
-            Arc::new(Mutex::new(Box::new(WebRtcVad::new())))
-        } else {
-            match options.vad_engine {
-                VadEngineEnum::Silero => match SileroVad::new().await {
-                    Ok(vad) => Arc::new(Mutex::new(Box::new(vad))),
-                    Err(e) => {
-                        warn!("silero vad unavailable, falling back to webrtc: {}", e);
-                        Arc::new(Mutex::new(Box::new(WebRtcVad::new())))
-                    }
-                },
-                VadEngineEnum::WebRtc => Arc::new(Mutex::new(Box::new(WebRtcVad::new()))),
-            }
-        };
+        let vad_engine = Arc::new(Mutex::new(super::vad_recovery::new_vad(
+            &options.vad_engine,
+            options.is_disabled,
+        )));
 
         let channel_config = &options.channel_config;
         let (recording_sender, recording_receiver) =
@@ -477,8 +467,7 @@ impl AudioManager {
 
         info!(
             "audio_manager apply_options: background_engine={} transcription_mode={:?}",
-            options.transcription_engine,
-            options.transcription_mode,
+            options.transcription_engine, options.transcription_mode,
         );
 
         self.device_manager.configure_backend_flags(
@@ -501,7 +490,17 @@ impl AudioManager {
         // its configuration. Holding the same gate while updating options and
         // clearing the slot prevents an old build from publishing afterward.
         let _engine_build_guard = self.engine_builds.operation.lock().await;
-        *self.options.write().await = options;
+        {
+            // 先等 VAD，避免整块分析占住 options 锁；两锁就绪后同步提交，取消不留半更新。
+            let mut vad = self.vad_engine.lock().await;
+            let mut current = self.options.write().await;
+            super::vad_recovery::reconfigure_vad(
+                &mut vad,
+                (&current.vad_engine, current.is_disabled),
+                (&options.vad_engine, options.is_disabled),
+            );
+            *current = options;
+        }
         // Handler restarts can reuse a matching engine, but a full options
         // update must invalidate it: language, vocabulary, and provider
         // credentials are runtime engine state even when the enum is unchanged.
@@ -2662,6 +2661,170 @@ mod tests {
     };
     use tokio::sync::{Barrier, Notify, Semaphore};
 
+    #[tokio::test]
+    async fn t026_cancelled_options_update_keeps_vad_and_settings_paired() {
+        use crate::vad::VadEngineEnum;
+
+        struct TrackedVad(Arc<AtomicUsize>);
+        impl VadEngine for TrackedVad {
+            fn audio_type(&mut self, _: &[f32]) -> Result<vad_rs::VadStatus> {
+                Ok(vad_rs::VadStatus::Speech)
+            }
+            fn is_voice_segment(&mut self, _: &[f32]) -> Result<bool> {
+                Ok(true)
+            }
+            fn set_speech_threshold(&mut self, _: Option<f32>) {}
+        }
+        impl Drop for TrackedVad {
+            fn drop(&mut self) {
+                self.0.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+
+        let db = Arc::new(
+            DatabaseManager::new("sqlite::memory:", Default::default())
+                .await
+                .unwrap(),
+        );
+        let manager = AudioManager::new(
+            AudioManagerOptions {
+                is_disabled: true,
+                use_system_default_audio: false,
+                transcription_engine: Arc::new(AudioTranscriptionEngine::Disabled),
+                ..Default::default()
+            },
+            db,
+        )
+        .await
+        .unwrap();
+        // 仅注入假引擎与配置快照，不启用真实模型或设备。
+        manager.options.write().await.is_disabled = false;
+        let drops = Arc::new(AtomicUsize::new(0));
+        *manager.vad_engine.lock().await = Box::new(TrackedVad(drops.clone()));
+        let mut requested = manager.options.read().await.clone();
+        requested.vad_engine = VadEngineEnum::WebRtc;
+
+        let vad = manager.vad_engine.lock().await;
+        let mut update = Box::pin(manager.apply_options(requested.clone()));
+        assert!(futures::poll!(&mut update).is_pending());
+        assert!(
+            manager.options.try_write().is_ok(),
+            "等待整块 VAD 时不得占住 options 锁"
+        );
+        drop(update);
+        drop(vad);
+
+        // 读锁允许旧实现取快照并换 VAD，但阻止最后的配置写入。
+        let current = manager.options.read().await;
+        let mut update = Box::pin(manager.apply_options(requested.clone()));
+        assert!(futures::poll!(&mut update).is_pending());
+        drop(update);
+        assert!(matches!(current.vad_engine, VadEngineEnum::Silero));
+        assert!(!current.is_disabled);
+        drop(current);
+        assert_eq!(drops.load(Ordering::SeqCst), 0, "取消不得提前替换旧 VAD");
+        assert_eq!(manager.vad_engine.lock().await.frame_size(), 512);
+
+        manager.apply_options(requested).await.unwrap();
+        assert!(matches!(
+            manager.options.read().await.vad_engine,
+            VadEngineEnum::WebRtc
+        ));
+        assert_eq!(drops.load(Ordering::SeqCst), 1);
+        assert_eq!(manager.vad_engine.lock().await.frame_size(), 480);
+    }
+
+    #[tokio::test]
+    async fn t026_manager_clones_keep_recovery_until_last_release() {
+        use crate::vad::VadEngineEnum;
+        use tokio::sync::oneshot;
+
+        struct OnDrop(Option<oneshot::Sender<()>>);
+        impl Drop for OnDrop {
+            fn drop(&mut self) {
+                // 用信号观察 pending future 确实释放，而非仅请求 abort。
+                if let Some(send) = self.0.take() {
+                    let _ = send.send(());
+                }
+            }
+        }
+
+        for handler_holds_vad in [false, true] {
+            let db = Arc::new(
+                DatabaseManager::new("sqlite::memory:", Default::default())
+                    .await
+                    .unwrap(),
+            );
+            let manager = AudioManager::new(
+                AudioManagerOptions {
+                    is_disabled: true,
+                    vad_engine: VadEngineEnum::WebRtc,
+                    use_system_default_audio: false,
+                    transcription_engine: Arc::new(AudioTranscriptionEngine::Disabled),
+                    ..Default::default()
+                },
+                db,
+            )
+            .await
+            .unwrap();
+            let (cancelled, mut observed) = oneshot::channel();
+            let (started, loading) = oneshot::channel();
+            let loads = Arc::new(AtomicUsize::new(0));
+            let calls = loads.clone();
+            *manager.vad_engine.lock().await = super::super::vad_recovery::configured_vad(
+                &VadEngineEnum::Silero,
+                false,
+                move || {
+                    calls.fetch_add(1, Ordering::SeqCst);
+                    async move {
+                        let _on_drop = OnDrop(Some(cancelled));
+                        let _ = started.send(());
+                        std::future::pending().await
+                    }
+                },
+            );
+            tokio::time::timeout(Duration::from_secs(5), loading)
+                .await
+                .unwrap()
+                .unwrap();
+            assert_eq!(loads.load(Ordering::SeqCst), 1);
+            assert_eq!(manager.vad_engine.lock().await.frame_size(), 480);
+
+            if handler_holds_vad {
+                // 模拟接收循环持有 VAD；走真实 manager Drop 的 handle.abort() 分支。
+                let vad = manager.vad_engine.clone();
+                let (started, running) = oneshot::channel();
+                *manager.recording_receiver_handle.write().await = Some(tokio::spawn(async move {
+                    let _vad = vad;
+                    let _ = started.send(());
+                    std::future::pending::<()>().await;
+                }));
+                tokio::time::timeout(Duration::from_secs(5), running)
+                    .await
+                    .unwrap()
+                    .unwrap();
+            }
+            let weak = Arc::downgrade(&manager.vad_engine);
+            let clone = manager.clone();
+            assert_eq!(weak.strong_count(), if handler_holds_vad { 3 } else { 2 });
+            drop(manager);
+            tokio::task::yield_now().await;
+            assert_eq!(weak.strong_count(), if handler_holds_vad { 2 } else { 1 });
+            assert!(matches!(
+                observed.try_recv(),
+                Err(oneshot::error::TryRecvError::Empty)
+            ));
+            assert_eq!(clone.vad_engine.lock().await.frame_size(), 480);
+            drop(clone);
+            tokio::time::timeout(Duration::from_secs(5), &mut observed)
+                .await
+                .unwrap()
+                .unwrap();
+            assert!(weak.upgrade().is_none());
+            assert_eq!(loads.load(Ordering::SeqCst), 1);
+        }
+    }
+
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn recovery_hands_replacement_stream_to_live_recorder_and_rejects_stale_cleanup() {
         let db = Arc::new(
@@ -3243,10 +3406,15 @@ mod tests {
             let fresh = dir.path().join("Mic (input)_2026-09-23_11-00-00.mp4");
             server.reset().await;
             Mock::given(method("POST"))
-                .respond_with(ResponseTemplate::new(200).set_body_json(serde_json::json!({
-                    "text": "recovered durable audio"
-                })).set_delay(Duration::from_secs(1)))
-                .mount(&server).await;
+                .respond_with(
+                    ResponseTemplate::new(200)
+                        .set_body_json(serde_json::json!({
+                            "text": "recovered durable audio"
+                        }))
+                        .set_delay(Duration::from_secs(1)),
+                )
+                .mount(&server)
+                .await;
             // Restart the worker against the same durable pending records.
             let worker = manager.start_reconciliation_handler().await;
             let cancellation = worker.abort_handle();

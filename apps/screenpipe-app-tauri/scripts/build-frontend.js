@@ -32,6 +32,7 @@ import fs from 'fs/promises'
 import os from 'os'
 import path from 'path'
 import { prepareLocalization } from './i18n/prepare.mjs'
+import { ensureMcpBundleStage } from './stage-mcp-bundle.ts'
 
 const appRoot = path.resolve(__dirname, '..')
 const outDir = path.join(appRoot, 'out')
@@ -189,7 +190,9 @@ async function pruneCache() {
 	}
 }
 
-async function main() {
+async function main({ stageMcpBundle = ensureMcpBundleStage } = {}) {
+	// 随包 MCP 必须先于 out/ 与磁盘缓存的任何早退分支完成校验。
+	await stageMcpBundle()
 	// Finalize the generated bundle before inspecting any frontend artifact cache.
 	const localization = await prepareLocalization()
 	const forced = ['1', 'true'].includes(String(process.env.SCREENPIPE_FORCE_FRONTEND_BUILD).toLowerCase())

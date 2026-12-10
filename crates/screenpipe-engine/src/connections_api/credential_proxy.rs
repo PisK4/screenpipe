@@ -386,30 +386,57 @@ pub(super) async fn connection_proxy(
         .await
         .ok()
         .flatten();
-    let oauth_json = screenpipe_connect::oauth::load_oauth_json(
-        state.secret_store.as_deref(),
-        &id,
-        instance_ref,
-    )
-    .await;
-    // Use get_valid_token_instance (not read_oauth_token_instance) so expired
-    // access tokens are transparently refreshed via the stored refresh_token.
-    // Before this fix the proxy would surface "no credentials found" and 401
-    // for any connection with an expired token, even though the refresh was
-    // a single round-trip away.
     let http_client = build_default_client();
-    let oauth_token = screenpipe_connect::oauth::get_valid_token_instance(
-        state.secret_store.as_deref(),
-        &http_client,
-        &id,
-        instance_ref,
-    );
+    let (oauth_json, oauth_token) = if id == "zendesk" {
+        // 租户与 Bearer 只读同一完整快照，失败不能转成手工 Basic。
+        let snapshot = match screenpipe_connect::oauth::user_app::load_zendesk_oauth_json(
+            state.secret_store.as_deref(),
+            &http_client,
+            instance_ref,
+            creds
+                .as_ref()
+                .and_then(|v| v.get("subdomain"))
+                .and_then(Value::as_str),
+        )
+        .await
+        {
+            Ok(snapshot) => snapshot,
+            Err(error) => {
+                return (
+                    StatusCode::UNAUTHORIZED,
+                    Json(json!({"error": error.to_string()})),
+                )
+                    .into_response();
+            }
+        };
+        let token = snapshot
+            .as_ref()
+            .and_then(|v| v["access_token"].as_str())
+            .map(str::to_owned);
+        (snapshot, token)
+    } else {
+        let json = screenpipe_connect::oauth::load_oauth_json(
+            state.secret_store.as_deref(),
+            &id,
+            instance_ref,
+        )
+        .await;
+        // 其余 provider 保留既有自动刷新与元数据读取路线。
+        let token = screenpipe_connect::oauth::get_valid_token_instance(
+            state.secret_store.as_deref(),
+            &http_client,
+            &id,
+            instance_ref,
+        )
+        .await;
+        (json, token)
+    };
 
     // Resolve auth
     let auth = resolve_auth(
         &proxy_cfg.auth,
         creds.as_ref(),
-        oauth_token.await.as_deref(),
+        oauth_token.as_deref(),
         oauth_json.as_ref(),
     );
 
@@ -673,5 +700,275 @@ pub(super) async fn connection_config(
             StatusCode::BAD_REQUEST,
             Json(json!({ "error": e.to_string() })),
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::{to_bytes, Body};
+    use axum::http::{Method, Request};
+    use screenpipe_connect::connections::browser::BrowserRegistry;
+    use screenpipe_connect::connections::{build_default_client, ConnectionManager, ProxyAuth};
+    use screenpipe_connect::whatsapp::WhatsAppGateway;
+    use sha2::{Digest, Sha256};
+    use std::sync::Arc;
+    use tempfile::TempDir;
+    use tokio::sync::Mutex;
+    use tower::ServiceExt;
+
+    const ZENDESK_APP_KEY: &str = "oauth-app:zendesk";
+    const ZENDESK_CLIENT_ID: &str = "engine-test-client";
+    // 合成哨兵：只用于断言错误正文不回显 access/refresh/手工 secret。
+    const ACCESS_TOKEN: &str = "synthetic-access-token-sentinel";
+    const REFRESH_TOKEN: &str = "synthetic-refresh-token-sentinel";
+    const MANUAL_SECRET: &str = "synthetic-manual-secret-sentinel";
+    const CHANGED: &str = "OAuth app token changed Zendesk tenant; authorize again";
+
+    async fn memory_store() -> Arc<SecretStore> {
+        let pool = sqlx::SqlitePool::connect(":memory:").await.unwrap();
+        Arc::new(SecretStore::new(pool, None).await.unwrap())
+    }
+
+    fn fingerprint(client_id: &str) -> String {
+        // 按合同独立复算 app 指纹，不调用被测绑定函数。
+        let identity = serde_json::to_vec(&(
+            "user-app-v1",
+            "zendesk",
+            client_id,
+            "https://{subdomain}.zendesk.com/oauth/tokens",
+            false,
+        ))
+        .unwrap();
+        format!("{:x}", Sha256::digest(identity))
+    }
+
+    fn binding(fingerprint: &str, subdomain: &str) -> String {
+        // 按合同独立复算租户绑定，避免用待测 loader 自证。
+        let identity = serde_json::to_vec(&(
+            "user-app-zendesk-v1",
+            fingerprint,
+            format!("https://{subdomain}.zendesk.com/oauth/tokens"),
+        ))
+        .unwrap();
+        format!("{:x}", Sha256::digest(identity))
+    }
+
+    fn bound_token(subdomain: &str) -> Value {
+        // 不带 expires_at：有效 access，代理读取时不会触发刷新网络。
+        json!({
+            "access_token": ACCESS_TOKEN,
+            "refresh_token": REFRESH_TOKEN,
+            "token_type": "Bearer",
+            "subdomain": subdomain,
+            "_screenpipe_oauth_app": binding(&fingerprint(ZENDESK_CLIENT_ID), subdomain),
+        })
+    }
+
+    async fn seed_app(store: &SecretStore) {
+        store
+            .set_json(
+                ZENDESK_APP_KEY,
+                &json!({"client_id": ZENDESK_CLIENT_ID, "client_secret": null}),
+            )
+            .await
+            .unwrap();
+    }
+
+    async fn seed_bound_token(store: &SecretStore, subdomain: &str) {
+        seed_app(store).await;
+        store
+            .set_json(
+                &format!("oauth:zendesk:{subdomain}"),
+                &bound_token(subdomain),
+            )
+            .await
+            .unwrap();
+    }
+
+    async fn router_with_store(
+        store: Arc<SecretStore>,
+    ) -> (Router<()>, Arc<Mutex<ConnectionManager>>, TempDir) {
+        let dir = TempDir::new().unwrap();
+        let screenpipe_dir = dir.path().to_path_buf();
+        let cm = Arc::new(Mutex::new(ConnectionManager::new(
+            screenpipe_dir.clone(),
+            Some(store.clone()),
+        )));
+        let wa = Arc::new(Mutex::new(WhatsAppGateway::new(screenpipe_dir.clone())));
+        let app = crate::connections_api::router(
+            cm.clone(),
+            wa,
+            screenpipe_dir,
+            Some(store),
+            crate::routes::browser::BrowserBridge::new(),
+            BrowserRegistry::new(),
+            None,
+        );
+        (app, cm, dir)
+    }
+
+    async fn call_proxy(app: &Router<()>, uri: &str) -> (StatusCode, Value, String) {
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .method(Method::GET)
+                    .uri(uri)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        let status = response.status();
+        let bytes = to_bytes(response.into_body(), usize::MAX).await.unwrap();
+        let text = String::from_utf8_lossy(&bytes).to_string();
+        let value = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+        (status, value, text)
+    }
+
+    fn assert_no_synthetic_secrets(text: &str) {
+        assert!(!text.contains(ACCESS_TOKEN), "leaked access token: {text}");
+        assert!(
+            !text.contains(REFRESH_TOKEN),
+            "leaked refresh token: {text}"
+        );
+        assert!(
+            !text.contains(MANUAL_SECRET),
+            "leaked manual secret: {text}"
+        );
+    }
+
+    #[tokio::test]
+    async fn zendesk_proxy_rejects_bad_token_binding_without_leaking_secrets() {
+        let store = memory_store().await;
+        seed_app(&store).await;
+        store
+            .set_json(
+                "oauth:zendesk:acme",
+                &json!({
+                    "access_token": ACCESS_TOKEN,
+                    "refresh_token": REFRESH_TOKEN,
+                    "token_type": "Bearer",
+                    "subdomain": "acme",
+                    "_screenpipe_oauth_app": "not-the-contract-binding",
+                }),
+            )
+            .await
+            .unwrap();
+        let (app, _cm, _dir) = router_with_store(store).await;
+        let (status, value, text) =
+            call_proxy(&app, "/zendesk/proxy/api/v2/users/me.json?instance=acme").await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{text}");
+        assert_eq!(
+            value["error"],
+            json!("OAuth app changed; authorize again with your app")
+        );
+        assert_no_synthetic_secrets(&text);
+    }
+
+    #[tokio::test]
+    async fn zendesk_proxy_rejects_manual_subdomain_conflict_without_basic_fallback() {
+        let store = memory_store().await;
+        seed_bound_token(&store, "acme").await;
+        let (app, cm, _dir) = router_with_store(store).await;
+        cm.lock()
+            .await
+            .connect_instance(
+                "zendesk",
+                Some("acme"),
+                serde_json::from_value(json!({
+                    "subdomain": "other",
+                    "email": "agent@example.test",
+                    "api_token": MANUAL_SECRET,
+                }))
+                .unwrap(),
+            )
+            .await
+            .unwrap();
+        let (status, value, text) =
+            call_proxy(&app, "/zendesk/proxy/api/v2/users/me.json?instance=acme").await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{text}");
+        assert_eq!(value["error"], json!(CHANGED));
+        assert_no_synthetic_secrets(&text);
+    }
+
+    #[tokio::test]
+    async fn zendesk_proxy_rejects_explicit_instance_conflict_without_leaking_secrets() {
+        let store = memory_store().await;
+        seed_bound_token(&store, "alpha").await;
+        let (app, _cm, _dir) = router_with_store(store).await;
+        let (status, value, text) =
+            call_proxy(&app, "/zendesk/proxy/api/v2/users/me.json?instance=beta").await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{text}");
+        assert_eq!(value["error"], json!(CHANGED));
+        assert_no_synthetic_secrets(&text);
+    }
+
+    #[tokio::test]
+    async fn zendesk_proxy_rejects_ambiguous_accounts_without_leaking_secrets() {
+        let store = memory_store().await;
+        seed_app(&store).await;
+        for subdomain in ["alpha", "beta"] {
+            store
+                .set_json(
+                    &format!("oauth:zendesk:{subdomain}"),
+                    &bound_token(subdomain),
+                )
+                .await
+                .unwrap();
+        }
+        // 默认槽放过期且不可恢复的 token，避免落到文件系统或单实例快路径。
+        store
+            .set_json(
+                "oauth:zendesk",
+                &json!({"access_token": "expired", "expires_at": 1}),
+            )
+            .await
+            .unwrap();
+        let (app, _cm, _dir) = router_with_store(store).await;
+        let (status, value, text) = call_proxy(&app, "/zendesk/proxy/api/v2/users/me.json").await;
+        assert_eq!(status, StatusCode::UNAUTHORIZED, "{text}");
+        assert_eq!(value["error"], json!(CHANGED));
+        assert_no_synthetic_secrets(&text);
+    }
+
+    #[tokio::test]
+    async fn zendesk_bound_snapshot_drives_both_url_and_bearer() {
+        let store = memory_store().await;
+        seed_bound_token(&store, "acme").await;
+        let snapshot = screenpipe_connect::oauth::user_app::load_zendesk_oauth_json(
+            Some(store.as_ref()),
+            &build_default_client(),
+            Some("acme"),
+            None,
+        )
+        .await
+        .unwrap()
+        .expect("bound Zendesk snapshot");
+        assert_eq!(snapshot["access_token"], json!(ACCESS_TOKEN));
+        assert_eq!(snapshot["subdomain"], json!("acme"));
+        let base_url = resolve_base_url(
+            "https://{subdomain}.zendesk.com/api/v2",
+            None,
+            Some(&snapshot),
+        )
+        .unwrap();
+        assert_eq!(base_url, "https://acme.zendesk.com/api/v2");
+        match resolve_auth(
+            &ProxyAuth::BasicAuth {
+                username_key: "email",
+                password_key: "api_token",
+            },
+            None,
+            snapshot["access_token"].as_str(),
+            Some(&snapshot),
+        ) {
+            ResolvedAuth::Header(name, value) => {
+                assert_eq!(name, "Authorization");
+                assert_eq!(value, format!("Bearer {ACCESS_TOKEN}"));
+            }
+            _ => panic!("expected Bearer auth from the bound snapshot"),
+        }
     }
 }

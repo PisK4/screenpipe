@@ -10,3 +10,8 @@
 
 # WER helper DLL staged by pre_build.js for Tauri bundling (Windows)
 /wer/
+
+# First-party MCP bundle staged by scripts/stage-mcp-bundle.ts
+/mcp/
+/.mcp-stage-*/
+/.mcp-backup-*/

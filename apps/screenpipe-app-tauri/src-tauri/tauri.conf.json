@@ -37,7 +37,8 @@
     ],
     "resources": [
       "assets/*",
-      "PermissionFlow_PermissionFlow.bundle"
+      "PermissionFlow_PermissionFlow.bundle",
+      "mcp"
     ],
     "macOS": {
       "entitlements": "entitlements.plist",

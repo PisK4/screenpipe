@@ -9,6 +9,7 @@ import {
   copyLinuxPayload,
   validateLinuxPayload,
 } from "./linux-payload.ts";
+import { validateMcpPayload } from "./mcp-payload.ts";
 import {
   CLI_ROOT,
   LOG_DIR,
@@ -107,6 +108,8 @@ function copyPackages(version: string): string {
     fs.cpSync(path.join(CLI_ROOT, pkg.dir), path.join(stagedCliRoot, pkg.dir), {
       recursive: true,
       force: true,
+      // MCP 只接受本次 binary 的相邻供给，不继承仓内残留产物。
+      filter: (source) => source !== path.join(CLI_ROOT, pkg.dir, "bin/mcp"),
     });
   }
 
@@ -129,7 +132,7 @@ function copyPackages(version: string): string {
   return stagedCliRoot;
 }
 
-function stageBinaries(stagedCliRoot: string, binaryPath: string, host: PlatformPackage): void {
+async function stageBinaries(stagedCliRoot: string, binaryPath: string, host: PlatformPackage): Promise<void> {
   if (!fs.existsSync(binaryPath)) fail(`binary does not exist: ${binaryPath}`);
 
   for (const pkg of PACKAGES) {
@@ -143,10 +146,16 @@ function stageBinaries(stagedCliRoot: string, binaryPath: string, host: Platform
         fs.existsSync(path.join(sourceBin, entry.path.replace(/^bin\//, ""))),
       );
     if (hasCompleteLinuxPayload) {
-      copyLinuxPayload(sourceBin, path.dirname(binPath));
+      await copyLinuxPayload(sourceBin, path.dirname(binPath));
     } else if (pkg === host) {
       fs.copyFileSync(binaryPath, binPath);
       if (process.platform !== "win32") fs.chmodSync(binPath, 0o755);
+      if (await validateMcpPayload(path.join(sourceBin, "mcp"))) {
+        fs.cpSync(path.join(sourceBin, "mcp"), path.join(path.dirname(binPath), "mcp"), {
+          recursive: true,
+          preserveTimestamps: true,
+        });
+      }
     } else if (pkg.bin.endsWith(".exe")) {
       fs.writeFileSync(binPath, "screenpipe placeholder for local npm smoke tests\n");
     } else {
@@ -176,7 +185,7 @@ function stageBinaries(stagedCliRoot: string, binaryPath: string, host: Platform
   }
 }
 
-export function validateStage(stagedCliRoot: string, host: PlatformPackage): void {
+export async function validateStage(stagedCliRoot: string, host: PlatformPackage): Promise<void> {
   const wrapperJson = readJson(path.join(stagedCliRoot, WRAPPER.dir, "package.json"));
   if (wrapperJson.bin?.screenpipe !== WRAPPER.bin) {
     fail("wrapper package must expose bin.screenpipe = lib/cli.js");
@@ -197,7 +206,9 @@ export function validateStage(stagedCliRoot: string, host: PlatformPackage): voi
     if (pkg === host && process.platform !== "win32" && (fs.statSync(binPath).mode & 0o111) === 0) {
       fail(`${pkg.name} host binary is not executable`);
     }
-    if (pkg.os === "linux") validateLinuxPayload(path.join(stagedCliRoot, pkg.dir));
+    const packageRoot = path.join(stagedCliRoot, pkg.dir);
+    if (pkg.os === "linux") await validateLinuxPayload(packageRoot);
+    else await validateMcpPayload(path.join(packageRoot, "bin/mcp"));
   }
 }
 
@@ -207,7 +218,7 @@ export function defaultBinaryPath(): string {
   return path.join(REPO_ROOT, "target", host.cargoTarget, "release", `screenpipe${ext}`);
 }
 
-export function cmdStage(args: Args): void {
+export async function cmdStage(args: Args): Promise<void> {
   const binary = args.binary ? repoPath(String(args.binary)) : defaultBinaryPath();
   if (!fs.existsSync(binary)) {
     fail(`binary not found at ${binary}\nrun \`bun run build\` first, or pass --binary <path>`);
@@ -215,9 +226,13 @@ export function cmdStage(args: Args): void {
 
   const version = versionFromArgs(args);
   const host = hostPackage();
+  await validateMcpPayload(path.join(path.dirname(binary), "mcp"), false, {
+    packageRoot: path.join(REPO_ROOT, "packages/screenpipe-mcp"),
+  });
+  // 相邻供给先验证内容与仓内版本，再清理旧 stage；模板 MCP 不参与复制。
   const stagedCliRoot = copyPackages(version);
-  stageBinaries(stagedCliRoot, binary, host);
-  validateStage(stagedCliRoot, host);
+  await stageBinaries(stagedCliRoot, binary, host);
+  await validateStage(stagedCliRoot, host);
   writeJson(STATE_FILE, {
     version,
     stagedCliRoot,

@@ -23,11 +23,13 @@ vi.mock("@/lib/utils/tauri", () => ({
   },
 }));
 
+const PINNED_REF = "6e83444ffacecd38b93d1be8381967de84a427f6";
 const skills: RegistrySkill[] = [
   {
     name: "PDF",
     description: "Work with PDF documents.",
     repo: "anthropics/skills",
+    git_ref: PINNED_REF,
     path: "skills/pdf",
     source: "anthropic",
     featured: true,
@@ -36,6 +38,7 @@ const skills: RegistrySkill[] = [
   {
     name: "MCP Builder",
     repo: "anthropics/skills",
+    git_ref: PINNED_REF,
     path: "skills/mcp-builder",
     source: "anthropic",
     imported: false,
@@ -100,13 +103,28 @@ describe("ProviderSkillCatalog", () => {
     await waitFor(() => {
       expect(mocks.installRegistrySkill).toHaveBeenCalledWith(
         "anthropics/skills",
-        "main",
+        PINNED_REF,
         "skills/pdf",
         "PDF",
       );
       expect(onInstalled).toHaveBeenCalledTimes(1);
       expect(screen.getAllByText("Added")).toHaveLength(2);
     });
+  });
+
+  it.each([undefined, "", "main"])("blocks unpinned ref %s without calling the installer", async (git_ref) => {
+    mocks.fetchSkillsRegistry.mockResolvedValueOnce({
+      status: "ok",
+      data: [{ ...skills[0], git_ref }],
+    });
+    render(<ProviderSkillCatalog />);
+
+    await screen.findByRole("heading", { name: "PDF" });
+    const install = screen.getByRole("button", { name: "Install" });
+    expect(install).toBeDisabled();
+    expect(screen.getByText("Missing pinned version")).toBeInTheDocument();
+    fireEvent.click(install);
+    expect(mocks.installRegistrySkill).not.toHaveBeenCalled();
   });
 
   it("keeps a failed install in place with a retry action", async () => {

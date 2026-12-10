@@ -13,6 +13,10 @@ export function createScreenpipeClient({ baseUrl, clientName }: {
   ensureApiKey(): Promise<string>;
   callAPI(endpoint: string, options?: RequestInit): Promise<Response>;
 } {
+  const localOnly = process.env.SCREENPIPE_MCP_LOCAL_ONLY === "1";
+  const explicitApiKey = () => process.env.SCREENPIPE_LOCAL_API_KEY ||
+    (!localOnly ? process.env.SCREENPIPE_API_KEY : "") || "";
+
   // Discover the local API key, in priority order:
   //
   //   1. env vars set by the launcher (Claude Desktop config, terminal, etc.)
@@ -33,8 +37,13 @@ export function createScreenpipeClient({ baseUrl, clientName }: {
   // If all 4 miss we log a loud stderr warning so it surfaces in the host's
   // MCP log instead of the user just seeing 403s with no explanation.
   async function discoverApiKey(): Promise<string> {
-    const envKey = process.env.SCREENPIPE_LOCAL_API_KEY || process.env.SCREENPIPE_API_KEY;
+    const envKey = explicitApiKey();
     if (envKey) return envKey;
+    // 随包启动不借用旧 cloud key，也不调用可能下载包的 CLI 发现链。
+    if (localOnly) {
+      process.stderr.write("[screenpipe-mcp] local-only mode requires SCREENPIPE_LOCAL_API_KEY. Set the local API key in the launcher environment; CLI discovery is disabled.\n");
+      return "";
+    }
 
     // eslint-disable-next-line @typescript-eslint/no-var-requires
     const os = require("os");
@@ -192,7 +201,7 @@ export function createScreenpipeClient({ baseUrl, clientName }: {
   // Now: the env var is the only synchronous check. Everything else is deferred
   // to the first tool call via ensureApiKey(), so the stdio transport attaches
   // immediately regardless of key state.
-  let API_KEY = process.env.SCREENPIPE_LOCAL_API_KEY || process.env.SCREENPIPE_API_KEY || "";
+  let API_KEY = explicitApiKey();
   let apiKeyDiscovery: Promise<string> | null = null;
 
   // Resolve the local API key on demand, memoizing the (possibly slow) discovery

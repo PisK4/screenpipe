@@ -278,6 +278,10 @@ fn restart_after_database_fault() -> anyhow::Result<()> {
 }
 
 fn main() -> anyhow::Result<()> {
+    if let Err(error) = screenpipe_engine::cli::mcp_bundle::initialize_runtime_env() {
+        eprintln!("[screenpipe] bundled MCP identity unavailable: {error}");
+    }
+
     #[cfg(feature = "heap-prof")]
     let _profiler = dhat::Profiler::new_heap();
 
@@ -1767,20 +1771,8 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
 
         info!("starting async PII reconciliation worker (destructive overwrite of source columns)");
 
-        // Pipeline: regex pre-pass + AI fallback. Regex catches
-        // structural PII deterministically and on-device. AI step
-        // resolves to (preference order):
-        //   1. v45_phase3 ONNX (xlm-roberta-base fine-tune, INT8, ~278 MB,
-        //      9 ms p50 on CPU, CoreML on macOS / DirectML on Windows
-        //      via the redact-onnx-* CI feature). First run downloads
-        //      from huggingface.co/screenpipe/pii-redactor under
-        //      v45_phase3_onnx/. Same checkpoint the desktop app's own
-        //      worker uses, so outputs match across surfaces.
-        //   2. Legacy opf-rs (candle, OPF v6, ~74 ms p50 on Mac CPU,
-        //      ~2.8 GB) if v45 ONNX isn't compiled in or the download
-        //      fails.
-        //   3. Regex-only otherwise (still destructive — overwrites
-        //      regex-redacted text into the source columns).
+        // regex 预处理后依次尝试 v50_distilled6l ONNX 与 OPF v6。
+        // 两组模型在后台校验和获取；均不可用时保留 regex-only 的原有写回行为。
         let pool = db.pool.clone();
         let frame_storage_db = Arc::clone(&db);
         let writer = db.coordinated_writer();
@@ -1812,15 +1804,12 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
             // this policy.
             let policy = TextRedactionPolicy::from_labels(&labels);
             info!(
-                "fetching v45 phase 3 ONNX text redactor (~278 MB INT8 on first run, \
-                 cached at ~/.screenpipe/models/v45_phase3_onnx/)"
+                "正在校验或获取 v50_distilled6l ONNX 文本模型（权重约 114 MB，\
+                 缓存 ~/.screenpipe/models/v50_distilled6l/）"
             );
             let pipeline = match OnnxRedactor::load_or_download(OnnxConfig::default()).await {
                 Ok(adapter) => {
-                    info!(
-                        "text-PII AI step: local v45_phase3 ONNX — same checkpoint as the \
-                         desktop app worker, sub-10 ms p50 on CPU"
-                    );
+                    info!("文本 PII AI 已启用本地 v50_distilled6l ONNX，与桌面使用同一固定制品");
                     let ai: Arc<dyn Redactor> = Arc::new(adapter);
                     Pipeline::regex_then_ai(
                         ai,
@@ -1832,8 +1821,7 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
                 }
                 Err(onnx_err) => {
                     tracing::warn!(
-                        "couldn't load v45 phase 3 ONNX redactor ({onnx_err}); falling back \
-                         to OPF v6 candle"
+                        "无法加载 v50_distilled6l ONNX（{onnx_err}），尝试 OPF v6 candle"
                     );
                     info!(
                         "fetching local OPF v6 checkpoint (~2.8 GB on first run, cached at \
@@ -1861,8 +1849,8 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
                         }
                         Err(e) => {
                             tracing::warn!(
-                                "text-PII AI step disabled — both v45 ONNX and opf-rs \
-                                 unavailable ({e}). Worker will run regex-only."
+                                "v50_distilled6l ONNX 与 opf-rs 均不可用（{e}），\
+                                 文本 PII worker 保持 regex-only。"
                             );
                             Pipeline::regex_only_with_policy(policy.clone())
                         }
@@ -1970,7 +1958,7 @@ async fn run(cli: Cli, record_arg_sources: RecordArgSources) -> anyhow::Result<(
                     tracing::warn!(
                         "image-PII redaction enabled but couldn't load model; skipping: {e}. \
                          check network reachability to huggingface.co or pre-stage \
-                         rfdetr_v9.onnx at ~/.screenpipe/models/."
+                         rfdetr_v38.onnx at ~/.screenpipe/models/."
                     );
                 }
             }

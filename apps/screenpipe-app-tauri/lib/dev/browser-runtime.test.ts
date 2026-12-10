@@ -178,7 +178,16 @@ describe("browser development runtime", () => {
       "Playwright",
     ]);
 
-    invoke("install_registry_skill", { name: "PDF" });
+    const install = {
+      name: "PDF",
+      repo: "anthropics/skills",
+      gitRef: "6e83444ffacecd38b93d1be8381967de84a427f6",
+      path: "skills/pdf",
+    };
+    expect(() => invoke("install_registry_skill", { ...install, gitRef: "main" }))
+      .toThrow("bundled catalog");
+    invoke("install_registry_skill", install);
+    expect(() => invoke("install_registry_skill", install)).toThrow("already exists");
 
     expect(invoke("fetch_skills_registry")).toEqual(
       expect.arrayContaining([
@@ -187,6 +196,16 @@ describe("browser development runtime", () => {
     );
     expect(invoke("list_imported_skills")).toEqual(
       expect.arrayContaining([expect.objectContaining({ name: "PDF" })]),
+    );
+    invoke("remove_imported_skill", { name: "pdf" });
+    expect(invoke("list_imported_skills")).not.toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: "PDF" })]),
+    );
+    expect(invoke("fetch_skills_registry")).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: "PDF", imported: false })]),
+    );
+    expect(invoke("install_registry_skill", install)).toEqual(
+      expect.objectContaining({ name: "PDF" }),
     );
   });
 

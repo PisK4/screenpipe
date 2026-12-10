@@ -58,13 +58,13 @@ afterEach(() => {
   fs.rmSync(path.dirname(STAGE_DIR), { recursive: true, force: true });
 });
 
-describe("Linux npm payload", () => {
-  test("recursive staging preserves required files, modes, and future sidecars", () => {
+describe("Linux npm payload", async () => {
+  test("recursive staging preserves required files, modes, and future sidecars", async () => {
     const root = tempDir();
     const sourceBin = completeSourceBin(root);
     const packageRoot = path.join(root, "package");
 
-    copyLinuxPayload(sourceBin, path.join(packageRoot, "bin"));
+    await copyLinuxPayload(sourceBin, path.join(packageRoot, "bin"));
 
     for (const relative of [
       "bin/screenpipe",
@@ -78,14 +78,14 @@ describe("Linux npm payload", () => {
     expect(fs.statSync(path.join(packageRoot, "bin/tesseract")).mode & 0o111).not.toBe(0);
   });
 
-  test("validation rejects the historical screenpipe-only package", () => {
+  test("validation rejects the historical screenpipe-only package", async () => {
     const packageRoot = tempDir();
     writeFixture(path.join(packageRoot, "bin/screenpipe"), true);
 
-    expect(() => validateLinuxPayload(packageRoot)).toThrow("bin/tesseract");
+    await expect(validateLinuxPayload(packageRoot)).rejects.toThrow("bin/tesseract");
   });
 
-  test("prepare-linux-release command preserves the complete artifact", () => {
+  test("prepare-linux-release command preserves the complete artifact", async () => {
     const root = tempDir();
     const sourceBin = completeSourceBin(root);
     const packageRoot = path.join(root, "package");
@@ -108,7 +108,7 @@ describe("Linux npm payload", () => {
     expect(fs.existsSync(path.join(packageRoot, "bin/future-sidecar"))).toBe(true);
   });
 
-  test("Linux package metadata declares every required payload path", () => {
+  test("Linux package metadata declares every required payload path", async () => {
     const linux = PACKAGES.find((pkg) => pkg.os === "linux");
     expect(linux?.requiredPayload).toEqual([
       "bin/screenpipe",
@@ -117,15 +117,15 @@ describe("Linux npm payload", () => {
     ]);
   });
 
-  test("local stage validation rejects missing Linux sidecars", () => {
+  test("local stage validation rejects missing Linux sidecars", async () => {
     const stagedCliRoot = tempDir();
     completeStagedCli(stagedCliRoot);
     fs.rmSync(path.join(stagedCliRoot, "screenpipe-linux-x64/bin/tesseract"));
 
-    expect(() => validateStage(stagedCliRoot, PACKAGES[0])).toThrow("bin/tesseract");
+    await expect(validateStage(stagedCliRoot, PACKAGES[0])).rejects.toThrow("bin/tesseract");
   });
 
-  test("local staging creates an explicitly fixture-only complete Linux payload", () => {
+  test("local staging creates an explicitly fixture-only complete Linux payload", async () => {
     const root = tempDir();
     const binary = path.join(root, "screenpipe");
     writeFixture(binary, true);
@@ -142,7 +142,7 @@ describe("Linux npm payload", () => {
 
     expect(result.exitCode).toBe(0);
     const linuxRoot = path.join(STAGE_DIR, "packages/cli/screenpipe-linux-x64");
-    validateLinuxPayload(linuxRoot);
+    await validateLinuxPayload(linuxRoot);
     expect(fs.readFileSync(path.join(linuxRoot, "bin/tesseract"), "utf8")).toContain(
       "fixture for local npm smoke tests",
     );
@@ -153,48 +153,48 @@ describe("Linux npm payload", () => {
     "bin/tesseract",
     "bin/tessdata/eng.traineddata",
   ]) {
-    test(`validation rejects missing and empty ${relative}`, () => {
+    test(`validation rejects missing and empty ${relative}`, async () => {
       const root = tempDir();
       const packageRoot = path.join(root, "package");
-      copyLinuxPayload(completeSourceBin(root), path.join(packageRoot, "bin"));
+      await copyLinuxPayload(completeSourceBin(root), path.join(packageRoot, "bin"));
       fs.rmSync(path.join(packageRoot, relative));
-      expect(() => validateLinuxPayload(packageRoot)).toThrow(relative);
+      await expect(validateLinuxPayload(packageRoot)).rejects.toThrow(relative);
 
       writeFixture(path.join(packageRoot, relative), relative !== "bin/tessdata/eng.traineddata");
       fs.truncateSync(path.join(packageRoot, relative), 0);
-      expect(() => validateLinuxPayload(packageRoot)).toThrow(relative);
+      await expect(validateLinuxPayload(packageRoot)).rejects.toThrow(relative);
     });
   }
 
-  test("validation rejects non-executable binaries on Unix", () => {
+  test("validation rejects non-executable binaries on Unix", async () => {
     if (process.platform === "win32") return;
     const root = tempDir();
     const packageRoot = path.join(root, "package");
-    copyLinuxPayload(completeSourceBin(root), path.join(packageRoot, "bin"));
+    await copyLinuxPayload(completeSourceBin(root), path.join(packageRoot, "bin"));
 
     for (const relative of ["bin/screenpipe", "bin/tesseract"]) {
       fs.chmodSync(path.join(packageRoot, relative), 0o644);
-      expect(() => validateLinuxPayload(packageRoot)).toThrow(relative);
+      await expect(validateLinuxPayload(packageRoot)).rejects.toThrow(relative);
       fs.chmodSync(path.join(packageRoot, relative), 0o755);
     }
   });
 
-  test("validation rejects required paths that are not regular files", () => {
+  test("validation rejects required paths that are not regular files", async () => {
     const root = tempDir();
     const packageRoot = path.join(root, "package");
-    copyLinuxPayload(completeSourceBin(root), path.join(packageRoot, "bin"));
+    await copyLinuxPayload(completeSourceBin(root), path.join(packageRoot, "bin"));
     const tesseract = path.join(packageRoot, "bin/tesseract");
     const target = path.join(packageRoot, "bin/future-sidecar");
     fs.rmSync(tesseract);
     fs.symlinkSync(target, tesseract);
 
-    expect(() => validateLinuxPayload(packageRoot)).toThrow("bin/tesseract");
+    await expect(validateLinuxPayload(packageRoot)).rejects.toThrow("bin/tesseract");
   });
 
-  test("npm pack preserves a valid self-contained Linux payload", () => {
+  test("npm pack preserves a valid self-contained Linux payload", async () => {
     const root = tempDir();
     const packageRoot = path.join(root, "source-package");
-    copyLinuxPayload(completeSourceBin(root), path.join(packageRoot, "bin"));
+    await copyLinuxPayload(completeSourceBin(root), path.join(packageRoot, "bin"));
     fs.writeFileSync(
       path.join(packageRoot, "package.json"),
       JSON.stringify({ name: "screenpipe-linux-payload-fixture", version: "1.0.0", files: ["bin"] }),
@@ -213,7 +213,7 @@ describe("Linux npm payload", () => {
     fs.mkdirSync(extracted);
     const untarred = Bun.spawnSync(["tar", "-xzf", path.join(root, filename), "-C", extracted]);
     expect(untarred.exitCode).toBe(0);
-    validateLinuxPayload(path.join(extracted, "package"));
+    await validateLinuxPayload(path.join(extracted, "package"));
     expect(fs.existsSync(path.join(extracted, "package/bin/future-sidecar"))).toBe(true);
   });
 });

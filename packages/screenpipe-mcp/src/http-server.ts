@@ -218,7 +218,8 @@ function makeFetchAPI(screenpipePort: number, client: () => McpClient) {
     /\/+$/,
     "",
   );
-  const apiKey = process.env.SCREENPIPE_LOCAL_API_KEY || process.env.SCREENPIPE_API_KEY;
+  const apiKey = process.env.SCREENPIPE_LOCAL_API_KEY ||
+    (process.env.SCREENPIPE_MCP_LOCAL_ONLY !== "1" ? process.env.SCREENPIPE_API_KEY : "");
   return async (endpoint: string, options: RequestInit = {}): Promise<Response> =>
     fetch(`${base}${endpoint}`, {
       ...options,

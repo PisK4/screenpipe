@@ -15,6 +15,7 @@ pub mod bash_env;
 pub mod chat_control;
 pub mod chat_destination;
 pub mod cli_runtime;
+pub mod mcp_bundle;
 pub mod pi;
 pub mod pi_compaction;
 pub mod worktree;

@@ -20,6 +20,7 @@ export interface RegistrySkillLike {
   description?: string;
   source?: string;
   repo: string;
+  git_ref?: string;
   path: string;
   /** App-name keywords this skill is relevant to (for usage-based ranking). */
   apps?: string[];
@@ -32,6 +33,13 @@ export interface RegistrySkillLike {
 export interface UsageApp {
   name: string;
   count?: number;
+}
+
+/** 目录安装只接受固定提交；缺失版本不能回落到可变分支。 */
+export function pinnedGitRef(skill: RegistrySkillLike): string | null {
+  return skill.git_ref && /^[0-9a-f]{40}$/.test(skill.git_ref)
+    ? skill.git_ref
+    : null;
 }
 
 const SOURCE_LABELS: Record<string, string> = {
@@ -75,6 +83,11 @@ export function skillKey(name: string): string {
     }
   }
   return out.replace(/^-+|-+$/g, "");
+}
+
+/** 安装身份取自存储目录，不用可被上游或用户改写的展示名推导。 */
+export function installedSkillKey(skill: { path: string }): string {
+  return skillKey(skill.path.split(/[\\/]/).filter(Boolean).at(-1) ?? "");
 }
 
 /** Stable display order: by source rank, then name (case-insensitive). */

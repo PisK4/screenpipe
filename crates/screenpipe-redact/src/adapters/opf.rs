@@ -92,12 +92,8 @@ fn default_model_dir() -> PathBuf {
         .join("opf-v6")
 }
 
-/// HuggingFace base URL for the canonical v6 fine-tune. Pinned to the
-/// `v6` branch so a model bump goes through a deliberate code change
-/// (URLs + expected SHA-256s + [`OPF_TEXT_VERSION`] all bumped
-/// together). v3 still lives under `main` for backward compat with
-/// installs running older app versions.
-const HF_BASE_URL: &str = "https://huggingface.co/screenpipe/pii-text-redactor/resolve/v6";
+/// 固定 v6 制品的不可变 revision；内容升级仍须同步更新摘要与模型版本。
+const HF_BASE_URL: &str = "https://huggingface.co/screenpipe/pii-text-redactor/resolve/d0a9bdccc59f07df074123ec4266a574e56a6206";
 
 /// File-by-file SHA-256 manifest for v6. Verified after every download
 /// before landing the file at its final path. If a future training run
@@ -250,99 +246,9 @@ impl OpfAdapter {
     }
 }
 
-/// Make sure `config.json` + `model.safetensors` are present at
-/// `model_dir` with the SHA-256s pinned in [`V6_FILES`]. Idempotent.
-/// Atomic semantics: each download lands at `<file>.partial`, gets
-/// verified, then renames over `<file>`. A killed process leaves at
-/// most a `.partial` that the next call cleans up.
+/// 按固定摘要验证 v6 缓存与下载；读取失败向上传递，不冒充内容不符。
 async fn ensure_checkpoint_present(model_dir: &Path) -> Result<(), RedactError> {
-    if model_dir.exists()
-        && V6_FILES.iter().all(|(name, sha)| {
-            let p = model_dir.join(name);
-            p.exists() && sha256_matches_file(&p, sha).unwrap_or(false)
-        })
-    {
-        return Ok(());
-    }
-
-    tokio::fs::create_dir_all(model_dir)
-        .await
-        .map_err(|e| RedactError::Runtime(format!("mkdir {}: {e}", model_dir.display())))?;
-
-    for (name, expected_sha) in V6_FILES {
-        let dst = model_dir.join(name);
-        if dst.exists() && sha256_matches_file(&dst, expected_sha).unwrap_or(false) {
-            continue;
-        }
-        download_one(name, expected_sha, &dst).await?;
-    }
-    Ok(())
-}
-
-async fn download_one(name: &str, expected_sha: &str, dst: &Path) -> Result<(), RedactError> {
-    let url = format!("{HF_BASE_URL}/{name}");
-    let tmp = dst.with_extension("partial");
-    let _ = tokio::fs::remove_file(&tmp).await;
-
-    tracing::info!(
-        url = %url,
-        target = %dst.display(),
-        "downloading {name} (first-run only)"
-    );
-    let resp = reqwest::Client::new()
-        .get(&url)
-        .send()
-        .await
-        .map_err(|e| RedactError::Runtime(format!("opf {name} GET: {e}")))?;
-    if !resp.status().is_success() {
-        return Err(RedactError::Runtime(format!(
-            "opf {name} returned {}",
-            resp.status()
-        )));
-    }
-    let bytes = resp
-        .bytes()
-        .await
-        .map_err(|e| RedactError::Runtime(format!("opf {name} body: {e}")))?;
-
-    let actual = hex_sha256(&bytes);
-    if actual != expected_sha {
-        return Err(RedactError::Runtime(format!(
-            "opf {name} checksum mismatch: got {actual}, want {expected_sha}"
-        )));
-    }
-
-    tokio::fs::write(&tmp, &bytes)
-        .await
-        .map_err(|e| RedactError::Runtime(format!("opf {name} write tmp: {e}")))?;
-    tokio::fs::rename(&tmp, dst)
-        .await
-        .map_err(|e| RedactError::Runtime(format!("opf {name} rename: {e}")))?;
-    tracing::info!(
-        target = %dst.display(),
-        bytes = bytes.len(),
-        "{name} ready"
-    );
-    Ok(())
-}
-
-fn hex_sha256(bytes: &[u8]) -> String {
-    use sha2::{Digest, Sha256};
-    let mut hasher = Sha256::new();
-    hasher.update(bytes);
-    let digest = hasher.finalize();
-    let mut s = String::with_capacity(64);
-    for b in digest {
-        use std::fmt::Write;
-        let _ = write!(&mut s, "{b:02x}");
-    }
-    s
-}
-
-fn sha256_matches_file(path: &Path, expected: &str) -> Result<bool, RedactError> {
-    let bytes = std::fs::read(path)
-        .map_err(|e| RedactError::Runtime(format!("read {}: {e}", path.display())))?;
-    Ok(hex_sha256(&bytes) == expected)
+    super::text_model_files::ensure_files(model_dir, HF_BASE_URL, V6_FILES).await
 }
 
 fn map_label(l: opf::SpanLabel) -> SpanLabel {
@@ -439,6 +345,16 @@ pub fn try_load_default_or_unavailable() -> Result<OpfAdapter, RedactError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn text_model_source_is_pinned_without_changing_content_version() {
+        assert_eq!(HF_BASE_URL, "https://huggingface.co/screenpipe/pii-text-redactor/resolve/d0a9bdccc59f07df074123ec4266a574e56a6206");
+        assert_eq!(OPF_TEXT_VERSION, 6);
+        assert_eq!(V6_FILES.len(), 2);
+        assert!(V6_FILES
+            .iter()
+            .all(|(_, sha)| sha.len() == 64 && sha.bytes().all(|byte| byte.is_ascii_hexdigit())));
+    }
 
     #[tokio::test]
     async fn missing_checkpoint_is_unavailable() {

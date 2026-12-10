@@ -84,8 +84,7 @@ required-features = ["onnx-cpu"]
 [features]
 default = []
 
-# Enable the ONNX-based image redactor (rfdetr) AND the v45 phase 3
-# text redactor (xlm-roberta-base BIO token classifier). CPU baseline.
+# ONNX 图像模型与 v50_distilled6l 文本分类器共用 ONNX Runtime；CPU 为基础后端。
 # NOTE: the ONNX Runtime link strategy (download a pyke prebuilt vs.
 # load-dynamic at runtime) is NOT baked in here — it is target-conditional
 # in the per-target `[target.….dependencies.ort]` entries below, because

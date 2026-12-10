@@ -64,10 +64,10 @@ pub const RUNTIME_ARG: &str = "--screenpipe-acp-runtime";
 const PROCESS_GUARD_ARG: &str = "--screenpipe-acp-process-guard";
 pub const CLOUD_API_KEY_ENV: &str = "SCREENPIPE_API_KEY";
 
-/// The latest published core screenpipe MCP server (activity-summary,
-/// search-content, update-memory). `pi::prewarm_screenpipe_mcp` seeds Bun's
-/// shared cache so normal launches do not pay the cold-install cost.
-pub const SCREENPIPE_MCP_PKG: &str = "screenpipe-mcp@latest";
+use crate::agents::mcp_bundle::{self, McpBundle};
+
+/// 随包 MCP 的逻辑身份，不作为包管理器的下载参数。
+pub use crate::agents::mcp_bundle::SCREENPIPE_MCP_PKG;
 
 /// Environment carried into the runtime process by `pi.rs` that belongs to the
 /// runtime alone and must never be inherited by any child it spawns — neither
@@ -206,6 +206,7 @@ struct RuntimeConfig {
     env: HashMap<String, String>,
     project_dir: PathBuf,
     bun_path: String,
+    mcp_bundle: Option<McpBundle>,
     preferred_auth_method: Option<String>,
     system_context: Option<String>,
     session_defaults: SessionDefaults,
@@ -379,6 +380,12 @@ impl RuntimeConfig {
             env,
             project_dir,
             bun_path,
+            mcp_bundle: mcp_bundle::from_env()
+                .map_err(|error| {
+                    eprintln!("[acp-runtime] bundled screenpipe MCP unavailable: {error}");
+                    error
+                })
+                .ok(),
             preferred_auth_method: env_nonempty("SCREENPIPE_ACP_AUTH_METHOD"),
             system_context,
             session_defaults: parse_json_env::<SessionDefaults>(
@@ -548,7 +555,15 @@ pub fn is_forbidden_acp_env(name: &str) -> bool {
     // This is the signed-in user's Screenpipe cloud JWT, not the local API
     // key. ACP adapters and client-created terminals never need it. Compare
     // case-insensitively because Windows environment keys are case-insensitive.
-    name.eq_ignore_ascii_case(CLOUD_API_KEY_ENV)
+    [
+        CLOUD_API_KEY_ENV,
+        mcp_bundle::BUNDLE_DIR_ENV,
+        mcp_bundle::BUNDLE_MANIFEST_SHA256_ENV,
+        mcp_bundle::BUNDLE_VERSION_ENV,
+        mcp_bundle::LOCAL_ONLY_ENV,
+    ]
+    .iter()
+    .any(|reserved| name.eq_ignore_ascii_case(reserved))
 }
 
 fn parse_json_env<T: serde::de::DeserializeOwned>(name: &str) -> Result<Option<T>, String> {
@@ -2260,20 +2275,22 @@ fn mcp_servers(config: &RuntimeConfig) -> Vec<McpServer> {
             servers.push(McpServer::Http(McpServerHttp::new(name, url)));
         }
     } else {
-        let mut args = vec!["x".into(), SCREENPIPE_MCP_PKG.into()];
-        let mut env = Vec::new();
-        if let Some(url) = engine_api_url() {
-            args.extend(["--screenpipe-url".into(), url.clone()]);
-            env.push(EnvVariable::new("SCREENPIPE_API_URL", url));
+        if let Some(bundle) = &config.mcp_bundle {
+            let mut args = mcp_bundle::stdio_args(bundle);
+            let mut env = vec![EnvVariable::new(mcp_bundle::LOCAL_ONLY_ENV, "1")];
+            if let Some(url) = engine_api_url() {
+                args.extend(["--screenpipe-url".into(), url.clone()]);
+                env.push(EnvVariable::new("SCREENPIPE_API_URL", url));
+            }
+            if let Some(key) = env_nonempty("SCREENPIPE_LOCAL_API_KEY") {
+                env.push(EnvVariable::new("SCREENPIPE_LOCAL_API_KEY", key));
+            }
+            servers.push(McpServer::Stdio(
+                McpServerStdio::new("screenpipe", &config.bun_path)
+                    .args(args)
+                    .env(env),
+            ));
         }
-        if let Some(key) = env_nonempty("SCREENPIPE_LOCAL_API_KEY") {
-            env.push(EnvVariable::new("SCREENPIPE_LOCAL_API_KEY", key));
-        }
-        servers.push(McpServer::Stdio(
-            McpServerStdio::new("screenpipe", &config.bun_path)
-                .args(args)
-                .env(env),
-        ));
         // Bundled companion server exposing save_artifact, list_connections,
         // etc. as MCP tools so every harness gets them. Additive next to the
         // core screenpipe server above;
@@ -2365,6 +2382,32 @@ fn mcp_servers(config: &RuntimeConfig) -> Vec<McpServer> {
     servers
 }
 
+fn core_http_mcp_command(
+    config: &RuntimeConfig,
+    bundle: &McpBundle,
+    port: u16,
+) -> std::process::Command {
+    let mut cmd = crate::no_window_command(&config.bun_path);
+    cmd.args(mcp_bundle::http_args(bundle, port))
+        .env(mcp_bundle::LOCAL_ONLY_ENV, "1")
+        .env_remove(CLOUD_API_KEY_ENV)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::inherit());
+    if let Some(engine_port) =
+        env_nonempty("SCREENPIPE_LOCAL_API_PORT").or_else(|| env_nonempty("SCREENPIPE_PORT"))
+    {
+        cmd.arg("--screenpipe-port").arg(engine_port);
+    }
+    if let Some(url) = engine_api_url() {
+        cmd.env("SCREENPIPE_API_URL", url);
+    }
+    if let Some(key) = env_nonempty("SCREENPIPE_LOCAL_API_KEY") {
+        cmd.env("SCREENPIPE_LOCAL_API_KEY", key);
+    }
+    cmd
+}
+
 fn free_loopback_port() -> Option<u16> {
     std::net::TcpListener::bind(("127.0.0.1", 0))
         .ok()
@@ -2440,32 +2483,9 @@ fn spawn_http_mcp_servers(config: &RuntimeConfig) -> Vec<std::process::Child> {
         }
     }
 
-    // Core search over http. `screenpipe-mcp --http` dispatches to the package's
-    // Streamable-HTTP server (there is no separate screenpipe-mcp-http package,
-    // only that mode). Best-effort: `bun x` may fetch it on first run, so it can
-    // lag; we still advertise it (the agent retries) rather than block on it.
-    if let Some(port) = free_loopback_port() {
-        let mut cmd = crate::no_window_command(&config.bun_path);
-        cmd.arg("x")
-            .arg(SCREENPIPE_MCP_PKG)
-            .arg("--http")
-            .arg("--port")
-            .arg(port.to_string())
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::inherit());
-        if let Some(engine_port) =
-            env_nonempty("SCREENPIPE_LOCAL_API_PORT").or_else(|| env_nonempty("SCREENPIPE_PORT"))
-        {
-            cmd.arg("--screenpipe-port").arg(engine_port);
-        }
-        if let Some(url) = &engine_url {
-            cmd.env("SCREENPIPE_API_URL", url);
-        }
-        if let Some(key) = &api_key {
-            cmd.env("SCREENPIPE_LOCAL_API_KEY", key);
-        }
-        match cmd.spawn() {
+    // 核心搜索使用与 stdio、预热相同的已校验本地入口；缺包直接省略，不下载。
+    if let (Some(bundle), Some(port)) = (&config.mcp_bundle, free_loopback_port()) {
+        match core_http_mcp_command(config, bundle, port).spawn() {
             Ok(child) => {
                 children.push(child);
                 urls.push(("screenpipe".into(), format!("http://127.0.0.1:{port}/mcp")));
@@ -4644,6 +4664,7 @@ mod tests {
             env: HashMap::new(),
             project_dir: PathBuf::from("/workspace"),
             bun_path: "/bun".into(),
+            mcp_bundle: None,
             preferred_auth_method: None,
             system_context: None,
             session_defaults: SessionDefaults::default(),
@@ -4749,8 +4770,101 @@ mod tests {
     }
 
     #[test]
-    fn screenpipe_mcp_uses_latest_published_package() {
-        assert_eq!(SCREENPIPE_MCP_PKG, "screenpipe-mcp@latest");
+    fn screenpipe_mcp_uses_fixed_bundled_package() {
+        assert_eq!(SCREENPIPE_MCP_PKG, "screenpipe-mcp@0.20.4");
+    }
+
+    #[test]
+    fn missing_mcp_bundle_omits_core_without_a_registry_fallback() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let mut config = runtime_config("claude-acp");
+        config.project_dir = dir.path().to_path_buf();
+        let names = server_names(&mcp_servers(&config));
+        assert!(!names.iter().any(|name| name == "screenpipe"));
+        assert!(names.iter().any(|name| name == "screenpipe-tools"));
+    }
+
+    #[test]
+    fn bundled_mcp_stdio_and_http_use_one_entrypoint_without_package_resolution() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let bundle = McpBundle {
+            entrypoint: dir.path().join("dist/cli.js"),
+            version: "0.20.4".into(),
+            manifest_sha256: "a".repeat(64),
+        };
+        let mut config = runtime_config("claude-acp");
+        config.project_dir = dir.path().to_path_buf();
+        config.mcp_bundle = Some(bundle.clone());
+        let servers = mcp_servers(&config);
+        let core = servers
+            .iter()
+            .find_map(|server| match server {
+                McpServer::Stdio(stdio) if stdio.name == "screenpipe" => Some(stdio),
+                _ => None,
+            })
+            .expect("local core MCP");
+        assert_eq!(core.command.to_str(), Some("/bun"));
+        assert_eq!(core.args[0], bundle.entrypoint.to_string_lossy());
+        assert!(!core
+            .args
+            .iter()
+            .any(|arg| arg == "x" || arg.contains("@latest")));
+        assert!(core
+            .env
+            .iter()
+            .any(|var| var.name == mcp_bundle::LOCAL_ONLY_ENV && var.value == "1"));
+        let cmd = core_http_mcp_command(&config, &bundle, 48851);
+        let args: Vec<_> = cmd
+            .get_args()
+            .map(|arg| arg.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(&args[..4], &mcp_bundle::http_args(&bundle, 48851));
+        assert!(cmd
+            .get_envs()
+            .any(|(name, value)| name == mcp_bundle::LOCAL_ONLY_ENV
+                && value == Some(std::ffi::OsStr::new("1"))));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn bundled_mcp_http_spawn_receives_local_args_and_no_cloud_token() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = tempfile::tempdir().expect("tempdir");
+        let bun = dir.path().join("fake-bun");
+        let audit = dir.path().join("argv-env.txt");
+        std::fs::write(&bun, "#!/bin/sh\nprintf '%s\\n' \"$@\" \"local-only=$SCREENPIPE_MCP_LOCAL_ONLY\" \"cloud=${SCREENPIPE_API_KEY-unset}\" > \"$AUDIT\"\n").unwrap();
+        std::fs::set_permissions(&bun, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let mut config = runtime_config("cursor");
+        config.bun_path = bun.to_string_lossy().into_owned();
+        let bundle = McpBundle {
+            entrypoint: dir.path().join("cli.js"),
+            version: "0.20.4".into(),
+            manifest_sha256: "a".repeat(64),
+        };
+        let mut cmd = core_http_mcp_command(&config, &bundle, 48851);
+        cmd.env("AUDIT", &audit);
+        let status = cmd.spawn().unwrap().wait().unwrap();
+        assert!(status.success());
+        let actual = std::fs::read_to_string(audit).unwrap();
+        assert!(actual.starts_with(&format!(
+            "{}\n--http\n--port\n48851\n",
+            bundle.entrypoint.display()
+        )));
+        assert!(actual.contains("local-only=1\ncloud=unset\n"));
+        assert!(!actual.contains("@latest"));
+    }
+
+    #[test]
+    fn bundle_identity_cannot_be_overridden_by_agent_env() {
+        for name in [
+            "SCREENPIPE_MCP_BUNDLE_DIR",
+            "SCREENPIPE_MCP_BUNDLE_MANIFEST_SHA256",
+            "SCREENPIPE_MCP_BUNDLE_VERSION",
+            "SCREENPIPE_MCP_LOCAL_ONLY",
+        ] {
+            assert!(is_forbidden_acp_env(name), "{name}");
+            assert!(is_forbidden_acp_env(&name.to_lowercase()), "{name}");
+        }
     }
 
     #[test]
@@ -4957,7 +5071,7 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert!(names.iter().any(|n| n == "screenpipe"));
+        assert!(!names.iter().any(|n| n == "screenpipe"));
         assert!(
             names.iter().any(|n| n == "screenpipe-tools"),
             "bundled tools server must be registered, got {names:?}"
@@ -5158,10 +5272,8 @@ mod tests {
         ];
 
         let servers = mcp_servers(&config);
-        // The built-in screenpipe server is always present; match user
-        // servers by name so the optional bundled tools server (staged only
-        // when the project dir is writable) can't shift positional indexes.
-        assert!(servers
+        // 缺少随包资源时仍转发用户 MCP，不凭空创建 registry 回退。
+        assert!(!servers
             .iter()
             .any(|s| matches!(s, McpServer::Stdio(stdio) if stdio.name == "screenpipe")));
         let linear = servers.iter().find_map(|s| match s {

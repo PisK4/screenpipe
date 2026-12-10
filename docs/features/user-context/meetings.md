@@ -1,8 +1,8 @@
 # 会议与简要音频（macOS）
 
-> 状态：partial · 最近核对：2026-11-26 · 基线：`75133e3e37ff6157fbe3511f182074cbb4b600d3`
+> 状态：partial · 最近核对：2026-12-03（仅补核 speaker 模型供给；原会议剖面未重验）· 原剖面基线：`75133e3e37ff6157fbe3511f182074cbb4b600d3`
 > 本文记录现行形态：用户如何开始/结束会议、音频如何进入实时与后台转写、日历如何参与绑定、Agent 能读到什么，以及暂停和删除的边界。目标与现状分开写；未实现或未验证的内容放在文末。
-> 证据与逐行锚点：`docs/features/user-context/evidence/2026-11-26-batch-03/meetings-calendar.md`。正文只给稳定模块路径，行号只在证据文件维护。研究为静态只读：没有运行 App、引擎、构建、产品测试或网络。
+> 证据与逐行锚点：`docs/features/user-context/evidence/2026-11-26-batch-03/meetings-calendar.md`。正文只给稳定模块路径，行号只在证据文件维护。原研究批次为静态只读，未运行 App、引擎、构建、产品测试或网络；2026-12-03 仅补 speaker 模型供给与局部测试，范围及证据见 [141 验收](../../../specs/141-rebrand-cd/acceptance.md)，不代表原会议剖面重新验收。
 >
 > 2026-11-29 补核：声音训练、说话人身份数据、转写词表和按应用排除系统音频。补核基线为 `ee4c766b3b37615989be8ef42a0ecc715906716a`，证据见[音频与环境补核](evidence/2026-11-29-batch-05/audio-environment.md)。原会议剖面和第三批证据仍对应原基线；本次没有全篇重新验收。
 
@@ -152,6 +152,8 @@ UI scan 以屏幕/AX 为主，音频或日历只用于续命；检测到会议�
 
 说话人上下文不只有名字：数据库还保存声音特征样本 `speaker_embeddings`、`speakers.centroid` 与 `embedding_count`，以及区分说话段落的 `diarization_segments` 和身份依据 `speaker_identity_evidence`。这些是用于匹配与修正的本地身份数据，不是用户身份真实无误的证明。重分配的相似传播会移动转写、会议段、特征样本、分段和身份依据的关联；不能把它理解为只改一行显示文字。[A02](evidence/2026-11-29-batch-05/audio-environment.md#a02)
 
+说话人使用的两份 ONNX 模型已固定到旧方仓库的历史 commit，并在首次缓存使用与下载落盘前校验 size／SHA-256；校验在后台，通过前不提供路径，失败保留已有文件，正确内容的 ORT 加载错误不触发删除／重下。正确缓存不会重复下载，但首次启动可能等到下一次约 30 秒刷新才启用说话人识别；记忆化后不持续复验外部文件改写。这里只完成局部合成验证，内容身份不证明模型许可或识别质量；导出来源、LICENSE／NOTICE／归属及真实录音／平台验收仍缺证，见 [141 T012 验收](../../../specs/141-rebrand-cd/acceptance.md#t012-speaker-模型固定来源与运行期内容校验2026-12-03)。
+
 ### 自定义转写词表
 
 录音设置的 Transcription Dictionary 支持添加、导入、删除词条，并提供替换词输入。后端录制配置将它保存为 `vocabularyWords`，每条后端结构为 `word` 与可选 `replace_with`；旧的字符串数组按只有 `word` 的词条兼容读取。
@@ -279,7 +281,7 @@ Finalizer 扫描“运行完成但 note 没有总结”的情况；已有总结�
 | 总结合并/恢复 | `crates/screenpipe-engine/src/meeting_summary/` |
 | 实时会议流 | `crates/screenpipe-audio/src/meeting_streaming/` |
 | 录音/转写调度 | `crates/screenpipe-audio/src/core/`、`crates/screenpipe-audio/src/audio_manager/` |
-| 声音训练与身份 | App 的 `components/settings/hooks/use-voice-training.ts`、`src-tauri/src/voice_training.rs`；engine 的 `routes/speakers.rs`；db 的 `db/speakers.rs` |
+| 声音训练与身份 | App 的 `components/settings/hooks/use-voice-training.ts`、`src-tauri/src/voice_training.rs`；engine 的 `routes/speakers.rs`；db 的 `db/speakers.rs`；模型供给与校验为 `crates/screenpipe-audio/src/speaker/models.rs`、`crates/screenpipe-audio/src/models/download.rs` |
 | 转写词表 | `crates/screenpipe-config/src/recording.rs`、engine 的 `recording_config.rs`；audio 的 `transcription/engine.rs` |
 | 应用音频排除 | App 的 `src-tauri/src/audio_exclusions.rs`；audio 的 `core/process_tap/macos.rs` |
 | 会议 UI | `apps/screenpipe-app-tauri/components/meeting-notes/`、`app/(main)/home/page.tsx` |

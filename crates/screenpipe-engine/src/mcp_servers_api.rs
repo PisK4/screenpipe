@@ -502,7 +502,7 @@ async fn oauth_callback(
             "screenpipe MCP OAuth failed: missing code",
         );
     };
-    match state.store.complete_oauth(state_value, code).await {
+    match state.store.complete_oauth(&id, state_value, code).await {
         Ok(server_id) if server_id == id => html_response(
             StatusCode::OK,
             "screenpipe MCP OAuth connected. You can close this tab.",
@@ -930,6 +930,42 @@ mod tests {
         );
         assert!(mcp_oauth_redirect_uri("linear", Some("https")).is_err());
         assert!(mcp_oauth_redirect_uri("linear", Some("screenpipe://evil")).is_err());
+    }
+
+    #[tokio::test]
+    async fn oauth_callback_rejects_missing_code_or_state_without_config_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = McpServersState {
+            store: Arc::new(McpServerStore::new(dir.path().to_path_buf(), None)),
+            session_access: None,
+        };
+        for (query, expected) in [
+            (
+                HashMap::from([("code".to_string(), "code-sentinel".to_string())]),
+                "missing state",
+            ),
+            (
+                HashMap::from([("state".to_string(), "state-sentinel".to_string())]),
+                "missing code",
+            ),
+        ] {
+            let response = oauth_callback(
+                State(state.clone()),
+                Path("oauth-test".to_string()),
+                Query(query),
+            )
+            .await;
+            assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+            let body = axum::body::to_bytes(response.into_body(), 16 * 1024)
+                .await
+                .unwrap();
+            let body = String::from_utf8(body.to_vec()).unwrap();
+            assert!(body.contains(expected));
+            assert!(!body.contains("code-sentinel"));
+            assert!(!body.contains("state-sentinel"));
+            assert!(state.store.list().await.unwrap().is_empty());
+            assert!(!dir.path().join("mcp_servers.json").exists());
+        }
     }
 
     #[test]

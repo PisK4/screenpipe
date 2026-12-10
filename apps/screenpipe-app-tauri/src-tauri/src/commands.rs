@@ -23,6 +23,14 @@ use tauri::{Emitter, Manager};
 use tauri_plugin_opener::OpenerExt;
 use tracing::{debug, error, info, warn};
 
+/// 由宿主验证后提供的本地 MCP 启动配置。
+#[derive(Debug, Clone, serde::Serialize, specta::Type)]
+pub struct McpLaunchConfig {
+    pub command: String,
+    pub args: Vec<String>,
+    pub env: std::collections::HashMap<String, String>,
+}
+
 /// Install the native timeline's action trampoline and placement listeners at
 /// app startup. Timeline attachment must not depend on whether the optional
 /// shortcut reminder happened to be shown first.
@@ -117,6 +125,104 @@ mod tests {
     /// The fallback is what makes the non-blocking read safe: a contended lock
     /// degrades to the resolved key the spawning server adopts verbatim, not to
     /// the `key: null` that originally forced the blocking `await`.
+    #[test]
+    fn mcp_launch_config_checks_clients_auth_and_non_blocking_access() {
+        let command_source = include_str!("commands.rs");
+        let command_needle = concat!("pub async fn ", "get_mcp_launch_config");
+        let command_start = command_source
+            .find(command_needle)
+            .expect("MCP launch command renamed — update this guard");
+        let command_source = &command_source[command_start..];
+        let command_end = command_source
+            .find("\n}\n")
+            .expect("unterminated MCP launch command");
+        let command = &command_source[..command_end];
+        for client in [
+            "claude",
+            "claude-code",
+            "codex",
+            "cursor",
+            "gemini",
+            "openclaw",
+            "hermes",
+            "runner",
+            "windsurf",
+            "vscode",
+            "opencode",
+            "antigravity",
+            "cline",
+            "kiro",
+            "grok",
+            "perplexity",
+            "anythingllm",
+            "msty",
+            "warp",
+        ] {
+            assert!(
+                command.contains(&format!("\"{client}\"")),
+                "MCP launch client {client} is missing from the allowlist"
+            );
+        }
+
+        let auth_check = command
+            .find("local_api_auth_required(&app_handle) && context.api_key.is_none()")
+            .expect("MCP launch must reject missing keys when authentication is required");
+        let bundle_validation = command
+            .find("tauri::async_runtime::spawn_blocking")
+            .expect("MCP bundle validation must run on a blocking thread");
+        assert!(auth_check < bundle_validation);
+        assert!(!command.contains(concat!("server.lock()", ".await")));
+
+        let recording_source = include_str!("recording.rs");
+        let context_needle = concat!("pub fn ", "local_api_context_from_app");
+        let context_start = recording_source
+            .find(context_needle)
+            .expect("local API context helper renamed — update this guard");
+        let context_source = &recording_source[context_start..];
+        let context_end = context_source
+            .find("\n}\n")
+            .expect("unterminated local API context helper");
+        let context = &context_source[..context_end];
+        assert!(context.contains("server.try_lock()"));
+        assert!(!context.contains(concat!("server.lock()", ".await")));
+
+        let auth_needle = concat!("pub(crate) fn ", "local_api_auth_required");
+        let auth_start = recording_source
+            .find(auth_needle)
+            .expect("local API auth helper renamed — update this guard");
+        let auth_source = &recording_source[auth_start..];
+        let auth_end = auth_source
+            .find("\n}\n")
+            .expect("unterminated local API auth helper");
+        let auth_source = &auth_source[..auth_end];
+        assert!(auth_source.contains("SettingsStore::get(app)"));
+        assert!(auth_source.contains("local_api_auth_required_from_store_result"));
+
+        let decision_needle = concat!("fn ", "local_api_auth_required_from_store_result");
+        let decision_start = recording_source
+            .find(decision_needle)
+            .expect("local API auth decision helper missing");
+        let decision_source = &recording_source[decision_start..];
+        let decision_end = decision_source
+            .find("\n}\n")
+            .expect("unterminated local API auth decision helper");
+        let decision = &decision_source[..decision_end];
+        assert!(decision.contains(".map(auth_required_for_settings)"));
+        assert!(decision.contains(".unwrap_or(true)"));
+
+        // 纯函数定义必须先于其他同名引用，避免源码守卫截取错误片段。
+        let decision_needle = concat!("fn ", "auth_required_for_settings");
+        let decision_start = recording_source
+            .find(decision_needle)
+            .expect("pure auth decision helper missing");
+        let decision_source = &recording_source[decision_start..];
+        let decision_end = decision_source
+            .find("\n}\n")
+            .expect("unterminated auth decision helper");
+        let decision = &decision_source[..decision_end];
+        assert!(decision.contains("store.recording.api_auth || store.recording.listen_on_lan"));
+    }
+
     #[test]
     fn contended_lock_falls_back_to_a_usable_key_not_null() {
         let config = fallback_local_api_config(Some("sp-abc123".to_string()), 3030);
@@ -301,6 +407,50 @@ pub async fn get_local_api_config(app_handle: tauri::AppHandle) -> serde_json::V
     // that the spawning server will adopt verbatim.
     let effective_port = crate::recording::local_api_context_from_app(&app_handle).port;
     fallback_local_api_config(crate::store::resolved_api_auth_key(), effective_port)
+}
+
+/// 返回宿主验证过的随包第一方 MCP 本地启动配置。
+#[tauri::command]
+#[specta::specta]
+pub async fn get_mcp_launch_config(
+    app_handle: tauri::AppHandle,
+    client: String,
+) -> Result<McpLaunchConfig, String> {
+    if !matches!(
+        client.as_str(),
+        "claude" | "claude-code" | "codex" | "cursor" | "gemini" | "openclaw"
+            | "hermes" | "runner" | "windsurf" | "vscode" | "opencode" | "antigravity"
+            | "cline" | "kiro" | "grok" | "perplexity" | "anythingllm" | "msty" | "warp"
+    ) {
+        return Err(format!("unsupported MCP client: {client}"));
+    }
+    let client_id = client;
+    let context = crate::recording::local_api_context_from_app(&app_handle);
+    if crate::recording::local_api_auth_required(&app_handle) && context.api_key.is_none() {
+        return Err("local-only MCP requires SCREENPIPE_LOCAL_API_KEY".to_string());
+    }
+    let api_key = context.api_key.clone();
+    let api_url = context.url("");
+    let (bun_path, bundle) = tauri::async_runtime::spawn_blocking(|| {
+        let bun_path = crate::pi::find_bun_executable()
+            .ok_or_else(|| "bundled Bun is unavailable; no package registry fallback is allowed".to_string())?;
+        let bundle = screenpipe_core::agents::mcp_bundle::from_env()?;
+        Ok::<_, String>((bun_path, bundle))
+    })
+    .await
+    .map_err(|error| format!("failed to validate local MCP launch: {error}"))??;
+    let launch = screenpipe_engine::cli::agent::desktop_launch_config_for_client(
+        std::path::Path::new(&bun_path),
+        &bundle,
+        api_key.as_deref(),
+        &api_url,
+        &client_id,
+    );
+    Ok(McpLaunchConfig {
+        command: launch.command,
+        args: launch.args,
+        env: launch.env.into_iter().collect(),
+    })
 }
 
 /// Get the app-local focus/notification server port.

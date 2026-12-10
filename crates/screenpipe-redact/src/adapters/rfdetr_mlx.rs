@@ -5,21 +5,15 @@
 //! RF-DETR-Nano image-PII detector via [`screenpipe_rfdetr_mlx`] —
 //! pure-Rust MLX runtime, Apple-Silicon-only.
 //!
-//! Same model as [`super::rfdetr`], different runtime: ~6× faster than
-//! the ONNX + CoreML EP path on M-series hardware (≈8 ms vs ≈54 ms p50
-//! on the bench corpus, FP32, single image). The engine prefers this
-//! adapter on Mac when the `mlx-mac` feature is on; the ONNX adapter
-//! stays as the cross-platform fallback.
+//! 此适配器沿用 v9 safetensors，不等同于 [`super::rfdetr`] 的 v38 ONNX。
+//! 桌面使用 ONNX；engine 在编入 MLX 且显式开启实验开关时才尝试本路径，
+//! 失败仍回退 ONNX。
 //!
-//! ## Weight file
+//! ## 权重文件
 //!
-//! MLX consumes safetensors, not ONNX, so this adapter ships its own
-//! download flow (mirroring [`super::rfdetr::RfdetrConfig`]): pulls
-//! `rfdetr_v9.safetensors` from
-//! `huggingface.co/screenpipe/pii-image-redactor` on first run
-//! (~108 MB), verifies SHA-256, atomic-renames into
-//! `~/.screenpipe/models/rfdetr_v9.safetensors`. Subsequent starts
-//! are instant.
+//! 从固定历史提交获取约 107 MB 的 `rfdetr_v9.safetensors`；与文本及
+//! ONNX 图像适配器共用流式下载、SHA-256 校验和独占临时文件处理。
+//! 默认缓存仍为 `~/.screenpipe/models/rfdetr_v9.safetensors`，可自定义。
 
 use std::path::{Path, PathBuf};
 
@@ -106,11 +100,9 @@ impl RfdetrMlxConfig {
             .join("rfdetr_v9.safetensors")
     }
 
-    /// HuggingFace download URL for the safetensors weights. Pinned to
-    /// `main` so a model bump goes through a deliberate code change
-    /// (URL + expected SHA-256 + [`VERSION`] all bumped together).
+    /// 固定到仍包含 v9 safetensors 的历史提交；当前 main 已删除此文件。
     pub const HF_DOWNLOAD_URL: &'static str =
-        "https://huggingface.co/screenpipe/pii-image-redactor/resolve/main/rfdetr_v9.safetensors";
+        "https://huggingface.co/screenpipe/pii-image-redactor/resolve/7494c46e333daa2df9cda56271c9dd254dfcdd52/rfdetr_v9.safetensors";
 
     /// Expected SHA-256 of the canonical `rfdetr_v9.safetensors`.
     /// Verified after every download. If a future training run
@@ -119,21 +111,8 @@ impl RfdetrMlxConfig {
     pub const EXPECTED_SHA256: &'static str =
         "6afe6974653a68a2d56efe74c13adfa6b54dd8d0cf43b8eb0603c85e0884b6e6";
 
-    /// Make sure the safetensors is present on disk. Idempotent —
-    /// does nothing if [`Self::model_path`] already exists with the
-    /// expected SHA-256. Otherwise downloads from
-    /// [`Self::HF_DOWNLOAD_URL`], verifies, atomic-renames into place.
-    ///
-    /// Atomic semantics: download lands at
-    /// `<model_path>.partial`, gets verified, then renames over
-    /// `<model_path>`. A killed process leaves at most a `.partial`
-    /// that the next call cleans up.
-    ///
-    /// Returns [`RedactError::Unavailable`] without touching the disk
-    /// if the host macOS is too old for MLX at runtime (see
-    /// [`is_runtime_supported`]) — the engine falls through to the
-    /// ONNX adapter cleanly, and we don't waste a 108 MB download on
-    /// a machine that can't use it.
+    /// 校验现有缓存，否则从固定 URL 流式下载，保留调用方指定的完整路径。
+    /// 不支持的 macOS 在磁盘操作前返回 Unavailable；失败只清理本次临时文件。
     pub async fn ensure_model_present(&self) -> Result<(), RedactError> {
         if !is_runtime_supported() {
             return Err(RedactError::Unavailable(format!(
@@ -141,80 +120,12 @@ impl RfdetrMlxConfig {
                  fall through to the ONNX adapter"
             )));
         }
-        if self.model_path.exists() && Self::sha256_matches(&self.model_path)? {
-            return Ok(());
-        }
-
-        if let Some(parent) = self.model_path.parent() {
-            tokio::fs::create_dir_all(parent)
-                .await
-                .map_err(|e| RedactError::Runtime(format!("mkdir {}: {e}", parent.display())))?;
-        }
-
-        let tmp = self.model_path.with_extension("safetensors.partial");
-        let _ = tokio::fs::remove_file(&tmp).await;
-
-        tracing::info!(
-            url = Self::HF_DOWNLOAD_URL,
-            target = %self.model_path.display(),
-            "downloading rfdetr_v9.safetensors (~108 MB) — first-run only"
-        );
-        let resp = reqwest::Client::new()
-            .get(Self::HF_DOWNLOAD_URL)
-            .send()
-            .await
-            .map_err(|e| RedactError::Runtime(format!("rfdetr-mlx download GET: {e}")))?;
-        if !resp.status().is_success() {
-            return Err(RedactError::Runtime(format!(
-                "rfdetr-mlx download returned {}",
-                resp.status()
-            )));
-        }
-        let bytes = resp
-            .bytes()
-            .await
-            .map_err(|e| RedactError::Runtime(format!("rfdetr-mlx download body: {e}")))?;
-
-        let actual = Self::hex_sha256(&bytes);
-        if actual != Self::EXPECTED_SHA256 {
-            return Err(RedactError::Runtime(format!(
-                "rfdetr-mlx download checksum mismatch: got {}, want {}",
-                actual,
-                Self::EXPECTED_SHA256
-            )));
-        }
-
-        tokio::fs::write(&tmp, &bytes)
-            .await
-            .map_err(|e| RedactError::Runtime(format!("rfdetr-mlx write tmp: {e}")))?;
-        tokio::fs::rename(&tmp, &self.model_path)
-            .await
-            .map_err(|e| RedactError::Runtime(format!("rfdetr-mlx rename: {e}")))?;
-        tracing::info!(
-            target = %self.model_path.display(),
-            bytes = bytes.len(),
-            "rfdetr_v9.safetensors ready"
-        );
-        Ok(())
-    }
-
-    fn hex_sha256(bytes: &[u8]) -> String {
-        use sha2::{Digest, Sha256};
-        let mut hasher = Sha256::new();
-        hasher.update(bytes);
-        let digest = hasher.finalize();
-        let mut s = String::with_capacity(64);
-        for b in digest {
-            use std::fmt::Write;
-            let _ = write!(&mut s, "{b:02x}");
-        }
-        s
-    }
-
-    fn sha256_matches(path: &Path) -> Result<bool, RedactError> {
-        let bytes = std::fs::read(path)
-            .map_err(|e| RedactError::Runtime(format!("read {}: {e}", path.display())))?;
-        Ok(Self::hex_sha256(&bytes) == Self::EXPECTED_SHA256)
+        super::text_model_files::ensure_file(
+            &self.model_path,
+            Self::HF_DOWNLOAD_URL,
+            Self::EXPECTED_SHA256,
+        )
+        .await
     }
 }
 
@@ -463,6 +374,39 @@ mod tests {
         let p = RfdetrMlxConfig::default_model_path();
         let s = p.to_string_lossy();
         assert!(s.contains(".screenpipe/models/rfdetr_v9.safetensors"));
+    }
+
+    #[test]
+    fn image_model_source_is_pinned_without_changing_content_version() {
+        assert_eq!(
+            RfdetrMlxConfig::HF_DOWNLOAD_URL,
+            "https://huggingface.co/screenpipe/pii-image-redactor/resolve/7494c46e333daa2df9cda56271c9dd254dfcdd52/rfdetr_v9.safetensors"
+        );
+        assert_eq!(VERSION, 9);
+        assert_eq!(
+            RfdetrMlxConfig::EXPECTED_SHA256,
+            "6afe6974653a68a2d56efe74c13adfa6b54dd8d0cf43b8eb0603c85e0884b6e6"
+        );
+    }
+
+    #[tokio::test]
+    async fn custom_model_target_is_preserved_without_loading_mlx() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("my-model.bin");
+        std::fs::create_dir(&target).unwrap();
+        let cfg = RfdetrMlxConfig {
+            model_path: target.clone(),
+            ..Default::default()
+        };
+        let supported = is_runtime_supported();
+        let result = cfg.ensure_model_present().await;
+        if supported {
+            assert!(matches!(result, Err(RedactError::Runtime(_))));
+        } else {
+            assert!(matches!(result, Err(RedactError::Unavailable(_))));
+        }
+        assert!(target.is_dir());
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 1);
     }
 
     #[test]

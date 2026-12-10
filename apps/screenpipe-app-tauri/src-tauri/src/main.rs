@@ -372,6 +372,16 @@ async fn main() {
         std::process::exit(if result.is_ok() { 0 } else { 1 });
     }
 
+    // hidden runtime 早于 Tauri setup；身份必须来自 App 编译值，不能相信启动 shell。
+    std::env::set_var(
+        screenpipe_core::agents::mcp_bundle::BUNDLE_MANIFEST_SHA256_ENV,
+        env!("SCREENPIPE_MCP_BUNDLE_MANIFEST_SHA256"),
+    );
+    std::env::set_var(
+        screenpipe_core::agents::mcp_bundle::BUNDLE_VERSION_ENV,
+        env!("SCREENPIPE_MCP_BUNDLE_VERSION"),
+    );
+
     let relaunch_home_visible = process_exit::take_relaunch_home_visibility();
     // Handle private ACP subprocess modes before Tauri initializes. The
     // protocol host lives in core; desktop contributes only schedule projection.
@@ -382,6 +392,9 @@ async fn main() {
     {
         std::process::exit(exit_code);
     }
+
+    // 普通启动只接受 Tauri 资源根；清除 shell 遗留值，校验留在后台／会话进程。
+    std::env::remove_var(screenpipe_core::agents::mcp_bundle::BUNDLE_DIR_ENV);
 
     // The packaged updater E2E latches whether the replacement process began
     // before macOS finished releasing the previous app's SCK/TCC state.
@@ -1225,6 +1238,13 @@ async fn main() {
 
             // Install Pi only after the shared authentication bootstrap has
             // resolved and application initialization has begun.
+            match app.path().resolve("mcp", tauri::path::BaseDirectory::Resource) {
+                Ok(root) => std::env::set_var(screenpipe_core::agents::mcp_bundle::BUNDLE_DIR_ENV, root),
+                Err(error) => {
+                    std::env::remove_var(screenpipe_core::agents::mcp_bundle::BUNDLE_DIR_ENV);
+                    warn!("bundled screenpipe MCP resource path unavailable: {error}");
+                }
+            }
             crate::pi::ensure_pi_installed_background();
 
             // Escape hatch: SCREENPIPE_SKIP_ONBOARDING=1 marks onboarding complete

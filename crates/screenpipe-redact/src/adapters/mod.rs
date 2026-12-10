@@ -39,6 +39,8 @@ pub mod onnx;
 #[cfg(feature = "opf-text")]
 pub mod opf;
 
+mod text_model_files;
+
 pub mod rfdetr;
 pub mod rfdetr_mlx;
 

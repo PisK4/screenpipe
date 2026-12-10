@@ -597,7 +597,36 @@ fn validate_e2e_command_inventory() {
     );
 }
 
+// 构建和运行复用同一个只读校验器，避免两套路径与摘要规则漂移。
+#[allow(dead_code)]
+#[path = "../../../crates/screenpipe-core/src/agents/mcp_bundle.rs"]
+mod mcp_bundle;
+
+fn embed_mcp_bundle_identity() {
+    use sha2::{Digest, Sha256};
+    let app_root = std::path::PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR").unwrap());
+    let package_path = app_root.join("../../../packages/screenpipe-mcp/package.json");
+    let package: serde_json::Value = serde_json::from_slice(
+        &std::fs::read(&package_path).expect("read screenpipe-mcp package.json"),
+    )
+    .expect("parse screenpipe-mcp package.json");
+    assert_eq!(package["name"].as_str(), Some("screenpipe-mcp"));
+    let version = package["version"].as_str().expect("screenpipe-mcp version");
+    let root = app_root.join("mcp");
+    let bytes = std::fs::read(root.join(mcp_bundle::MANIFEST_FILE))
+        .expect("MCP bundle missing; run the official pre_build stage before native compilation");
+    let digest = format!("{:x}", Sha256::digest(&bytes));
+    mcp_bundle::resolve_in(&root, &digest, version)
+        .unwrap_or_else(|error| panic!("invalid staged MCP bundle: {error}"));
+    println!("cargo:rerun-if-changed={}", root.display());
+    println!("cargo:rerun-if-changed={}", package_path.display());
+    println!("cargo:rerun-if-changed=../../../crates/screenpipe-core/src/agents/mcp_bundle.rs");
+    println!("cargo:rustc-env=SCREENPIPE_MCP_BUNDLE_MANIFEST_SHA256={digest}");
+    println!("cargo:rustc-env=SCREENPIPE_MCP_BUNDLE_VERSION={version}");
+}
+
 fn main() {
+    embed_mcp_bundle_identity();
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows") {
         let hooks = std::fs::read_to_string("windows/hooks.nsh").expect("read Windows hooks");
         let prefix = "!define SCREENPIPE_USER_MAIN_BINARY \"";

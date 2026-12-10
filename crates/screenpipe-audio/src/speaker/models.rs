@@ -9,10 +9,19 @@ use std::sync::atomic::AtomicBool;
 use tokio::sync::Mutex;
 use tracing::warn;
 
+use crate::models::download::{verify_model_file, ChecksumMismatch};
 use crate::models::ModelDownloader;
 use crate::speaker::create_session;
 
 const MAX_RECOVERY_RETRIES: u8 = 1;
+const SEGMENTATION_CONTENT: (&str, u64) = (
+    "b78fc48113bb46fd247ae6a9aea737079550c647638db961df7e0e1e9f4ba62e",
+    5_983_836,
+);
+const EMBEDDING_CONTENT: (&str, u64) = (
+    "c46fad10b5f81e1aa4a60c162714208577093655076c5450f8c469e522ec54ef",
+    29_292_684,
+);
 
 #[derive(Debug)]
 pub struct LoadedModel {
@@ -66,7 +75,8 @@ pub async fn ensure_model_file(model_type: PyannoteModel) -> Result<PathBuf> {
 }
 
 fn model_downloader(model_type: PyannoteModel) -> Result<ModelDownloader> {
-    let (url, filename, model_path_lock, downloading_flag) = model_state(model_type);
+    let (url, filename, model_path_lock, downloading_flag, expected_content) =
+        model_state(model_type);
     let cache_dir = get_cache_dir()?;
     Ok(ModelDownloader::new(
         url.to_string(),
@@ -74,6 +84,7 @@ fn model_downloader(model_type: PyannoteModel) -> Result<ModelDownloader> {
         cache_dir,
         downloading_flag,
         model_path_lock,
+        Some(expected_content),
     ))
 }
 
@@ -83,7 +94,7 @@ async fn get_or_download_model_with_retries(
 ) -> Result<LoadedModel> {
     let mut retry_count = 0;
     loop {
-        let (_, filename, model_path_lock, _) = model_state(model_type);
+        let (_, filename, model_path_lock, _, expected_content) = model_state(model_type);
 
         {
             let mut cached = model_path_lock.lock().await;
@@ -103,12 +114,23 @@ async fn get_or_download_model_with_retries(
         match create_session(&path) {
             Ok(session) => return Ok(LoadedModel { path, session }),
             Err(err) if is_ort_load_error(&err) && retry_count < max_retries => {
-                retry_count += 1;
-                warn!(
-                    "{} model has ORT load error, clearing cache and retrying ({}/{}): {}",
-                    filename, retry_count, max_retries, err
-                );
-                clear_model_cache(model_type, &path).await?;
+                match verify_model_file(&path, expected_content).await {
+                    Ok(()) => {
+                        warn!("{} model passed content verification but ORT could not load it; preserving file without redownloading: {}", filename, err);
+                        return Err(err);
+                    }
+                    Err(verification)
+                        if verification.downcast_ref::<ChecksumMismatch>().is_some() =>
+                    {
+                        retry_count += 1;
+                        warn!("{} model changed before ORT load; preserving file and retrying pinned source ({}/{}): {}", filename, retry_count, max_retries, err);
+                        clear_model_cache(model_type, &path).await;
+                    }
+                    Err(verification) => {
+                        warn!("{} model could not be verified after ORT load failure; preserving file: {}", filename, verification);
+                        return Err(err);
+                    }
+                }
             }
             Err(err) => return Err(err),
         }
@@ -122,29 +144,32 @@ fn model_state(
     &'static str,
     &'static Mutex<Option<PathBuf>>,
     &'static AtomicBool,
+    (&'static str, u64),
 ) {
     match model_type {
         PyannoteModel::Segmentation => (
-            "https://github.com/screenpipe/screenpipe/raw/refs/heads/main/crates/screenpipe-audio/models/pyannote/segmentation-3.0.onnx",
+            "https://raw.githubusercontent.com/screenpipe/screenpipe/478fb051e7aa1d36537a08afe5443407e8e54646/screenpipe-audio/models/pyannote/segmentation-3.0.onnx",
             "segmentation-3.0.onnx",
             &SEGMENTATION_MODEL_PATH,
             &SEGMENTATION_DOWNLOADING,
+            SEGMENTATION_CONTENT,
         ),
         PyannoteModel::Embedding => (
-            "https://github.com/screenpipe/screenpipe/raw/refs/heads/main/crates/screenpipe-audio/models/pyannote/wespeaker_en_voxceleb_CAM++.onnx",
+            "https://raw.githubusercontent.com/screenpipe/screenpipe/478fb051e7aa1d36537a08afe5443407e8e54646/screenpipe-audio/models/pyannote/wespeaker_en_voxceleb_CAM++.onnx",
             "wespeaker_en_voxceleb_CAM++.onnx",
             &EMBEDDING_MODEL_PATH,
             &EMBEDDING_DOWNLOADING,
+            EMBEDDING_CONTENT,
         ),
     }
 }
 
-async fn clear_model_cache(model_type: PyannoteModel, model_path: &Path) -> Result<()> {
-    let (_, _, model_path_lock, _) = model_state(model_type);
-    let _ = tokio::fs::remove_file(model_path).await;
+async fn clear_model_cache(model_type: PyannoteModel, model_path: &Path) {
+    let (_, _, model_path_lock, _, _) = model_state(model_type);
     let mut cached = model_path_lock.lock().await;
-    *cached = None;
-    Ok(())
+    if cached.as_deref() == Some(model_path) {
+        *cached = None;
+    }
 }
 
 pub fn is_ort_load_error(err: &anyhow::Error) -> bool {
@@ -167,23 +192,16 @@ mod tests {
     use tempfile::tempdir;
 
     #[tokio::test]
-    async fn clear_model_cache_removes_stale_file_and_lock_entry() {
+    async fn ort_recovery_preserves_the_model_file() {
         let temp_dir = tempdir().unwrap();
         let path = temp_dir.path().join("segmentation-3.0.onnx");
         tokio::fs::write(&path, b"fake model").await.unwrap();
+        *SEGMENTATION_MODEL_PATH.lock().await = Some(path.clone());
 
-        {
-            let mut cached = SEGMENTATION_MODEL_PATH.lock().await;
-            *cached = Some(path.clone());
-        }
+        clear_model_cache(PyannoteModel::Segmentation, &path).await;
 
-        clear_model_cache(PyannoteModel::Segmentation, &path)
-            .await
-            .unwrap();
-
-        assert!(!path.exists());
-        let cached = SEGMENTATION_MODEL_PATH.lock().await;
-        assert!(cached.is_none());
+        assert_eq!(tokio::fs::read(&path).await.unwrap(), b"fake model");
+        assert!(SEGMENTATION_MODEL_PATH.lock().await.is_none());
     }
 
     #[test]
@@ -200,5 +218,9 @@ mod tests {
         assert_eq!(emb_filename, "wespeaker_en_voxceleb_CAM++.onnx");
         assert!(seg_url.contains("segmentation-3.0.onnx"));
         assert!(emb_url.contains("wespeaker_en_voxceleb_CAM++.onnx"));
+        for url in [seg_url, emb_url] {
+            assert!(url.contains("478fb051e7aa1d36537a08afe5443407e8e54646"));
+            assert!(!url.contains("refs/heads/main"));
+        }
     }
 }

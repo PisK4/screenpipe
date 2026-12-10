@@ -30,6 +30,7 @@ import {
   type UsageApp,
   filterSkills,
   hasUsageMatch,
+  pinnedGitRef,
   rankSkills,
   skillKey,
   sourceLabel,
@@ -149,13 +150,15 @@ export function SkillsBrowser({
 
   const install = useCallback(
     async (s: RegistrySkill) => {
+      const gitRef = pinnedGitRef(s);
+      if (!gitRef) return;
       const key = skillKey(s.name);
       setBusyKey(key);
       setInstallError(null);
       try {
         const res = await commands.installRegistrySkill(
           s.repo,
-          s.git_ref ?? "main",
+          gitRef,
           s.path,
           s.name,
         );
@@ -325,6 +328,7 @@ function SkillRow({
   onInstall: () => void;
 }) {
   const ui = useGT();
+  const missingPin = !pinnedGitRef(skill);
   return (
     <div className="flex items-start gap-3 border border-border rounded-md p-2.5">
       <div className="flex-1 min-w-0">
@@ -339,6 +343,11 @@ function SkillRow({
         {skill.description && (
           <p className="text-[11px] text-muted-foreground mt-0.5 leading-snug line-clamp-2">
             {skill.description}
+          </p>
+        )}
+        {missingPin && !installed && (
+          <p className="mt-1 text-[10px] text-destructive">
+            {ui("Missing pinned version")}
           </p>
         )}
         {skill.repo_url && (
@@ -364,15 +373,14 @@ function SkillRow({
             size="sm"
             className="h-7 text-xs"
             onClick={onInstall}
-            disabled={busy}
-            title={installed ? ui("Re-download and refresh this skill") : undefined}
+            disabled={busy || missingPin}
           >
             {busy ? (
               <Loader2 className="h-3 w-3 mr-1 animate-spin" />
             ) : (
               <Download className="h-3 w-3 mr-1" />
             )}
-            {installed ? ui("Update") : ui("Install")}
+            {ui("Install")}
           </Button>
         )}
       </div>
