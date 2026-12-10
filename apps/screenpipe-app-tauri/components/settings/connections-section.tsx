@@ -2089,7 +2089,18 @@ function LMStudioPanel() {
   const ui = useGT();
   const [status, setStatus] = useState<"idle" | "checking" | "connected" | "error">("idle");
   const [models, setModels] = useState<string[]>([]);
-  const deeplink = "lmstudio://add_mcp?name=screenpipe&config=eyJjb21tYW5kIjoibnB4IiwiYXJncyI6WyIteSIsInNjcmVlbnBpcGUtbWNwIl19";
+  const { manualConfig: deeplink, manualConfigError } = useManualMcpConfig("lmstudio");
+  const [openFailed, setOpenFailed] = useState(false);
+
+  const handleAdd = async () => {
+    if (!deeplink) return;
+    setOpenFailed(false);
+    try {
+      await openUrl(deeplink);
+    } catch {
+      setOpenFailed(true);
+    }
+  };
 
   const handleCheck = async () => {
     setStatus("checking");
@@ -2112,13 +2123,22 @@ function LMStudioPanel() {
         Connect LM Studio to screenpipe&apos;s screen &amp; audio data, or use it as a local AI provider.
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => openUrl(deeplink)} size="sm" className="gap-1.5 h-7 text-xs normal-case font-sans tracking-normal">
+        <Button onClick={handleAdd} disabled={!deeplink} size="sm" className="gap-1.5 h-7 text-xs normal-case font-sans tracking-normal">
           <Download className="h-3 w-3" /> Add screenpipe MCP to LM Studio
         </Button>
         <Button onClick={handleCheck} variant="outline" disabled={status === "checking"} size="sm" className="gap-1.5 h-7 text-xs normal-case font-sans tracking-normal">
           {status === "checking" ? (<><Loader2 className="h-3 w-3 animate-spin" />Checking...</>) : ui("Check connection")}
         </Button>
       </div>
+      {manualConfigError && (
+        <p role="alert" className="text-xs text-destructive">{ui("Manual config unavailable: {value1}", { value1: manualConfigError })}</p>
+      )}
+      {!deeplink && !manualConfigError && (
+        <p className="text-xs text-muted-foreground">{ui("Loading manual config...")}</p>
+      )}
+      {openFailed && (
+        <p role="alert" className="text-xs text-destructive">{ui("Could not open LM Studio. Make sure it is installed and try again.")}</p>
+      )}
       {status === "connected" && (
         <div className="p-3 bg-muted border border-border rounded-lg space-y-1">
           <p className="text-xs font-medium text-foreground">Lm studio detected</p>
