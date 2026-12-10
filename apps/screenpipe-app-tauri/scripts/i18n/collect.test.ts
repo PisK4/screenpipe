@@ -23,6 +23,7 @@ test("connection manual config copy is extractable by the real localization coll
     expect(Object.values(source)).toContain("add to ~/.cursor/mcp.json:");
     expect(Object.values(source)).toContain("Loading manual config...");
     expect(Object.values(source)).toContain("Manual config unavailable: {value1}");
+    expect(Object.values(source)).toContain("Could not copy config. Please try again.");
   } finally {
     if (originalSnapshot === undefined) delete process.env.SCREENPIPE_I18N_SNAPSHOT;
     else process.env.SCREENPIPE_I18N_SNAPSHOT = originalSnapshot;

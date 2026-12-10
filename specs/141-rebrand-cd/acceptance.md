@@ -3444,3 +3444,44 @@ bun --no-env-file --no-install \
 - 同一官方队列命令加 `--exact --nocapture`：`1 passed／0 failed／1148 filtered out`。
 
 原生守卫只验证源码白名单及认证／非阻塞访问结构，不等同于真实 `command`／`SettingsStore` 行为；Warp 本机客户端导入和 MCP 握手未执行。`docs/mintlify/docs-mintlify-mig-tmp/mcp-server.mdx` 的 npm 用户路径未改。`rustfmt --edition 2021 --check` 仍报告该文件树中既有格式基线差异，本切片未处理；新增行未引入额外格式修正。T011／T025 保持 `[ ]`，FR-008 仍为 `blocked`。
+
+### T011 手动配置复制失败反馈（2026-12-10）
+
+这是手动配置面板的反馈真实性修复，不是 MCP 来源迁移或 T011 整体验收。此前 AnythingLLM／Msty／Warp 直接等待 `copyTextToClipboard`，却不检查已解析的 `Result.status`：error Result 仍显示成功图标，IPC reject 则被静默吞掉。
+
+三个面板现共用 `connections-section.tsx` 内的 `useManualMcpCopy`：每次尝试先清除旧反馈，仅宿主成功才显示成功图标；error Result 或 IPC reject 显示 `Could not copy config. Please try again.` 内联 alert，按钮保留重试能力。失败提示不拼接宿主错误详情，不另行展示配置、路径或密钥。成功沿用原有两秒图标反馈，不引入 toast，也不修改服务于 CodeBlock 的全局 `useCopyToClipboard`。
+
+#### 红绿测试与本地化
+
+以下命令均在 `feature/rebrand-cd` 的 `apps/screenpipe-app-tauri` 下执行，仅使用已有依赖和模拟剪贴板。证据目录为 worktree 的 `target/t011-copy-feedback-20261210.cNOsMM/`，日志／JSON 未提交。
+
+```bash
+# 修复前：red.json／red.log，exit 1，12 passed／6 failed。
+bun --no-env-file node_modules/vitest/vitest.mjs run --config vitest.config.ts \
+  components/settings/__tests__/anythingllm-manual-mcp.test.tsx \
+  --reporter=json --outputFile="$evidence_dir/red.json"
+
+# 修复后：green.json／green.log，exit 0，3 files／119 passed／0 failed。
+bun --no-env-file node_modules/vitest/vitest.mjs run --config vitest.config.ts \
+  components/settings/__tests__/anythingllm-manual-mcp.test.tsx \
+  lib/__tests__/ai-tools-mcp.test.ts \
+  components/settings/__tests__/connection-descriptions.test.tsx \
+  --reporter=json --outputFile="$evidence_dir/green.json"
+
+bun --no-env-file node_modules/typescript/bin/tsc --noEmit
+# typecheck.log：exit 0。
+
+bun --no-env-file test scripts/i18n/collect.test.ts
+# i18n-collect.log：exit 0，2 pass／0 fail／8 expect。
+
+SCREENPIPE_I18N_MODE=cached bun --no-env-file run i18n:prepare
+# i18n-prepare.log：exit 0；保留英文 fallback 警告，未联网翻译。
+```
+
+面板组件回归为 18 项，生成器为 97 项，描述回归为 4 项；三者合计 119，不与历史轮次相加。新增六项从实际 `ConnectionsSection` focus 入口覆盖三面板的 error Result／IPC reject，断言不显示成功、有可访问失败提示、不展示合成错误详情，并覆盖失败后重试成功及成功后再次失败。真实提取器额外断言新文案进入来源集合；未关闭提取校验。
+
+#### 保留边界
+
+未点击真实复制按钮、未读剪贴板、未读取第三方配置或真实凭据；未安装依赖、未运行原生队列、未重装／唤醒 App、未恢复 Warp 实际导入／握手。已安装 App 仍是此前 `21ffc120d` 对应的构建，本反馈修复尚未在真实 App 验证。MCP 生成格式、宿主命令签名与白名单、CLI／release／第三方许可均未改变；CodeBlock 复制 hook 的同类缺口不由此修复。
+
+上文合并树安装记录中的“复制 Result 检查未处理”仅描述当时状态，本节替代该项的当前源码结论；重复 Msty 边界小节与重复 `useUiLocale` import 未整理。T009／T010／T011／T025 仍 `[ ]`，FR-008 仍 `blocked`，Rebrand C＋D 整体未完成。
