@@ -3482,9 +3482,34 @@ SCREENPIPE_I18N_MODE=cached bun --no-env-file run i18n:prepare
 
 #### 保留边界
 
-未点击真实复制按钮、未读剪贴板、未读取第三方配置或真实凭据；未安装依赖、未运行原生队列、未重装／唤醒 App、未恢复 Warp 实际导入／握手。已安装 App 仍是此前 `21ffc120d` 对应的构建，本反馈修复尚未在真实 App 验证。MCP 生成格式、宿主命令签名与白名单、CLI／release／第三方许可均未改变；CodeBlock 复制 hook 的同类缺口不由此修复。
+未点击真实复制按钮、未读剪贴板、未读取第三方配置或真实凭据；未安装依赖、未运行原生队列、未重装／唤醒 App、未恢复 Warp 实际导入／握手。已安装 App 仍是此前 `21ffc120d` 对应的构建，本反馈修复尚未在真实 App 验证。MCP 生成格式、宿主命令签名与白名单、CLI／release／第三方许可均未改变；该面板切片当时未修改 CodeBlock 复制 hook，后续独立修复见 [CodeBlock 复制反馈](#codeblock-复制失败反馈2026-12-10)。
 
 上文合并树安装记录中的“复制 Result 检查未处理”仅描述当时状态，本节替代该项的当前源码结论；重复 Msty 边界小节与重复 `useUiLocale` import 未整理。T009／T010／T011／T025 仍 `[ ]`，FR-008 仍 `blocked`，Rebrand C＋D 整体未完成。
+
+### CodeBlock 复制失败反馈（2026-12-10）
+
+单独修复 `lib/hooks/use-copy-to-clipboard.tsx` 忽略宿主剪贴板命令 `Result.status` 的问题：仅 `status: "ok"` 才切换成功状态并显示既有成功 toast；error Result 与 IPC reject 都显示复用文案 `Could not copy` 的 destructive toast，不显示成功状态。日志只记录 IPC 错误对象，不加入复制内容；失败提示 toast 使用 2 秒 duration。成功路径保留现有 timeout 行为。
+
+红测先证明新测试能检测基线错误：保存修复版本到证据目录，将 hook 临时替换为 `HEAD` 基线源码，运行同一测试组，结果 5 项中 2 failed、3 passed；error Result 用例失败于 `expected true to be false`，IPC reject 用例因未显示失败 toast 而失败。随后恢复已保存修复版本，同一命令结果 5 passed、0 failed。证据目录 `target/t011-codeblock-copy-final-20261210.we7lyjbf/` 保存 `baseline.tsx`、`fixed.tsx`、两轮 JSON／日志及 `evidence.json`（包含源码 SHA-256）；既有 `codeblock.test.tsx` 把整个 hook mock 掉，1 项通过只证明按钮结构，不证明 hook 行为。真实行为由新增 `lib/hooks/__tests__/use-copy-to-clipboard.test.tsx` 直接 `renderHook` 覆盖：error Result、IPC reject、通用错误 toast 不泄露详情或复制内容、失败后重试成功、成功后按 timeout 复位、空文本无副作用。
+
+```text
+bun --no-env-file node_modules/vitest/vitest.mjs run --config vitest.config.ts \
+  lib/hooks/__tests__/use-copy-to-clipboard.test.tsx \
+  components/ui/codeblock.test.tsx --reporter=json
+# 基线源码：exit 1；5 tests，3 passed／2 failed（真实失败路径）
+# 修复源码：exit 0；5 tests，5 passed
+
+bun --no-env-file node_modules/typescript/bin/tsc --noEmit
+# exit 0
+
+bun --no-env-file test scripts/i18n/collect.test.ts
+# exit 0；2 pass／0 fail／9 expect；复用既有 “Could not copy” 文案，无新增 i18n 字符串
+
+SCREENPIPE_I18N_MODE=cached bun --no-env-file run i18n:prepare
+# exit 0；仅旁证本地化准备仍可运行，未联网翻译
+```
+
+未点真实复制按钮、未读剪贴板、未重装 App；已安装 App 仍为 `21ffc120d` 构建，本修复未在真实界面验证。失败 toast 的 2 秒时长来自调用参数，未对真实 UI 的消失时序做验收。未修改成功 toast 的已有 2 秒时长与状态 timeout 语义；T009／T010／T011／T025 仍 `[ ]`，FR-008 仍 `blocked`。
 
 ### T011 LM Studio 宿主 launch 与 deep link（2026-12-10）
 
