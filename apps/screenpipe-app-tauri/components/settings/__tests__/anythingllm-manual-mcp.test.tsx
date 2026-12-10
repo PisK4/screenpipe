@@ -78,7 +78,7 @@ vi.mock("@/components/ui/use-toast", () => ({
   useToast: () => ({ toast: vi.fn() }),
 }));
 
-const launch = (client: "anythingllm" | "msty") => ({
+const launch = (client: "anythingllm" | "msty" | "warp") => ({
   command: "/app/bun",
   args: ["/app/Resources/mcp/dist/cli.js"],
   env: {
@@ -89,7 +89,7 @@ const launch = (client: "anythingllm" | "msty") => ({
   },
 });
 
-function renderManualPanel(client: "anythingllm" | "msty") {
+function renderManualPanel(client: "anythingllm" | "msty" | "warp") {
   render(<ConnectionsSection focusConnectionId={client} focusRequestId={1} panelOnly />);
 }
 
@@ -102,7 +102,7 @@ function copyButton() {
 beforeEach(() => {
   sessionStorage.clear();
   apiCache.invalidate("connections/list");
-  mocks.getMcpLaunchConfig.mockReset().mockImplementation(async (client: "anythingllm" | "msty") => ({
+  mocks.getMcpLaunchConfig.mockReset().mockImplementation(async (client: "anythingllm" | "msty" | "warp") => ({
     status: "ok", data: launch(client),
   }));
   mocks.copyTextToClipboard.mockReset().mockResolvedValue({ status: "ok", data: null });
@@ -110,7 +110,7 @@ beforeEach(() => {
 
 afterEach(cleanup);
 
-describe.each(["anythingllm", "msty"] as const)("%s manual MCP panel", (client) => {
+describe.each(["anythingllm", "msty", "warp"] as const)("%s manual MCP panel", (client) => {
   it("disables copying while the host launch is loading", async () => {
     const clientLaunch = launch(client);
     let resolveLaunch!: (value: { status: "ok"; data: typeof clientLaunch }) => void;
@@ -137,7 +137,11 @@ describe.each(["anythingllm", "msty"] as const)("%s manual MCP panel", (client) 
     );
     const config = pre.textContent!;
     expect(JSON.parse(config)).toEqual(
-      client === "anythingllm" ? { mcpServers: { screenpipe: clientLaunch } } : clientLaunch,
+      client === "anythingllm"
+        ? { mcpServers: { screenpipe: clientLaunch } }
+        : client === "warp"
+          ? { screenpipe: { ...clientLaunch, start_on_launch: true } }
+          : clientLaunch,
     );
     expect(config).not.toContain("npx");
     expect(config).not.toContain("@latest");

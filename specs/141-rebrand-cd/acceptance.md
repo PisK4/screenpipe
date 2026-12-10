@@ -3368,3 +3368,17 @@ exit 0，结果为：manifest SHA-256 `d717c98dfd517217221823c8d4eb0511cc4612c84
 设置菜单打开的是设置窗口，侧栏没有 `连接`；源码 `settingsSectionFromDeepLink` 目前只把 `storage` 映射为设置区段，`home?section=connections` 不能作为现成的连接页聚焦入口。本轮没有点击复制、不读剪贴板、不读第三方 Msty 配置，也不以 browser mock 或静态前端测试冒充真实 IPC。观察结束后两次独立读取 `/install-state` 均为 `{"pid":9524,"capture_intended":false,"capture_running":false,"search_only":false,"keep_search_after_quit":true}`；3030／11435 仍由 PID `9524` 监听。期间没有执行显式 stop 命令，回到暂停态的来源未确认，故不把它表述为已由本轮操作置回暂停。
 
 因此本轮真实 Msty IPC、加载／失败显示和实际客户端导入均为 `not-run`；T011／T025 不勾选，FR-008 仍 `blocked`。源码 `search_only::wake` 会在 dormant UI 唤醒时请求恢复采集，后续若要重新尝试，必须另行确认一次有界观察窗口。
+
+### T011 Warp 手动配置宿主 launch（2026-12-10）
+
+本切片将 Warp 手动配置纳入宿主校验路径：`ManualMcpClient` 增加 `warp`，`buildWarpMcpJson` 保留 Warp 的 per-server JSON 结构与 `start_on_launch: true`，`WarpPanel` 改用 `useManualMcpConfig("warp")` 并覆盖加载、失败和复制禁用状态；`get_mcp_launch_config` 客户端白名单由 18 项扩展为 19 项。Rust 自动连接路径仍使用 `mcp_bundle::from_env` 与共享 desktop reconciler；本切片没有修改 standalone CLI 的 `npx`、GitHub `main` 或 `uv` 路径。
+
+验证命令与结果：
+
+- `bun --no-env-file ./node_modules/vitest/vitest.mjs run --config vitest.config.ts lib/__tests__/ai-tools-mcp.test.ts components/settings/__tests__/anythingllm-manual-mcp.test.tsx`：2 个文件、109 tests passed。
+- `bun --no-env-file ./node_modules/typescript/bin/tsc --noEmit`：exit 0。
+- `SCREENPIPE_I18N_MODE=cached bun --no-env-file run i18n:prepare`：exit 0；仅保留既有英文 fallback 警告。
+- `PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" bun --no-env-file run test:tauri commands::tests::mcp_launch_config_checks_clients_auth_and_non_blocking_access -- --list`：官方队列列举恰好命中目标守卫一项。
+- 同一官方队列命令加 `--exact --nocapture`：`1 passed／0 failed／1148 filtered out`。
+
+原生守卫只验证源码白名单及认证／非阻塞访问结构，不等同于真实 `command`／`SettingsStore` 行为；Warp 本机客户端导入和 MCP 握手未执行。`docs/mintlify/docs-mintlify-mig-tmp/mcp-server.mdx` 的 npm 用户路径未改。`rustfmt --edition 2021 --check` 仍报告该文件树中既有格式基线差异，本切片未处理；新增行未引入额外格式修正。T011／T025 保持 `[ ]`，FR-008 仍为 `blocked`。

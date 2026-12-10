@@ -156,6 +156,7 @@ mod tests {
             "perplexity",
             "anythingllm",
             "msty",
+            "warp",
         ] {
             assert!(
                 command.contains(&format!("\"{client}\"")),
@@ -419,7 +420,7 @@ pub async fn get_mcp_launch_config(
         client.as_str(),
         "claude" | "claude-code" | "codex" | "cursor" | "gemini" | "openclaw"
             | "hermes" | "runner" | "windsurf" | "vscode" | "opencode" | "antigravity"
-            | "cline" | "kiro" | "grok" | "perplexity" | "anythingllm" | "msty"
+            | "cline" | "kiro" | "grok" | "perplexity" | "anythingllm" | "msty" | "warp"
     ) {
         return Err(format!("unsupported MCP client: {client}"));
     }

@@ -36,7 +36,7 @@ import { parse, modify, applyEdits, type ParseError } from "jsonc-parser";
 import { isMap, isScalar, parseDocument } from "yaml";
 
 export type McpCommand = { command: string; args: string[]; env?: Record<string, string> };
-export type ManualMcpClient = "cursor" | "codex" | "grok" | "anythingllm" | "msty";
+export type ManualMcpClient = "cursor" | "codex" | "grok" | "anythingllm" | "msty" | "warp";
 
 // ─── Tool matrix ──────────────────────────────────────────────────────────────
 
@@ -170,6 +170,10 @@ export function buildMstyMcpJson(config: McpCommand): string {
   return JSON.stringify(config, null, 2);
 }
 
+export function buildWarpMcpJson(config: McpCommand): string {
+  return JSON.stringify({ screenpipe: { ...config, start_on_launch: true } }, null, 2);
+}
+
 export async function buildManualMcpConfig(
   client: ManualMcpClient,
 ): Promise<string> {
@@ -177,6 +181,7 @@ export async function buildManualMcpConfig(
   if (client === "cursor" || client === "anythingllm") return buildCursorMcpJson(config);
   if (client === "codex") return buildCodexMcpToml(config);
   if (client === "msty") return buildMstyMcpJson(config);
+  if (client === "warp") return buildWarpMcpJson(config);
   return buildGrokMcpJson(config);
 }
 

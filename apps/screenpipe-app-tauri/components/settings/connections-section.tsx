@@ -1992,23 +1992,17 @@ function MstyPanel() {
 }
 
 function WarpPanel() {
+  const ui = useGT();
   const [copied, setCopied] = useState(false);
-  // Warp's MCP schema is per-server: no wrapping `mcpServers` object,
-  // just one `{ name: { command, args, ... } }` block pasted in the UI.
-  const config = JSON.stringify({
-    screenpipe: {
-      command: "npx",
-      args: ["-y", "screenpipe-mcp@latest"],
-      start_on_launch: true,
-    },
-  }, null, 2);
+  const { manualConfig, manualConfigError } = useManualMcpConfig("warp");
   const handleCopy = useCallback(async () => {
+    if (!manualConfig) return;
     try {
-      await commands.copyTextToClipboard(config);
+      await commands.copyTextToClipboard(manualConfig);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {}
-  }, [config]);
+  }, [manualConfig]);
 
   return (
     <div className="space-y-3">
@@ -2022,8 +2016,12 @@ function WarpPanel() {
         2. Choose <strong>CLI Server (Command)</strong> and paste this config:
       </p>
       <div className="relative group">
-        <pre className="bg-muted border border-border rounded-lg p-3 pr-10 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">{config}</pre>
-        <Button variant="ghost" size="sm" onClick={handleCopy} className="absolute top-2 right-2 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity">
+        {manualConfigError ? (
+          <p className="text-xs text-destructive">{ui("Manual config unavailable: {value1}", { value1: manualConfigError })}</p>
+        ) : (
+          <pre className="bg-muted border border-border rounded-lg p-3 pr-10 text-xs font-mono text-foreground overflow-x-auto whitespace-pre-wrap">{manualConfig ?? ui("Loading manual config...")}</pre>
+        )}
+        <Button variant="ghost" size="sm" onClick={handleCopy} disabled={!manualConfig} className="absolute top-2 right-2 h-6 w-6 p-0 opacity-0 group-hover:opacity-100 transition-opacity">
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3 text-muted-foreground" />}
         </Button>
       </div>

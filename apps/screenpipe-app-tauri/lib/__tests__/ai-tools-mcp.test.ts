@@ -185,7 +185,7 @@ beforeEach(() => {
 });
 
 describe("T011 trusted MCP launch", () => {
-  it.each(["cursor", "codex", "grok", "anythingllm", "msty"] as const)("formats manual %s config from the host launch", async (client) => {
+  it.each(["cursor", "codex", "grok", "anythingllm", "msty", "warp"] as const)("formats manual %s config from the host launch", async (client) => {
     const config = hostLaunch(client);
     const output = await buildManualMcpConfig(client);
 
@@ -214,6 +214,11 @@ describe("T011 trusted MCP launch", () => {
       expect(JSON.parse(output)).not.toHaveProperty("mcpServers");
       expect(JSON.parse(output)).not.toHaveProperty("mcp");
     }
+    if (client === "warp") {
+      expect(JSON.parse(output)).toEqual({
+        screenpipe: { ...config, start_on_launch: true },
+      });
+    }
   });
 
   it("preserves exactly the host environment when Msty launch has no local key", async () => {
@@ -241,7 +246,7 @@ describe("T011 trusted MCP launch", () => {
     });
   });
 
-  it.each(["cursor", "anythingllm", "msty"] as const)("does not fall back to a package-manager manual %s config when host launch fails", async (client) => {
+  it.each(["cursor", "anythingllm", "msty", "warp"] as const)("does not fall back to a package-manager manual %s config when host launch fails", async (client) => {
     tauriMock.getMcpLaunchConfig.mockResolvedValue({ status: "error", error: "MCP bundle unavailable" });
     const before = new Map(fsMock.files);
 
@@ -252,7 +257,7 @@ describe("T011 trusted MCP launch", () => {
     expect(skillsMock.removeExternalAgentSkills).not.toHaveBeenCalled();
   });
 
-  it.each(["cursor", "anythingllm", "msty"] as const)("rejects manual %s config without side effects when host IPC rejects", async (client) => {
+  it.each(["cursor", "anythingllm", "msty", "warp"] as const)("rejects manual %s config without side effects when host IPC rejects", async (client) => {
     tauriMock.getMcpLaunchConfig.mockRejectedValue(new Error("host launch unavailable"));
     const before = new Map(fsMock.files);
 
