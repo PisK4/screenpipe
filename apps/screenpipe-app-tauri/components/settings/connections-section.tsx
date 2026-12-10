@@ -259,6 +259,30 @@ function useManualMcpConfig(client: ManualMcpClient) {
   return { manualConfig, manualConfigError };
 }
 
+function useManualMcpCopy(manualConfig: string | null) {
+  const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+
+  const handleCopy = useCallback(async () => {
+    if (!manualConfig) return;
+    setCopied(false);
+    setCopyFailed(false);
+    try {
+      const result = await commands.copyTextToClipboard(manualConfig);
+      if (result.status === "error") {
+        setCopyFailed(true);
+        return;
+      }
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopyFailed(true);
+    }
+  }, [manualConfig]);
+
+  return { copied, copyFailed, handleCopy };
+}
+
 function ManualMcpConfig({
   client,
   prompt,
@@ -1908,16 +1932,8 @@ function ObsidianMemorySyncSubsection() {
 
 function AnythingLLMPanel() {
   const ui = useGT();
-  const [copied, setCopied] = useState(false);
   const { manualConfig, manualConfigError } = useManualMcpConfig("anythingllm");
-  const handleCopy = useCallback(async () => {
-    if (!manualConfig) return;
-    try {
-      await commands.copyTextToClipboard(manualConfig);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {}
-  }, [manualConfig]);
+  const { copied, copyFailed, handleCopy } = useManualMcpCopy(manualConfig);
 
   return (
     <div className="space-y-3">
@@ -1940,6 +1956,7 @@ function AnythingLLMPanel() {
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3 text-muted-foreground" />}
         </Button>
       </div>
+      {copyFailed && <p role="alert" className="text-xs text-destructive">{ui("Could not copy config. Please try again.")}</p>}
       <p className="text-xs text-muted-foreground">
         3. Click <strong>Refresh</strong> in Agent Skills to load the server.
       </p>
@@ -1949,16 +1966,8 @@ function AnythingLLMPanel() {
 
 function MstyPanel() {
   const ui = useGT();
-  const [copied, setCopied] = useState(false);
   const { manualConfig, manualConfigError } = useManualMcpConfig("msty");
-  const handleCopy = useCallback(async () => {
-    if (!manualConfig) return;
-    try {
-      await commands.copyTextToClipboard(manualConfig);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {}
-  }, [manualConfig]);
+  const { copied, copyFailed, handleCopy } = useManualMcpCopy(manualConfig);
 
   return (
     <div className="space-y-3">
@@ -1981,6 +1990,7 @@ function MstyPanel() {
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3 text-muted-foreground" />}
         </Button>
       </div>
+      {copyFailed && <p role="alert" className="text-xs text-destructive">{ui("Could not copy config. Please try again.")}</p>}
       <p className="text-xs text-muted-foreground">
         3. Give the tool a name (e.g. <strong>Screenpipe</strong>) and click <strong>Add</strong>
       </p>
@@ -1993,16 +2003,8 @@ function MstyPanel() {
 
 function WarpPanel() {
   const ui = useGT();
-  const [copied, setCopied] = useState(false);
   const { manualConfig, manualConfigError } = useManualMcpConfig("warp");
-  const handleCopy = useCallback(async () => {
-    if (!manualConfig) return;
-    try {
-      await commands.copyTextToClipboard(manualConfig);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {}
-  }, [manualConfig]);
+  const { copied, copyFailed, handleCopy } = useManualMcpCopy(manualConfig);
 
   return (
     <div className="space-y-3">
@@ -2025,6 +2027,7 @@ function WarpPanel() {
           {copied ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3 text-muted-foreground" />}
         </Button>
       </div>
+      {copyFailed && <p role="alert" className="text-xs text-destructive">{ui("Could not copy config. Please try again.")}</p>}
       <p className="text-xs text-muted-foreground">
         3. Click <strong>Save</strong>. The server should show <strong>Running</strong>. Then ask Warp&apos;s agent: <em>&quot;what did I do in the last 5 minutes?&quot;</em>
       </p>

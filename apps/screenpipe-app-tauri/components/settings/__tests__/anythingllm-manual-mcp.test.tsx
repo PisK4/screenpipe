@@ -151,8 +151,45 @@ describe.each(["anythingllm", "msty", "warp"] as const)("%s manual MCP panel", (
     }
     expect(copyButton()).toBeEnabled();
 
-    await act(async () => { fireEvent.click(copyButton()); });
+    const button = copyButton();
+    await act(async () => { fireEvent.click(button); });
     expect(mocks.copyTextToClipboard).toHaveBeenCalledWith(config);
+    expect(button.querySelector(".lucide-check")).not.toBeNull();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it.each(["result", "ipc"] as const)("reports clipboard %s failure without claiming success and allows retry", async (failure) => {
+    const privateDetail = "fixture-only-clipboard-detail";
+    const failCopy = () => {
+      if (failure === "result") {
+        mocks.copyTextToClipboard.mockResolvedValueOnce({ status: "error", error: privateDetail });
+      } else {
+        mocks.copyTextToClipboard.mockRejectedValueOnce(new Error(privateDetail));
+      }
+    };
+    failCopy();
+    renderManualPanel(client);
+    await screen.findByText((_, element) =>
+      element?.tagName === "PRE" && element.textContent?.includes("/app/bun") === true,
+    );
+    const button = copyButton();
+
+    await act(async () => { fireEvent.click(button); });
+    expect(button.querySelector(".lucide-check")).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not copy config. Please try again.");
+    expect(document.body.textContent).not.toContain(privateDetail);
+    expect(button).toBeEnabled();
+
+    await act(async () => { fireEvent.click(button); });
+    expect(button.querySelector(".lucide-check")).not.toBeNull();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    failCopy();
+    await act(async () => { fireEvent.click(button); });
+    expect(button.querySelector(".lucide-check")).toBeNull();
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not copy config. Please try again.");
+    expect(document.body.textContent).not.toContain(privateDetail);
+    expect(mocks.copyTextToClipboard).toHaveBeenCalledTimes(3);
   });
 
   it.each(["result", "ipc"] as const)("shows host %s failure without a package-manager fallback or copying", async (failure) => {

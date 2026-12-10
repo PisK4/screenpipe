@@ -56,6 +56,7 @@ Pi 的自我改进扩展缓存会话快照；普通 ACP 后端在构造新会话
 
 141 T009 的桌面源码已将预热、ACP stdio 和 ACP HTTP 改为运行同一份随包本地 `dist/cli.js`，不再通过 `bun x screenpipe-mcp@latest` 获取第一方 MCP。当前仓内版本是 `0.20.4`；它不等同于 npm 同号制品，也不预设等同于盘点时的线上 `0.22.0`。T011 的 Rust 后台配置生成也已改用同一校验合同；Cursor、Codex、Grok、AnythingLLM、Msty 与 Warp 的 UI 手动配置源码均请求宿主校验后的本地 launch，再按目标格式渲染；Warp 保留 per-server JSON 与 `start_on_launch`，其本机客户端导入与握手未验；Msty 仅按 Studio 2.x 官方扁平 `command`／`args`／`env` 示例输出宿主 launch 本体，不添加 `mcpServers` 包装，不代表 3.x 合同或真实导入已验收。手动配置入口尚不覆盖 LM Studio deeplink 与远程配置；standalone CLI 仍待 T010。Cursor 的手动配置位置指引在调用点以字面量翻译，共享面板只渲染已翻译文本；真实提取器回归和 `cached` 本地化准备通过，不关闭提取校验或联网翻译。官方绑定已通过 `bindings:generate` 生成并由 `bindings:check` 校验，前端 typecheck 与 `commands::tests -- --list` 原生编译／收集均通过；认证布尔映射已有纯函数原生测试；宿主运行期三分支与真实 App 运行未验。
 
+- AnythingLLM／Msty／Warp 手动配置的复制反馈仅在宿主返回成功时显示成功图标；error Result 或 IPC 异常显示通用内联失败提示，可重试，不展示宿主错误详情。该反馈修复已由模拟剪贴板的组件回归验证，未重装或在真实 App 中验证；不改变其他 CodeBlock 的复制 hook。
 - 本地构建使用已有 Bun 和锁定依赖，不自动 install／下载替代包。manifest 记录源码输入与逐文件 size／SHA-256；App 编译预期摘要／版本，运行时先校验内容。资源自己的 manifest 不能单独建立信任。
 - 三条桌面路径都设置 local-only，只接受显式 `SCREENPIPE_LOCAL_API_KEY`；generic `SCREENPIPE_API_KEY` 不作为本地认证，缺 key 不启动 Bun／npx 的远端 CLI discovery。用户 Provider 凭据、用户 MCP、独立 companion 和权限边界不因此删除。独立 package 非 local-only 的既有发现行为保留。
 - 运行期缺包／坏包会报告并省略第一方 MCP，不回退 npm；预热校验和有界等待在独立线程，录制不等待它。构建期缺少 stage 则明确失败，不能编译空身份继续。
