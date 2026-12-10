@@ -3369,6 +3369,64 @@ exit 0，结果为：manifest SHA-256 `d717c98dfd517217221823c8d4eb0511cc4612c84
 
 因此本轮真实 Msty IPC、加载／失败显示和实际客户端导入均为 `not-run`；T011／T025 不勾选，FR-008 仍 `blocked`。源码 `search_only::wake` 会在 dormant UI 唤醒时请求恢复采集，后续若要重新尝试，必须另行确认一次有界观察窗口。
 
+### T011 合并树本机安装与 Warp 面板观察（2026-12-10）
+
+#### 安装对象与依赖前置
+
+本次安装对象是已合入 `Master-2` 的树，HEAD 为 `21ffc120de68a3b0fca8b1fcf6c73480f9f06c7e`，不是 feature worktree 的 `c9685603a`。官方预检 `bun --no-env-file run app:install:local --check` 通过。首次官方安装在 `beforeBuildCommand` 失败，`stage-mcp-bundle` 的 `runMcpPackageBuild` 无法解析 `@modelcontextprotocol/sdk/server/index.js` 等模块；根因是主 checkout 中 `packages/screenpipe-mcp` 没有本地 `node_modules`，而该包已有的 `devDependency` `@modelcontextprotocol/sdk: ^1.27.1` 尚未安装，并非缺少依赖声明。
+
+随后临时建立 `packages/screenpipe-mcp/node_modules` 符号链接，复用 feature worktree 中已有的 MCP 包依赖目录；该目录内 `@modelcontextprotocol/sdk` 为 `1.27.1`。依赖复用未执行 `bun install`、未发起包下载、未改 `package.json` 或 lockfile；这不是对整个 App 构建所有出站流量的审计。临时链接在验收记录前已删除，主 checkout 的 Git 状态不再包含该链接。后续在干净 checkout 重建前，必须按项目依赖流程自行准备 `packages/screenpipe-mcp` 的依赖；本次借用的 feature worktree 依赖目录不应视为主 checkout 的构建前置已永久满足。
+
+#### 官方构建、安装与运行态
+
+```bash
+cd apps/screenpipe-app-tauri
+PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" CARGO_NET_OFFLINE=true bun --no-env-file run app:install:local --check
+PATH="/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH" \
+  CARGO_NET_OFFLINE=true \
+  ORT_LIB_PATH="/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4" \
+  bun --no-env-file run app:install:local
+```
+
+预检通过。首次安装在 MCP 包构建阶段失败、未替换已安装 App；使用上节注明的既有依赖缓存后，官方安装 exit 0。签名构建由 `native-build-queue` 执行，debug-dev profile 构建完成，使用本机 `Fenri Local` 身份签名；队列正常释放。收据 `/Applications/.screenpipe-local-install.DgALCw/install.json` 记录 `mode=paused`、`stage=intent_verified`、`oldPid=9524`、`newPid=44555`、`backupRemoved=true`、`newHash=97e888a8b49a9512281d29591437021e02d31004`。安装后旧 PID 9524 已退出；`GET http://127.0.0.1:11435/install-state` 返回 `{"pid":44555,"capture_intended":false,"capture_running":false,"search_only":false,"keep_search_after_quit":true}`；端口 3030 与 11435 均由 PID 44555 监听。`codesign --verify --deep --strict /Applications/screenpipe.app` exit 0。安装日志提示未配置 Apple notarization 凭据，因此本次为本机签名安装，不是公证发布。
+
+#### 本轮随包 MCP 身份与资源比较
+
+校验使用本轮构建输出 `apps/screenpipe-app-tauri/src-tauri/target/debug-dev/build/screenpipe-app-a6c99c29bacb5714/output` 作为预期版本与摘要。从主 checkout 根目录执行下列命令；临时校验脚本位于 feature worktree 的 `target/`，它相对导入的 `stage-mcp-bundle.ts` 经 `diff -q` 确认与主 checkout 同名文件字节一致，比较的暂存根仍是主 checkout 的 `apps/screenpipe-app-tauri/src-tauri/mcp`：
+
+```bash
+bun --no-env-file --no-install \
+  /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/feature-rebrand-cd/target/t011-native-install-20261210.AT1gXv/verify-installed-mcp.ts \
+  apps/screenpipe-app-tauri/src-tauri/target/debug-dev/build/screenpipe-app-a6c99c29bacb5714/output
+```
+
+命令 exit 0，结果如下。该临时脚本与构建输出属于本机易失附件，保留以下内联身份与结果，不假定清理后仍可原样重跑：
+
+| 项 | 本轮值 |
+|---|---|
+| manifest 原始字节 SHA-256 | `0400784c5dfdc6154dd15d1786fe613c02042c693fe49311f0967b8b2df2a996` |
+| package／版本／入口 | `screenpipe-mcp`／`0.20.4`／`dist/cli.js` |
+| source.git_commit | `21ffc120de68a3b0fca8b1fcf6c73480f9f06c7e` |
+| source.fingerprint | `2581a8c7ffeb345638158e51c273be176564495aa096932e80b12bdc81c5665a` |
+| source.bun_version | `1.4.5` |
+| manifest 声明文件数 | 100 |
+| 含 manifest 的实际比较文件数 | 101 |
+| byteInventoryEqual | `true` |
+
+本轮 manifest 摘要 `0400784c…` 是新的构建身份，不等于此前 `d717c98…` 的旧制品摘要；不得把旧轮次的 bundle 身份重绑到本轮安装。100 是 manifest 中声明文件数，101 是包含 manifest 自身的比较文件总数。
+
+#### Warp／Msty 真实 UI 观察边界
+
+在一次有界的真实 App UI 观察中进入了“连接”页面，可访问性证据读到“已连接”“推荐”“技能”“高级连接功能”四块区域。Warp 磁贴和手动配置块未出现在可读控件树；未观察到 `Manual config unavailable:`、`Loading manual config...` 或复制按钮，因此没有验证宿主 `get_mcp_launch_config` 的真实 IPC，状态为 `not-run`。本次观察前后 `/install-state` 均为 `pid=44555`、`capture_intended=false`、`capture_running=false`；本次 UI 观察未将采集从暂停恢复。全程未点击复制、未读剪贴板、未读取第三方 Warp 配置，也未回显任何凭据。
+
+本机 `/Applications/Msty.app`、`/Applications/Msty Studio.app`、`$HOME/Applications/Msty.app` 与 `$HOME/Applications/Msty Studio.app` 均不存在，Msty 实际客户端导入与握手为 `not-run`。不以合成测试、截图或 Browser Mock 冒充真实 IPC／客户端验收。
+
+#### 状态与保留事项
+
+`T011` 与 `T025` 保持 `[ ]`，`FR-008` 保持 `blocked`，Rebrand C＋D 整体未完成。`Master-2` 合并提交 `21ffc120d` 使用 Git 默认提交信息，没有按仓库约定写明切片理由；遵守不改写提交要求，未 amend。此偏差仅记录，不回改历史。
+
+后续已知未修范围：`acceptance.md` 中两处近似重复的 Msty 面板边界小节仍保留；手动配置 `copyTextToClipboard` 的 `Result.status` 检查及重复 `useUiLocale` import 未处理。它们不影响本次安装身份校验，但仍应在相应任务中另行评估。
+
 ### T011 Warp 手动配置宿主 launch（2026-12-10）
 
 本切片将 Warp 手动配置纳入宿主校验路径：`ManualMcpClient` 增加 `warp`，`buildWarpMcpJson` 保留 Warp 的 per-server JSON 结构与 `start_on_launch: true`，`WarpPanel` 改用 `useManualMcpConfig("warp")` 并覆盖加载、失败和复制禁用状态；`get_mcp_launch_config` 客户端白名单由 18 项扩展为 19 项。Rust 自动连接路径仍使用 `mcp_bundle::from_env` 与共享 desktop reconciler；本切片没有修改 standalone CLI 的 `npx`、GitHub `main` 或 `uv` 路径。
