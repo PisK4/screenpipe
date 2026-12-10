@@ -3419,6 +3419,10 @@ bun --no-env-file --no-install \
 
 在一次有界的真实 App UI 观察中进入了“连接”页面，可访问性证据读到“已连接”“推荐”“技能”“高级连接功能”四块区域。Warp 磁贴和手动配置块未出现在可读控件树；未观察到 `Manual config unavailable:`、`Loading manual config...` 或复制按钮，因此没有验证宿主 `get_mcp_launch_config` 的真实 IPC，状态为 `not-run`。本次观察前后 `/install-state` 均为 `pid=44555`、`capture_intended=false`、`capture_running=false`；本次 UI 观察未将采集从暂停恢复。全程未点击复制、未读剪贴板、未读取第三方 Warp 配置，也未回显任何凭据。
 
+同日后续人工确认：用户在本次会话的验收问题中选择“配置正常显示”，该选项明确为已实际看到配置块且复制按钮可用。因此，已安装 Screenpipe 的 Warp 手动配置面板显示记为 `manual-pass`，不再等待这一项面板观察。证据来源是用户反馈，不是 Agent 的 AX 命中、宿主 IPC 返回值或第三方 Warp 客户端的导入结果；宿主 `get_mcp_launch_config` 返回内容未直接取证，直接 IPC 取证仍为 `not-run`，实际导入及 MCP 握手也仍为 `not-run`。本次反馈没有提供配置内容或密钥，Agent 未点击复制、未读取剪贴板或第三方配置；不据此推定用户已执行其他操作或宿主认证三分支已通过。
+
+人工确认后，Agent 仅执行 `curl --fail --silent --show-error --max-time 5 http://127.0.0.1:11435/install-state` 和 `lsof -nP -iTCP:3030 -iTCP:11435 -sTCP:LISTEN`，未聚焦或唤醒 App。当前读数仍为 `{"pid":44555,"capture_intended":false,"capture_running":false,"search_only":false,"keep_search_after_quit":true}`，两个端口均由 PID 44555 监听。这只证明读取时仍处于暂停态，不证明用户整个观察期间的状态。
+
 本机 `/Applications/Msty.app`、`/Applications/Msty Studio.app`、`$HOME/Applications/Msty.app` 与 `$HOME/Applications/Msty Studio.app` 均不存在，Msty 实际客户端导入与握手为 `not-run`。不以合成测试、截图或 Browser Mock 冒充真实 IPC／客户端验收。
 
 #### 状态与保留事项
