@@ -10,6 +10,7 @@
 - `[P]` 仅用于文件/状态互不冲突的工作；共享 `oauth.rs`、`runtime.rs`、`main.rs`、manifest/lock 和 acceptance 由单一整合者串行处理。
 - Task 勾选只表示该 Task 工作完成；功能通过须有 acceptance 实际证据。所有测试过滤器由实现时通过 `-- --list` 或对应测试列表收窄，不预设当前存在的过滤器名。
 - 外部前提未满足时该 provider/resource/dependency/platform 子项记 blocked，并写明解除条件；不得用其他条目的通过覆盖。
+- **本机 macOS 验收范围决定（2026-12-10）**：用户明确本轮只要求本机 macOS 编译、安装与验收；Windows/Linux 不作为本轮本机验收的阻塞条件。相关 provider/resource/dependency 的跨平台状态仍按实际证据记录为未验或 blocked，不因此勾选 Task。
 
 ## Phase 1: 规划收尾
 

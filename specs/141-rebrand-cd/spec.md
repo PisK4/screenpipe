@@ -13,6 +13,7 @@
 - **来源与前序规格**：用户目标与 Rebrand 定义；`docs/fork-audit/README.md` §3.2–3.6、`REMAINING-WORK.md` §0/C01/C02；历史 034 OAuth 评估；`specs/134-composio-account-decoupling/`；AB `specs/140-rebrand-ab-cleanup/` 当前验收记录；本轮静态证据见 `research.md`。
 - **已确认决定**：保留用户连接、本地 API auth、Provider/OAuth/Composio 凭据、已有 Pipe/MCP 配置及本地核心能力；不静默删除、覆盖或改绑。C 普通 OAuth 逐家采用混合迁移：能使用直连 public client/PKCE 的逐家迁移；其余评估用户自带 OAuth app；获准暂留旧 broker 的路线须有退出清单，旧 broker 仍在默认路径时 C 不完成。MCP `token_endpoint` 维持 provider 直连。Composio 沿用 134 consumer 合同，保留旧 relay 项。D2 本轮目标是仓库内本地固定供给；新 npm 源和之后重新打包/发布属于后续独立范围。用户确认我方已取得相关权利并已将项目完整转为 MIT；本规格据此继续规划 MIT 路线，但该口头确认不是本轮独立法律审查，任何实际依赖或模型的上游许可文本仍如实记录，不得伪造或替换第三方许可文件。
 - **待定事项**：①逐家 Connector 需要外部供应商注册/用户 app 的具体条件；②D3 经确认权利后实际采用的受控来源/固定内容与校验；③D4 八个 Git 依赖中可安全切换的上游版本、补丁等价性及平台验收。用户授权沿 MIT 路线处理来源与依赖；未经明确目标确认，不创建/上传远端镜像或发布制品。相关不可验证路线保持 blocked 并注明解除条件。
+- **本机验收范围决定（2026-12-10）**：用户明确本轮只要求在本机 macOS 编译、安装与验收；Windows/Linux 不作为本轮本机验收的阻塞条件。未执行的平台仍须如实记为未验或 blocked，不得因此标记 Task、FR/SC 或整体 Rebrand 通过，也不替代 140 T020/T021 与 FR-014/SC-006 的未关闭边界。
 - **非目标**：重新引入产品账号/套餐；创建多租户 OAuth 平台；提前发明正式产品名、bundle id、scheme、数据目录或包身份；批量删除/迁移用户 OAuth token、MCP/Composio/第三方配置；真实第三方授权或撤权；创建远端仓库、上传制品、发布包；更新 feed、签名、rollback（归后续 H）；以本轮替代 AB T020/T021 或宣称整体 Rebrand 完成。
 
 ## User Scenarios & Testing *(mandatory)*
