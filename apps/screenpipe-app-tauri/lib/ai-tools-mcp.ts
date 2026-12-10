@@ -36,7 +36,7 @@ import { parse, modify, applyEdits, type ParseError } from "jsonc-parser";
 import { isMap, isScalar, parseDocument } from "yaml";
 
 export type McpCommand = { command: string; args: string[]; env?: Record<string, string> };
-export type ManualMcpClient = "cursor" | "codex" | "grok" | "anythingllm" | "msty" | "warp";
+export type ManualMcpClient = "cursor" | "codex" | "grok" | "anythingllm" | "msty" | "warp" | "lmstudio";
 
 // ─── Tool matrix ──────────────────────────────────────────────────────────────
 
@@ -174,6 +174,12 @@ export function buildWarpMcpJson(config: McpCommand): string {
   return JSON.stringify({ screenpipe: { ...config, start_on_launch: true } }, null, 2);
 }
 
+export function buildLMStudioMcpDeeplink(config: McpCommand): string {
+  const bytes = new TextEncoder().encode(JSON.stringify(config));
+  const encoded = btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
+  return `lmstudio://add_mcp?name=screenpipe&config=${encodeURIComponent(encoded)}`;
+}
+
 export async function buildManualMcpConfig(
   client: ManualMcpClient,
 ): Promise<string> {
@@ -182,6 +188,7 @@ export async function buildManualMcpConfig(
   if (client === "codex") return buildCodexMcpToml(config);
   if (client === "msty") return buildMstyMcpJson(config);
   if (client === "warp") return buildWarpMcpJson(config);
+  if (client === "lmstudio") return buildLMStudioMcpDeeplink(config);
   return buildGrokMcpJson(config);
 }
 

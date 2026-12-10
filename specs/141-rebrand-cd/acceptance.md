@@ -3485,3 +3485,31 @@ SCREENPIPE_I18N_MODE=cached bun --no-env-file run i18n:prepare
 未点击真实复制按钮、未读剪贴板、未读取第三方配置或真实凭据；未安装依赖、未运行原生队列、未重装／唤醒 App、未恢复 Warp 实际导入／握手。已安装 App 仍是此前 `21ffc120d` 对应的构建，本反馈修复尚未在真实 App 验证。MCP 生成格式、宿主命令签名与白名单、CLI／release／第三方许可均未改变；CodeBlock 复制 hook 的同类缺口不由此修复。
 
 上文合并树安装记录中的“复制 Result 检查未处理”仅描述当时状态，本节替代该项的当前源码结论；重复 Msty 边界小节与重复 `useUiLocale` import 未整理。T009／T010／T011／T025 仍 `[ ]`，FR-008 仍 `blocked`，Rebrand C＋D 整体未完成。
+
+### T011 LM Studio 宿主 launch 与 deep link（2026-12-10）
+
+本切片将 LM Studio 面板的硬编码 `npx`／`screenpipe-mcp` 配置改为请求宿主校验后的本地 launch，再编码为单服务器 `lmstudio://add_mcp?name=screenpipe&config=...` deep link。宿主返回的 Bun、随包 `dist/cli.js`、本地 API 地址、显式 local-only 认证环境及 client 标识均保留在 Base64 JSON 载荷中；未增加 `mcpServers` 外层。LM Studio 加入 `ManualMcpClient`、`get_mcp_launch_config` 的 20 项白名单及源码守卫；opener capability 只声明 `lmstudio://add_mcp` 的 `screenpipe` 配置 URL。加载／宿主失败时按钮保持禁用，打开失败显示通用提示且不回显 URL；本地模型服务探测 `http://localhost:1234/v1/models` 未改动。
+
+前端与生成器回归证据目录为 `target/t011-lmstudio-20261210.V1HitG/`：
+
+```text
+bun --no-env-file node_modules/vitest/vitest.mjs run --config vitest.config.ts \
+  components/settings/__tests__/anythingllm-manual-mcp.test.tsx \
+  lib/__tests__/ai-tools-mcp.test.ts \
+  lib/__tests__/lmstudio-opener-scope.test.ts \
+  --reporter=json --outputFile="$evidence_dir/green-final.json"
+# exit 0；125 passed／0 failed（LM Studio scope 1、生成器 100、面板 24）
+
+bun --no-env-file node_modules/typescript/bin/tsc --noEmit
+# exit 0
+
+bun --no-env-file test scripts/i18n/collect.test.ts
+# exit 0；2 pass／0 fail／9 expect
+
+SCREENPIPE_I18N_MODE=cached bun --no-env-file run i18n:prepare
+# exit 0；保留既有 English fallback 警告，未联网翻译
+```
+
+### 证据边界
+
+LM Studio 官方文档（`https://lmstudio.ai/docs/app/mcp/deeplink`、`https://lmstudio.ai/docs/app/mcp`）明确 deep link 的 `name`、单服务器 Base64 JSON 载荷及 LM Studio 遵循 Cursor `mcp.json` notation；官方页面未确立 deep link 对本地 stdio `command`／`args`／`env` 的支持。官方托管的 `/install-mcp` 示例出现过这些字段，但不是 deep-link schema 声明。因此真实导入、安装时是否保留 `env`、LM Studio 是否已安装、opener capability 的原生解析／匹配、20 client 原生守卫及真实 App 打开均未验；这些未验项不能由前端 mock 或静态 scope 断言替代。宿主返回 `local-only MCP requires SCREENPIPE_LOCAL_API_KEY` 时，LM Studio 添加按钮保持禁用，避免生成缺少本地认证的不可用配置；这是本切片的有意安全边界，不代表真实 LM Studio 导入可用。未读取或修改真实 LM Studio 配置、凭据或模型缓存，未启动 LM Studio，未重装 App，未运行原生队列；原生验证需 AB 确认的机器级队列时段。T011／T025 仍 `[ ]`，FR-008 仍 `blocked`，本节不代表 Rebrand C＋D 整体验收完成。

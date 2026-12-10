@@ -157,6 +157,7 @@ mod tests {
             "anythingllm",
             "msty",
             "warp",
+            "lmstudio",
         ] {
             assert!(
                 command.contains(&format!("\"{client}\"")),
@@ -420,7 +421,7 @@ pub async fn get_mcp_launch_config(
         client.as_str(),
         "claude" | "claude-code" | "codex" | "cursor" | "gemini" | "openclaw"
             | "hermes" | "runner" | "windsurf" | "vscode" | "opencode" | "antigravity"
-            | "cline" | "kiro" | "grok" | "perplexity" | "anythingllm" | "msty" | "warp"
+            | "cline" | "kiro" | "grok" | "perplexity" | "anythingllm" | "msty" | "warp" | "lmstudio"
     ) {
         return Err(format!("unsupported MCP client: {client}"));
     }

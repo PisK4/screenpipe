@@ -24,6 +24,7 @@ test("connection manual config copy is extractable by the real localization coll
     expect(Object.values(source)).toContain("Loading manual config...");
     expect(Object.values(source)).toContain("Manual config unavailable: {value1}");
     expect(Object.values(source)).toContain("Could not copy config. Please try again.");
+    expect(Object.values(source)).toContain("Could not open LM Studio. Make sure it is installed and try again.");
   } finally {
     if (originalSnapshot === undefined) delete process.env.SCREENPIPE_I18N_SNAPSHOT;
     else process.env.SCREENPIPE_I18N_SNAPSHOT = originalSnapshot;

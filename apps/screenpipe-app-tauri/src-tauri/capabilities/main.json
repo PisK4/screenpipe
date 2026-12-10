@@ -86,6 +86,9 @@
         },
         {
           "url": "^codex://automations(?:\\?.*)?$"
+        },
+        {
+          "url": "lmstudio://add_mcp[?]name=screenpipe&config=*"
         }
       ]
     },

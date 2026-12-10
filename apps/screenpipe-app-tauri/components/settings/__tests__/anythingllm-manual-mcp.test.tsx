@@ -11,6 +11,7 @@ import { apiCache } from "@/lib/cache";
 const mocks = vi.hoisted(() => ({
   getMcpLaunchConfig: vi.fn(),
   copyTextToClipboard: vi.fn(),
+  openUrl: vi.fn(),
 }));
 
 vi.mock("@/lib/utils/tauri", () => ({
@@ -49,7 +50,7 @@ vi.mock("@/lib/external-agent-skills", () => ({
   installExternalAgentSkills: vi.fn(),
   removeExternalAgentSkills: vi.fn(),
 }));
-vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: vi.fn() }));
+vi.mock("@tauri-apps/plugin-opener", () => ({ openUrl: mocks.openUrl }));
 vi.mock("@tauri-apps/plugin-fs", () => ({
   exists: vi.fn(async () => false),
   readTextFile: vi.fn(),
@@ -78,7 +79,7 @@ vi.mock("@/components/ui/use-toast", () => ({
   useToast: () => ({ toast: vi.fn() }),
 }));
 
-const launch = (client: "anythingllm" | "msty" | "warp") => ({
+const launch = (client: "anythingllm" | "msty" | "warp" | "lmstudio") => ({
   command: "/app/bun",
   args: ["/app/Resources/mcp/dist/cli.js"],
   env: {
@@ -89,7 +90,7 @@ const launch = (client: "anythingllm" | "msty" | "warp") => ({
   },
 });
 
-function renderManualPanel(client: "anythingllm" | "msty" | "warp") {
+function renderManualPanel(client: "anythingllm" | "msty" | "warp" | "lmstudio") {
   render(<ConnectionsSection focusConnectionId={client} focusRequestId={1} panelOnly />);
 }
 
@@ -102,13 +103,120 @@ function copyButton() {
 beforeEach(() => {
   sessionStorage.clear();
   apiCache.invalidate("connections/list");
-  mocks.getMcpLaunchConfig.mockReset().mockImplementation(async (client: "anythingllm" | "msty" | "warp") => ({
+  mocks.getMcpLaunchConfig.mockReset().mockImplementation(async (client: "anythingllm" | "msty" | "warp" | "lmstudio") => ({
     status: "ok", data: launch(client),
   }));
   mocks.copyTextToClipboard.mockReset().mockResolvedValue({ status: "ok", data: null });
+  mocks.openUrl.mockReset().mockResolvedValue(undefined);
 });
 
 afterEach(cleanup);
+
+describe("LM Studio MCP deep link", () => {
+  const addButton = () => screen.getByRole("button", { name: "Add screenpipe MCP to LM Studio" });
+
+  it("disables adding while the host launch is loading", async () => {
+    const clientLaunch = launch("lmstudio");
+    let resolveLaunch!: (value: { status: "ok"; data: typeof clientLaunch }) => void;
+    mocks.getMcpLaunchConfig.mockReturnValue(new Promise((resolve) => { resolveLaunch = resolve; }));
+
+    renderManualPanel("lmstudio");
+
+    expect(await screen.findByText("Loading manual config...")).toBeInTheDocument();
+    expect(addButton()).toBeDisabled();
+    fireEvent.click(addButton());
+    expect(mocks.openUrl).not.toHaveBeenCalled();
+    expect(mocks.getMcpLaunchConfig).toHaveBeenCalledWith("lmstudio");
+
+    await act(async () => { resolveLaunch({ status: "ok", data: clientLaunch }); });
+    await waitFor(() => expect(addButton()).toBeEnabled());
+    expect(screen.queryByText("Loading manual config...")).not.toBeInTheDocument();
+    expect(mocks.openUrl).not.toHaveBeenCalled();
+  });
+
+  it("opens only a local deep link with the complete host launch after a click", async () => {
+    const clientLaunch = {
+      ...launch("lmstudio"),
+      command: "/Applications/屏幕工具.app/Contents/MacOS/bun",
+      args: ["/Applications/屏幕工具.app/Contents/Resources/mcp/dist/cli.js"],
+    };
+    mocks.getMcpLaunchConfig.mockResolvedValue({ status: "ok", data: clientLaunch });
+    renderManualPanel("lmstudio");
+    await waitFor(() => expect(mocks.getMcpLaunchConfig).toHaveBeenCalledWith("lmstudio"));
+    await waitFor(() => expect(addButton()).toBeEnabled());
+    expect(mocks.openUrl).not.toHaveBeenCalled();
+
+    await act(async () => { fireEvent.click(addButton()); });
+
+    expect(mocks.openUrl).toHaveBeenCalledTimes(1);
+    const url = new URL(mocks.openUrl.mock.calls[0][0]);
+    expect(url.protocol).toBe("lmstudio:");
+    expect(url.hostname).toBe("add_mcp");
+    expect(url.searchParams.get("name")).toBe("screenpipe");
+    const config = Buffer.from(url.searchParams.get("config")!, "base64").toString("utf8");
+    expect(JSON.parse(config)).toEqual(clientLaunch);
+    expect(config).not.toContain("npx");
+    expect(config).not.toContain("@latest");
+    expect(document.body.textContent).not.toContain(clientLaunch.env.SCREENPIPE_LOCAL_API_KEY);
+    expect(document.body.textContent).not.toContain(clientLaunch.command);
+    expect(mocks.copyTextToClipboard).not.toHaveBeenCalled();
+  });
+
+  it("reports an opener failure without exposing its URL and allows retry", async () => {
+    const privateDetail = `lmstudio://add_mcp?config=fixture-only-${launch("lmstudio").env.SCREENPIPE_LOCAL_API_KEY}`;
+    mocks.openUrl.mockRejectedValueOnce(new Error(privateDetail));
+    renderManualPanel("lmstudio");
+    await waitFor(() => expect(addButton()).toBeEnabled());
+
+    await act(async () => { fireEvent.click(addButton()); });
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not open LM Studio. Make sure it is installed and try again.");
+    expect(document.body.textContent).not.toContain(privateDetail);
+    expect(document.body.textContent).not.toContain(launch("lmstudio").env.SCREENPIPE_LOCAL_API_KEY);
+    expect(addButton()).toBeEnabled();
+    await act(async () => { fireEvent.click(addButton()); });
+    expect(mocks.openUrl).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("keeps local model detection available when the MCP launch fails", async () => {
+    mocks.getMcpLaunchConfig.mockResolvedValue({ status: "error", error: "MCP bundle unavailable" });
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = String(input);
+      if (url !== "http://localhost:1234/v1/models") throw new Error(`Unexpected fetch: ${url}`);
+      return new Response(JSON.stringify({ data: [{ id: "fixture-model" }] }));
+    });
+    try {
+      renderManualPanel("lmstudio");
+      expect(await screen.findByText("Manual config unavailable: MCP bundle unavailable")).toBeInTheDocument();
+      const checkButton = screen.getByRole("button", { name: "Check connection" });
+      expect(checkButton).toBeEnabled();
+      await act(async () => { fireEvent.click(checkButton); });
+      expect(fetchMock).toHaveBeenCalledWith("http://localhost:1234/v1/models");
+      expect(await screen.findByText("fixture-model")).toBeInTheDocument();
+      expect(addButton()).toBeDisabled();
+      expect(mocks.openUrl).not.toHaveBeenCalled();
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
+  it.each(["result", "ipc"] as const)("keeps adding disabled on host %s failure without a fallback", async (failure) => {
+    if (failure === "result") {
+      mocks.getMcpLaunchConfig.mockResolvedValue({ status: "error", error: "MCP bundle unavailable" });
+    } else {
+      mocks.getMcpLaunchConfig.mockRejectedValue(new Error("MCP bundle unavailable"));
+    }
+    renderManualPanel("lmstudio");
+
+    expect(await screen.findByText("Manual config unavailable: MCP bundle unavailable")).toBeInTheDocument();
+    expect(addButton()).toBeDisabled();
+    fireEvent.click(addButton());
+    expect(mocks.openUrl).not.toHaveBeenCalled();
+    expect(mocks.copyTextToClipboard).not.toHaveBeenCalled();
+    expect(document.body.textContent).not.toContain("npx");
+  });
+});
 
 describe.each(["anythingllm", "msty", "warp"] as const)("%s manual MCP panel", (client) => {
   it("disables copying while the host launch is loading", async () => {
