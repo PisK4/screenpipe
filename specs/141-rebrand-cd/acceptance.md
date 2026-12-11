@@ -3554,3 +3554,24 @@ LM Studio 官方文档（`https://lmstudio.ai/docs/app/mcp/deeplink`、`https://
 不改变：固定版本/rev、来源与许可可追溯、失败不回退 `main/latest`、不阻塞录制；`T009`／`T010`／`T011`／`T025` 与 `FR-008` 的未完成状态不变；D3／D4 许可要求不变（`CC BY-NC 4.0` 不得改写为 MIT）。
 
 本条只记录规格修订，不构成运行验收、代码变更或分发授权。
+
+## T010 CLI 固定上游版本切片（2026-12-11）
+
+按 D2 上游路径实施，改动：
+
+- `crates/screenpipe-engine/src/cli/agent.rs`：`cli_launch_config()` 的 args 由 `["-y", "@latest"]` 改为 `["-y", mcp_bundle::SCREENPIPE_MCP_PKG]`（仓内常量 `screenpipe-mcp@0.20.4`）；`setup()` 拆出 `setup_with_launcher()`，在解析 HOME、写配置或安装 skills 之前预检 `npx`，缺失时返回 `npx is required to launch screenpipe-mcp@0.20.4; install Node.js and retry`。
+- `crates/screenpipe-engine/src/cli/agent/managed_mcp.rs`：`LEGACY_ARGS` 增加 `["-y", SCREENPIPE_MCP_PKG]`，使 `remove` 仍识别固定版本条目。
+- `crates/screenpipe-engine/src/cli/mcp.rs`：删除 GitHub `main` 递归下载、`uv`／python 探测与 `GitHubContent`；`mcp setup` 只在所选目录写 `config.json`（`npx -y screenpipe-mcp@0.20.4 --port <port>`），`--purge` 保留显式删除，`--update` 保留为兼容参数。
+- `crates/screenpipe-engine/src/cli/mod.rs`：`--update` 帮助改为兼容性说明。
+
+红测与结果（本机 macOS，2026-12-11）：
+
+- 先新增 `cli_launch_config_uses_the_pinned_upstream_package`，`cargo test -p screenpipe-engine cli_launch_config_uses_the_pinned_upstream_package` 失败（left `["-y", "@latest"]`，right `["-y", "screenpipe-mcp@0.20.4"]`），确认红。
+- 实现后：`cargo test -p screenpipe-engine cli::mcp::tests::` → 3 passed；`cargo test -p screenpipe-engine cli::agent` → 69 passed；`cargo test -p screenpipe-engine --lib` → 1766 passed／0 failed／10 ignored，186.71s。
+- `cargo clippy -p screenpipe-engine --lib` 未到达 engine：`screenpipe-db` 既有 `clippy::while_immutable_condition` 拒绝编译（本切片未改该 crate）。
+
+未完成与边界：
+
+- local-only 与显式本地 API key 未接入。`setup()` 为同步函数，现有 `find_api_auth_key*` 为 async 且可能生成新 key；直接写入 `SCREENPIPE_MCP_LOCAL_ONLY=1` 会生成缺少认证的不可用配置，并改变 `managed_mcp` 的用户字段保真／`Preserved` 合同。因此 T010 的 local-only 要求仍未满足，Task 不勾选。
+- 未运行真实 `npx`／registry 解析，未安装或新增依赖，未读取凭据、剪贴板或第三方配置；未验证 Node 版本要求与 Windows／Linux。
+- 未 push、未发布、未触发 release／install。

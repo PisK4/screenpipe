@@ -11,6 +11,7 @@ use serde_json::Value;
 const LEGACY_ARGS: &[&[&str]] = &[
     &["-y", "screenpipe-mcp@latest"],
     &["-y", "screenpipe-mcp"],
+    &["-y", mcp_bundle::SCREENPIPE_MCP_PKG],
     &["x", "screenpipe-mcp@latest"],
     &["x", "screenpipe-mcp"],
 ];

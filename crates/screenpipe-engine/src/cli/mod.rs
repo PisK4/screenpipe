@@ -2148,7 +2148,7 @@ pub enum McpCommand {
         /// Server port
         #[arg(short = 'p', long, default_value_t = 3030)]
         port: u16,
-        /// Force update existing files
+        /// Rewrite the existing config (kept for compatibility; setup always writes the pinned config)
         #[arg(long)]
         update: bool,
         /// Purge existing MCP directory before setup

@@ -1497,6 +1497,17 @@ fn write_skill(skills_dir: &Path, name: &str, md: &str, api_url: &str) -> Result
 }
 
 fn setup(target: &str, api_url: &str) -> Result<()> {
+    setup_with_launcher(target, api_url, super::mcp::is_command_available("npx"))
+}
+
+/// 上游固定版本需要 npx 才能启动；缺失时在解析 HOME 或写入配置、skills 之前失败。
+fn setup_with_launcher(target: &str, api_url: &str, launcher_available: bool) -> Result<()> {
+    if !launcher_available {
+        anyhow::bail!(
+            "npx is required to launch {}; install Node.js and retry",
+            mcp_bundle::SCREENPIPE_MCP_PKG
+        );
+    }
     let l = layout(target)?;
     let remote = host_port(api_url) != "localhost:3030";
     println!("wiring screenpipe → {} (api: {})", l.name, api_url);
@@ -1832,7 +1843,7 @@ fn cli_launch_config(remote: bool, api_url: &str) -> McpLaunchConfig {
     };
     McpLaunchConfig {
         command: "npx".to_string(),
-        args: vec!["-y".to_string(), "screenpipe-mcp@latest".to_string()],
+        args: vec!["-y".to_string(), mcp_bundle::SCREENPIPE_MCP_PKG.to_string()],
         env,
         transport: None,
         server_type: None,
@@ -2103,6 +2114,31 @@ mod t011_tests;
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn cli_launch_config_uses_the_pinned_upstream_package() {
+        let local = cli_launch_config(false, "http://localhost:3030");
+        assert_eq!(local.command, "npx");
+        assert_eq!(
+            local.args,
+            vec![
+                "-y".to_string(),
+                mcp_bundle::SCREENPIPE_MCP_PKG.to_string()
+            ]
+        );
+        assert!(local.env.is_empty());
+        let remote = cli_launch_config(true, "http://box:3030");
+        assert_eq!(
+            remote.env.get("SCREENPIPE_API_URL").map(String::as_str),
+            Some("http://box:3030")
+        );
+    }
+
+    #[test]
+    fn cli_setup_refuses_without_npx_before_touching_any_config() {
+        let error = setup_with_launcher("codex", "http://localhost:3030", false).unwrap_err();
+        assert!(error.to_string().contains("npx"));
+    }
 
     #[test]
     fn additional_json_agents_detect_setup_preserve_disabled_and_opt_out() {
