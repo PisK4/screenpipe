@@ -3,7 +3,7 @@
 **Feature Branch**: `feature/refactor-074-health-vision-classification`
 **Created**: 2026-11-27
 **Status**: Ready for implementation
-**Baseline**: `e697cd4b2c82504ccc96da8140691dae69318646`（本地 `Master-2`）
+**Baseline**: `e697cd4b2c82504ccc96da8140691dae69318646`（本地 `Master`）
 **Candidate**: C175 `crates/screenpipe-engine/src/routes/health.rs`（局部切片）
 
 ## Context
@@ -44,7 +44,7 @@
 - **FR-005**: 不修改 `vision_manager/watchdog.rs`、`routes/vision.rs`、音频/缓存/响应结构/handler、Cargo 依赖/feature、TS 绑定或任何 caller。
 - **FR-006**: 创建可复跑 runner：从基线生成并冻结完整父/子目标、迁移/父测试全名与固定文件哈希；迁移后逐字节验证目标并审计测试日志。
 - **FR-007**: runner 必须在 Seatbelt 内运行，禁网络（仅允许本地 sccache 端口）、保护真实 HOME/Keychains，使用临时 HOME/TMPDIR/data、既有 target/cache、stable 1.98、`--offline --locked`；不得回退为无沙箱正式运行。
-- **FR-008**: 两个 Task 分别立即独立本地 commit；局部通过后 `--no-ff` 合入 `Master-2`，移除 worktree、保留分支，独立登记总账，不提升 C175 或 039 顶层状态。
+- **FR-008**: 两个 Task 分别立即独立本地 commit；局部通过后 `--no-ff` 合入 `Master`，移除 worktree、保留分支，独立登记总账，不提升 C175 或 039 顶层状态。
 
 ### Key Entities
 

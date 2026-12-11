@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`911478863fe791418d4141cbb17eb13b98f7b4f7`（125 登记后的本地 `Master-2`）；隔离 worktree `.claude/worktrees/feature+browser-registry` 初始干净。主 checkout 的既有 `docs/features` WIP 不属于本片。
+- **代码基线**：`911478863fe791418d4141cbb17eb13b98f7b4f7`（125 登记后的本地 `Master`）；隔离 worktree `.claude/worktrees/feature+browser-registry` 初始干净。主 checkout 的既有 `docs/features` WIP 不属于本片。
 - **所属阶段**：工程结构重构，不改变本地全开放版产品能力。
 - **覆盖模块**：`crates/screenpipe-engine/src/connections_api.rs` 的 682–1075（394 行，含尾空行），目标为新建私有 `connections_api/browser_registry.rs`。
 - **来源与前序规格**：SDD 039 的 R10 调查与本轮本地源码盘点；沿用 124/125 的精确 99 项回归与本地集成纪律。

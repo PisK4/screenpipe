@@ -1,9 +1,9 @@
 # Acceptance: 冷启动本地安装与截图场景校验容忍
 
 **Feature**: `specs/025-cold-start-and-scene-stability`
-**基线**: `49a241ece503df21dd84f717a046456e73a714b2`（Master-2）
+**基线**: `49a241ece503df21dd84f717a046456e73a714b2`（Master）
 **Worktree**: `screenpipe-worktrees/cold-start-and-scene-stability`，分支 `feature/025-cold-start-and-scene-stability`
-**合并**: `Master-2` `b90036ebd`（`--no-ff`）；本机安装记录见 §5
+**合并**: `Master` `b90036ebd`（`--no-ff`）；本机安装记录见 §5
 **记录时间**: 2026-11-22（本机 macOS）
 
 ## 基线
@@ -83,7 +83,7 @@ bun run test:tauri capture_intent_tests
 
 ### 5. 真实 `--check` 与真实安装
 
-合并到 Master-2（`b90036ebd`）后、构建前执行：
+合并到 Master（`b90036ebd`）后、构建前执行：
 
 ```text
 cd apps/screenpipe-app-tauri

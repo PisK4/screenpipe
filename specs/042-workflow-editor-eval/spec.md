@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`e7203685b6f933116be7a5f9f825b653c775f163`，创建时最新本地Master-2；产品无未提交改动。原eval blob=`98cfd7a9b102b65faa60e698116df2b8bc944a66`。
+- **代码基线**：`e7203685b6f933116be7a5f9f825b653c775f163`，创建时最新本地Master；产品无未提交改动。原eval blob=`98cfd7a9b102b65faa60e698116df2b8bc944a66`。
 - **所属阶段**：工程流程；普通行为保持的结构改造和合成验证已获整轮授权。
 - **覆盖模块**：`apps/screenpipe-workflows-web/scripts/eval-workflow-editor.cjs`及其必需的测试隔离/自检材料；现行共享UI和preview fixture仅用于核对合同，不修改生产行为。
 - **来源与前序规格**：039固定研究`14b02b63481333ee5e86ba80f3468052b4eec810`；040阻塞检查点`8217f9b0f145b4531078eefe5179f1b5dd48cdc3`；总控F01与`4d3aaf4d1`记录。040旧eval首个Open map定位失败，其后场景未运行，不能据此称产品失败或通过。

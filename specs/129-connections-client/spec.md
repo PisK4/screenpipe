@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`de6958848370740a57cc8be8cda6c17811aed6c9`，从最新本地 Master-2 创建独立 worktree。产品无未提交修改；主 checkout 原9条 docs/features WIP 已另存身份快照，不能进入本片。
+- **代码基线**：`de6958848370740a57cc8be8cda6c17811aed6c9`，从最新本地 Master 创建独立 worktree。产品无未提交修改；主 checkout 原9条 docs/features WIP 已另存身份快照，不能进入本片。
 - **所属阶段**：工程流程中的行为保持重构，C114 `crates/screenpipe-connect/src/connections/mod.rs` 的首个局部，不是完整C114或039验收。
 - **覆盖模块**：连接客户端的默认/定制CA构造、超时、同源重定向与构建失败回落；调用者仍使用原 connections 路径。源范围及机械方案详见 [调查](evidence/investigation.md)，实施细节留在 plan。
 - **来源与前序规格**：039固定研究及后续用户“落地实现”“继续”、逐Task提交和合并后移除worktree保留分支要求；当前 AGENTS.md、SDD说明与constitution。128/R10已闭环，不重复实施或改写历史证据。

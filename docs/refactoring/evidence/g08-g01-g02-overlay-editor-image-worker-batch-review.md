@@ -3,7 +3,7 @@
 
 # G08/G01/G02 批次六：Windows 覆盖层几何、Workflow 文档编辑器与图像 PII worker 职责复核
 
-基线：当前计划分支 HEAD `2626f546a32735e7d277a717ff1bb1ddbdd8db7d`；产品树 `Master-2@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对，blob 均等于 queue 的 `current.blob`，`drift` 均为 `unchanged`。结论为 **C192 / C218 / C199 reviewed + keep**。本次是静态结构复核，未运行 Cargo、Windows、React、Vitest、ONNX、SQLite、真实图像或 App；三个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `2626f546a32735e7d277a717ff1bb1ddbdd8db7d`；产品树 `Master@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对，blob 均等于 queue 的 `current.blob`，`drift` 均为 `unchanged`。结论为 **C192 / C218 / C199 reviewed + keep**。本次是静态结构复核，未运行 Cargo、Windows、React、Vitest、ONNX、SQLite、真实图像或 App；三个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

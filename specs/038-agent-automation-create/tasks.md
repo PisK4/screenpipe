@@ -68,7 +68,7 @@
 
 **Goal**: `NEW` 在空列表也可见并打开模态框；五字段表单；中文显示名派生合法 ASCII 标识；直接创建后选中新任务。对应 FR-001–FR-006、FR-013、FR-014、SC-001/SC-002。
 **Independent Test**: 隔离数据根清空列表 → `NEW` → 填中文名与描述 → 直接创建 → 任务被选中、可手动运行。
-**Dependencies**: 切片 ① 已合入 `Master-2`；T007。
+**Dependencies**: 切片 ① 已合入 `Master`；T007。
 **Evidence**: `acceptance.md` 的「创建接口」「Agent」「通知/触发」「UI」条目。
 
 - [x] T013 [US1] 在 `crates/screenpipe-core/src/pipes/mod.rs` 实现 `PipeManager::create_pipe(name, content)`：复用 `validate_pipe_identifier`、`parse_frontmatter`、`ensure_pipe_write_allowed(name, None)`；确保 `pipes_dir` 存在后对目标目录做排他 `create_dir`，`AlreadyExists` 返回冲突；`atomic_write` 后 `remove_tombstone`、`load_pipes()` 并核对内存中出现该 `name`；失败只清理本次临时文件/空目录；补单元测试覆盖非法名、已存在、符号链接、解析失败、重载未出现，对应 FR-013、SC-006。

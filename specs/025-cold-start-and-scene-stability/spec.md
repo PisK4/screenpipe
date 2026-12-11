@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`49a241ece503df21dd84f717a046456e73a714b2`（Master-2）。本轮从该提交新建独立 worktree；主 checkout 中未提交的 `specs/001-*`、`.gitignore`、`docs/superpowers/*` 不属于本轮，不修改、不提交。
+- **代码基线**：`49a241ece503df21dd84f717a046456e73a714b2`（Master）。本轮从该提交新建独立 worktree；主 checkout 中未提交的 `specs/001-*`、`.gitignore`、`docs/superpowers/*` 不属于本轮，不修改、不提交。
 - **所属阶段**：本地全开放版的开发安装可靠性，以及 macOS 截图隐私路径的稳定性。
 - **覆盖模块**：
   - `apps/screenpipe-app-tauri/scripts/install-local-macos.ts` 及测试

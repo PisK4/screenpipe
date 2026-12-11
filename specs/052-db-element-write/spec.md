@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`ee38bf9b9c276eed0a284810be0cef4d41bcaa30`，从当时最新本地Master-2创建独立worktree；开始时clean。主checkout其他会话的九份文档WIP不在本片。
+- **代码基线**：`ee38bf9b9c276eed0a284810be0cef4d41bcaa30`，从当时最新本地Master创建独立worktree；开始时clean。主checkout其他会话的九份文档WIP不在本片。
 - **所属阶段**：本地全开放版的行为保持结构重构，不增加采集或外发能力。
 - **覆盖模块**：C135 `crates/screenpipe-db/src/db/frames.rs`中两个元素写入关联函数，以及`db/mod.rs`中仅供它们使用的两种行类型和两个批量写入helper；目标是同一个私有元素写入Module。既有元素查询不在本片。
 - **来源与前序规格**：固定039研究 `14b02b63481333ee5e86ba80f3468052b4eec810:specs/039-large-file-navigation/`；051时间线读取已产品集成并单独登记。本片基于当前源码、完整引用检索和现有测试独立判断，不套用peer计划。

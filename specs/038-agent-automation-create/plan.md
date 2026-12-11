@@ -132,7 +132,7 @@ specs/038-agent-automation-create/
 
 ### 提交与集成
 
-每个 Task 单独 commit；三个切片从最新 `Master-2` 建 worktree，但 ②、③ 在 ①、② 合并后再创建，避免同一文件冲突。合并进 `Master-2` 用 `--no-ff`；不 push，除非用户明确要求。
+每个 Task 单独 commit；三个切片从最新 `Master` 建 worktree，但 ②、③ 在 ①、② 合并后再创建，避免同一文件冲突。合并进 `Master` 用 `--no-ff`；不 push，除非用户明确要求。
 
 ## Migration & Recovery
 

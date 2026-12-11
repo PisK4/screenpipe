@@ -2,7 +2,7 @@
 
 **Input**: `specs/025-cold-start-and-scene-stability/` 的 spec、plan 与实际存在的设计材料。
 **Prerequisites**: `spec.md`、`plan.md`；`research.md`、`data-model.md`、`contracts/install.md`、`quickstart.md`。
-**代码基线**: `49a241ece503df21dd84f717a046456e73a714b2`（Master-2；本轮 worktree 除规格目录外无代码改动）。
+**代码基线**: `49a241ece503df21dd84f717a046456e73a714b2`（Master；本轮 worktree 除规格目录外无代码改动）。
 
 ## Format & Evidence
 

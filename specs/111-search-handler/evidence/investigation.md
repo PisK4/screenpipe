@@ -1,7 +1,7 @@
 # R11 搜索主 handler 局部调查
 
 - **日期**：2026-11-27
-- **基线**：`40d2a4a1e`（本地 `Master-2`，110 搜索关键词端点 handler 登记后）
+- **基线**：`40d2a4a1e`（本地 `Master`，110 搜索关键词端点 handler 登记后）
 - **文件**：`crates/screenpipe-engine/src/routes/search.rs`，blob `9d9cd3dfb2bc94e4d40e9d683c72f856a4363e4b`，2066 行，SHA256 `3261f92facafb76d14274a10ff3d65966b51167965e4a38f82062ca8fbc61109`。
 - **候选**：R11。本片只处理搜索主 handler，不关闭 R11 或 039。
 

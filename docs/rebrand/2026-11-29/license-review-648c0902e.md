@@ -2,10 +2,10 @@
 
 - 日期：2026-11-29。
 - 复核提交：`648c0902e4322c5e11f77920ebcf334a8938fcb2`；第一父提交：`e3f8e98760ec34b727833001db59fec0e0117e34`；实现提交：`c0174e55c`。
-- 复核时主分支：`Master-2@a3b2fe3652d628e9699df79df8e9f4457485b971`，主工作树干净。下列源码行号均指复核提交，不是旧评估 worktree 的源码。
+- 复核时主分支：`Master@a3b2fe3652d628e9699df79df8e9f4457485b971`，主工作树干净。下列源码行号均指复核提交，不是旧评估 worktree 的源码。
 - 范围：完整 45 文件 diff、固定提交的包清单、SDK／MCP 发布链、桌面／CLI 发布资源规则；仅在独立评估 worktree 更新文档、检查脚本及结果。不改产品代码、不提交、不合并、不推送、不安装／发布产品。
 - 使用场景：下游单独获取源码包、npm 包或桌面／CLI 安装包；不假设下游同时克隆整个 monorepo。此次无运行时逻辑变更，不另做并发或性能压测。
-- 后续修复：`4edad0274`／`f7bbb9c83` 已通过 `508af576c455d382affefe14ec6619980f86e45b` 合入 `Master-2`，恢复 Cargo 源码包许可文件携带并统一 npm／MCP SPDX 元数据；合入后主线 `screenpipe-cpu-features` 归档复验通过。见 [License 后续切片复核](license-followup-f7bbb9c83.md)。本报告以下关于固定提交 `648c0902e` 的结论仍保持不变。
+- 后续修复：`4edad0274`／`f7bbb9c83` 已通过 `508af576c455d382affefe14ec6619980f86e45b` 合入 `Master`，恢复 Cargo 源码包许可文件携带并统一 npm／MCP SPDX 元数据；合入后主线 `screenpipe-cpu-features` 归档复验通过。见 [License 后续切片复核](license-followup-f7bbb9c83.md)。本报告以下关于固定提交 `648c0902e` 的结论仍保持不变。
 
 ## 1. 结论
 

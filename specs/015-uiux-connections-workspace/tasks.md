@@ -4,7 +4,7 @@ description: "SDD 008 F6b Connections 详情工作区任务"
 
 # Tasks: SDD 008 F6b Connections 详情工作区
 
-**初始基线**：`a652a8a2bf0f70a9f9ed38b16d106d295a6fb838`。每项任务独立提交到当前 WorkTree；F6b 完成前已合入最新 `Master-2`（`62ea361b6`）。
+**初始基线**：`a652a8a2bf0f70a9f9ed38b16d106d295a6fb838`。每项任务独立提交到当前 WorkTree；F6b 完成前已合入最新 `Master`（`62ea361b6`）。
 
 ## Phase 1: 范围与基线
 

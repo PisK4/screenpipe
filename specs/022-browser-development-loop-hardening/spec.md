@@ -10,7 +10,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`042e4a9e9a663e1f880f6506ebb87485a9d9ba59`，本轮核对的 `Master-2`。使用独立 `screenpipe-worktrees/browser-mock-feedback-followup`；主 checkout 的 001 在途规格和未跟踪 fixture 不纳入输入。实施前重新核对最新集成基线。
+- **代码基线**：`042e4a9e9a663e1f880f6506ebb87485a9d9ba59`，本轮核对的 `Master`。使用独立 `screenpipe-worktrees/browser-mock-feedback-followup`；主 checkout 的 001 在途规格和未跟踪 fixture 不纳入输入。实施前重新核对最新集成基线。
 - **所属阶段**：工程流程；是已交付 [SDD 006](../006-development-feedback-loop/spec.md) 的后续加固，不改写其历史验收或完成状态。
 - **覆盖模块**：`apps/screenpipe-app-tauri/scripts/dev-web.ts`、`lib/dev/browser-engine-mock.ts`、`lib/dev/browser-tauri-mock.ts`、对应窄测试和 App README。
 - **来源**：两份用户交接、[前期复核](../../docs/superpowers/plans/2026-11-20-browser-mock-feedback-followup.md)、006 的状态/恢复合同及本轮 [反馈处置矩阵](acceptance.md#反馈处置矩阵)。历史测试和本轮规划检查分别登记，不把复现失败记成修复通过。

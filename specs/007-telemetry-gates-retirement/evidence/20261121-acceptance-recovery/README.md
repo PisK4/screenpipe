@@ -87,4 +87,4 @@ bun run build --target aarch64-apple-darwin --cargo-flags="--locked"
 
 - T063 仍缺真实屏幕录制、权限页可视证据和独立原生时间线可视证据，仍为 blocked / 未勾选。
 - Windows SDK 目标、跨平台技能行为和发布产物矩阵未运行。
-- SDK Node 全量运行失败，隔离复跑因截图回调超时而跳过；屏幕采集路径需在 `Master-2` 可采集的实机条件下复验，不据此宣称全量通过。
+- SDK Node 全量运行失败，隔离复跑因截图回调超时而跳过；屏幕采集路径需在 `Master` 可采集的实机条件下复验，不据此宣称全量通过。

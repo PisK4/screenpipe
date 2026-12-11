@@ -19,7 +19,7 @@
   "business_acceptance_completed": false,
   "preflight_receipt_sha256": "b54ea3e0163013069eabda446f7dc6f761b2adb0f7f8122e70b84954176c16c9",
   "before_repository": {
-    "branch": "Master-2",
+    "branch": "Master",
     "head": "7bb762340eadccabc5320579e3f7e8b3b8f22a0c",
     "status": "?? docs/research/user-context-capture-comparison.md",
     "protected_sha256": "c3e2ba13fd073377beb22b7e3a3f809b540271fce294548217b3c50cce0c1e16"
@@ -57,7 +57,7 @@
   },
   "compiler_error_codes": [],
   "after_repository": {
-    "branch": "Master-2",
+    "branch": "Master",
     "head": "7bb762340eadccabc5320579e3f7e8b3b8f22a0c",
     "status": "?? docs/research/user-context-capture-comparison.md",
     "protected_sha256": "c3e2ba13fd073377beb22b7e3a3f809b540271fce294548217b3c50cce0c1e16"

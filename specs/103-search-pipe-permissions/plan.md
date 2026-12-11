@@ -1,7 +1,7 @@
 # Implementation Plan: 搜索路由 Pipe 权限边界职责归位
 
 **Spec**: `specs/103-search-pipe-permissions/spec.md`
-**Baseline**: `409bbe74e`（本地 `Master-2`，102 登记后）
+**Baseline**: `409bbe74e`（本地 `Master`，102 登记后）
 
 ## Technical Context
 

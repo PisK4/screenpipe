@@ -1,7 +1,7 @@
 # Tasks: 搜索读快照 middleware 职责归位
 
 **Input**: `specs/108-search-middleware/spec.md`、`plan.md`、`evidence/investigation.md`
-**Baseline**: `688694539`（本地 `Master-2`，107 登记后）
+**Baseline**: `688694539`（本地 `Master`，107 登记后）
 **规则**: 两 Task 串行；每个 Task 完成即单独 commit，不攒批。
 
 ## Phase 1: User Story 1 - 既有读快照中间件行为兼容

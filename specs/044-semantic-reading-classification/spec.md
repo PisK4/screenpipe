@@ -7,11 +7,11 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`d8ec4486da76568522231104c291e06afc9d12e1`，创建时最新本地Master-2；独立worktree初始clean，无产品未提交改动。
+- **代码基线**：`d8ec4486da76568522231104c291e06afc9d12e1`，创建时最新本地Master；独立worktree初始clean，无产品未提交改动。
 - **所属阶段**：本地全开放版的有界内部职责重构；不改变产品能力。
 - **覆盖模块**：`crates/screenpipe-semantic/src/parsers/{catalog,web_content,mod}.rs`的专用阅读面分类及直接caller合同；对应总控C210/C214，不把六项调查整体视为本切片实施。
 - **来源与前序规格**：039固定研究`14b02b63481333ee5e86ba80f3468052b4eec810`；动态总控`docs/refactoring/queue.json`；用户要求完整落地、验收并本地合入主分支。遵守AGENTS.md、docs/sdd.md及constitution，不改写039历史。
-- **已确认决定**：行为保持；只收归已存在的四个专用阅读目标分类知识，不扩展目标；逐Task单独本地commit；验收后no-ff合入Master-2。无push、安装、发布或worktree删除授权。
+- **已确认决定**：行为保持；只收归已存在的四个专用阅读目标分类知识，不扩展目标；逐Task单独本地commit；验收后no-ff合入Master。无push、安装、发布或worktree删除授权。
 - **待定事项**：无需要改变范围或安全策略的事项。具体内部符号和验证方式由plan确定。
 - **非目标**：不拆parser、不改识别/标题/身份/文本提取/时间/预算/错误/fallback/manifest版本、URL规则、公开导出、依赖或配置；不修调查中的行为线索，不接触真实录制/凭据，不开采集/模型/外部业务，不改DB/PII/OS权限。
 

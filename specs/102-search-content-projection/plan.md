@@ -1,7 +1,7 @@
 # Implementation Plan: 搜索路由内容投影职责归位
 
 **Spec**: `specs/102-search-content-projection/spec.md`
-**Baseline**: `46107838f`（本地 `Master-2`，C140 剩余复核合入后）
+**Baseline**: `46107838f`（本地 `Master`，C140 剩余复核合入后）
 
 ## Technical Context
 

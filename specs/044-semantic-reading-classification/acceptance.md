@@ -2,7 +2,7 @@
 
 ## 基线、环境与状态
 
-- 基线：`d8ec4486da76568522231104c291e06afc9d12e1`，创建时最新本地Master-2。
+- 基线：`d8ec4486da76568522231104c291e06afc9d12e1`，创建时最新本地Master。
 - 实际cwd：`screenpipe/.claude/worktrees/feature+semantic-reading-classification`；Git分支`feature/semantic-reading-classification`。未在原checkout实施。
 - 本机macOS arm64，stable rustc/cargo 1.98.0；不改1.94 pin，不联网补依赖。
 - 只用内存树/仓库合成fixture；无真实录制/凭据、采集/模型/外部业务或OS授权变更。

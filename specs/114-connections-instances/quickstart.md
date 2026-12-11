@@ -32,7 +32,7 @@ python3 -I specs/114-connections-instances/scripts/checks.py verify
 
 ```sh
 git -C /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe \
-  log -1 --format='%H %P' Master-2   # 双父
+  log -1 --format='%H %P' Master   # 双父
 # merge tree 与 feature 分支 tree 相等；14 路径变更；主 checkout 9 条 docs/features WIP 不在提交内
 ```
 

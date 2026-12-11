@@ -40,7 +40,7 @@ T002显式检查：
 
 ## Phase 3: 收尾与交付
 
-不增加第三个产品实施Task。T002之后，总控登记另行独立提交，维护 `docs/refactoring/README.md` 与唯一 `docs/refactoring/queue.json`，只提升046实际达到的slice状态，不回写039/045历史。按已授权范围本地`--no-ff`合入最新Master-2，再核对集成分支/HEAD/变更文件/tree；不得假定feature指针跟随合并，不删worktree、不push。若主线漂移，先核对并复验受影响行为，不覆盖并行改动。
+不增加第三个产品实施Task。T002之后，总控登记另行独立提交，维护 `docs/refactoring/README.md` 与唯一 `docs/refactoring/queue.json`，只提升046实际达到的slice状态，不回写039/045历史。按已授权范围本地`--no-ff`合入最新Master，再核对集成分支/HEAD/变更文件/tree；不得假定feature指针跟随合并，不删worktree、不push。若主线漂移，先核对并复验受影响行为，不覆盖并行改动。
 
 ## Dependencies & Execution Order
 

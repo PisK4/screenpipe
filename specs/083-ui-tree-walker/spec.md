@@ -1,7 +1,7 @@
 # Feature Specification: UI tree walker 指标职责归位
 
 **Feature Branch**: `feature/refactor-083-ui-tree-walker`
-**Baseline**: `18d125954b0c7969acaaad0840c60732fd426334`（本地 `Master-2`）
+**Baseline**: `18d125954b0c7969acaaad0840c60732fd426334`（本地 `Master`）
 **Candidate**: C187 `crates/screenpipe-engine/src/ui_recorder.rs`（局部切片）
 
 ## 背景

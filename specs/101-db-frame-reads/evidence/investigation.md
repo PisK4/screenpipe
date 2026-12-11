@@ -4,7 +4,7 @@
 
 ## 基线事实
 
-- `Master-2@2cdba0a0f12ae3af3db167c1e642fd52dfba61f9`（100 登记后）；`crates/screenpipe-db/src/db/search.rs` 327 行，blob `9763ec5a4e5453066514719a2a1a0bed3f6e0d41`，SHA256 `19077ee24c3b05ba07c95663634f772f7a00a54866bfd0ea5a4985510962c3f4`。
+- `Master@2cdba0a0f12ae3af3db167c1e642fd52dfba61f9`（100 登记后）；`crates/screenpipe-db/src/db/search.rs` 327 行，blob `9763ec5a4e5453066514719a2a1a0bed3f6e0d41`，SHA256 `19077ee24c3b05ba07c95663634f772f7a00a54866bfd0ea5a4985510962c3f4`。
 - 050/096/097/098/099/100 已分别交付帧媒体定位、音频搜索、OCR 搜索、计数、投影分发与相关标签；本片处理余下四个公开读方法。
 
 ## 本次边界

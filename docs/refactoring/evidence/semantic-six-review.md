@@ -109,9 +109,9 @@ exit0，5+4+21+3=**33项**。原始[semantic-local-checks.log](semantic-local-ch
 
 ### 044真实切片
 
-从当时最新Master-2 d8ec独立worktree创建，T001=`1f99a6e1ced6b56c10166270581265445930197c`（原产品6项catalog），T002=`a1331d045786c303c4f43dbcf0a8fa6515ee6281`（三文件最小迁移+六组**69项**）。运行cwd是044，CARGO_TARGET_DIR复用043仅缓存，日志显示044源码重编译。完整spec/命令/raw日志/失败限制与固定原文assert见Git提交a133的`specs/044-semantic-reading-classification/acceptance.md`，不得把043历史33项冒充改后通过。
+从当时最新Master d8ec独立worktree创建，T001=`1f99a6e1ced6b56c10166270581265445930197c`（原产品6项catalog），T002=`a1331d045786c303c4f43dbcf0a8fa6515ee6281`（三文件最小迁移+六组**69项**）。运行cwd是044，CARGO_TARGET_DIR复用043仅缓存，日志显示044源码重编译。完整spec/命令/raw日志/失败限制与固定原文assert见Git提交a133的`specs/044-semantic-reading-classification/acceptance.md`，不得把043历史33项冒充改后通过。
 
-已本地no-ff合入`Master-2@66e3ad351aded157f4e97241fcfe5f9654cb54fe`，合并后clean，完整tree=`3aca427eb674f80977525af4fd2bce9ffcd223aa`与被测044提交一致；17路径限于3产品+1测试+本规格。未在主checkout重跑，这是一致tree证据，不冒称主checkout运行验收。C210/C214两候选共用一个044切片，不新增候选、不重排240项。
+已本地no-ff合入`Master@66e3ad351aded157f4e97241fcfe5f9654cb54fe`，合并后clean，完整tree=`3aca427eb674f80977525af4fd2bce9ffcd223aa`与被测044提交一致；17路径限于3产品+1测试+本规格。未在主checkout重跑，这是一致tree证据，不冒称主checkout运行验收。C210/C214两候选共用一个044切片，不新增候选、不重排240项。
 
 ### 专用parser补充测试
 

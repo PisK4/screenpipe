@@ -4,7 +4,7 @@
 
 # Acceptance: C05/C06 Pipe 与 SOP 云分享删除
 
-**实施基线**：`Master-2@3142a5071` → 分支 `feature/retire-c05-c06-cloud-share`
+**实施基线**：`Master@3142a5071` → 分支 `feature/retire-c05-c06-cloud-share`
 **实施提交**：plan `ecad34dd4`、T1+T2 `a2536b3ec`（8 文件 +2/−302）。
 
 ## 需求对应检查

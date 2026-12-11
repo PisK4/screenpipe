@@ -2,12 +2,12 @@
 
 - **分支**：`feature/uiux-design-system-plan`
 - **创建日期**：2026-11-19
-- **状态**：本文件保留原规划基线和设计合同。SDD 007/022 后的实现范围见 [Master-2 收敛计划](implementation-master2.md)，当前结果见 [验收](acceptance.md)。
+- **状态**：本文件保留原规划基线和设计合同。SDD 007/022 后的实现范围见 [Master 收敛计划](implementation-master2.md)，当前结果见 [验收](acceptance.md)。
 - **输入**：用户要求系统评估并规划前端 UI/UX 重构；明确 A/B/C 只是方案比较，不作为给用户切换的产品功能。
 
 ## Baseline & Scope
 
-- **代码基线**：`ae90fc63d19ea45a1c247cd04be1079a7f78d400`（当前 `Master-2`）。这是本规划 worktree 的干净基线。此前评估原型基于 `b57db1e80f44d7d2372d0a5dd084955a99328b19`；两者间的代码变化须在后续实施规格重新核对，原型截图只作为布局讨论材料。
+- **代码基线**：`ae90fc63d19ea45a1c247cd04be1079a7f78d400`（当前 `Master`）。这是本规划 worktree 的干净基线。此前评估原型基于 `b57db1e80f44d7d2372d0a5dd084955a99328b19`；两者间的代码变化须在后续实施规格重新核对，原型截图只作为布局讨论材料。
 - **所属阶段**：本地个人版桌面 App；不改变产品功能、数据、设置、权限和本地 AI 行为。
 - **本轮交付范围**：形成完整且可拆分执行的 UI/UX 重构设计方案、组件与页面合同、验证指南和分期边界。为后续实现者说明真实代码落点、调用者影响、回归和视觉验收方式。
 - **候选参考**：上一轮评估材料和 A/B/C 浏览器原型（位于 `feature/uiux-refresh-prototype` worktree 的 `specs/007-uiux-refresh-assessment/`）；仓库 `docs/VISION.md`、`docs/DESIGN.md`、前端源码；用户提供的 Beautiful UI、Atrium Desktop、MotionSites Lucide 与 Simple Icons。

@@ -3,7 +3,7 @@
 **Feature Branch**: `feature/refactor-071-server-boundary`
 **Created**: 2026-11-27
 **Status**: Specified
-**代码基线**: `9d42e0dc2966cb5279a2bebea8ccf02c85a47606`（本地 `Master-2`）
+**代码基线**: `9d42e0dc2966cb5279a2bebea8ccf02c85a47606`（本地 `Master`）
 
 ## 用户故事与目标
 

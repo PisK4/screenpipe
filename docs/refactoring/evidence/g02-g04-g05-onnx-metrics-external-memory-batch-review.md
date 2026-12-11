@@ -3,7 +3,7 @@
 
 # G02/G04/G05 批次十：ONNX 文本打码、视觉管线指标与外部记忆同步职责复核
 
-基线：当前计划分支 HEAD `7f9c9470a`；产品树 `Master-2@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对：C196/C204 的 queue `current.blob` 等于工作树与 `Master-2`，`drift` 为 `unchanged`；C157 的 queue 记录 `drift=modified`（origin `d5683f4f…`，current `96b32f39…`），当前 blob 同样等于工作树与 `Master-2`，本批按 current 源码复核。结论为 **C196 / C204 / C157 reviewed + keep**。本次是静态结构复核，未运行 Cargo、ONNX Runtime、模型下载、真实图像/文本、App、Tauri、SQLite、真实记忆同步或磁盘写入；三个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `7f9c9470a`；产品树 `Master@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对：C196/C204 的 queue `current.blob` 等于工作树与 `Master`，`drift` 为 `unchanged`；C157 的 queue 记录 `drift=modified`（origin `d5683f4f…`，current `96b32f39…`），当前 blob 同样等于工作树与 `Master`，本批按 current 源码复核。结论为 **C196 / C204 / C157 reviewed + keep**。本次是静态结构复核，未运行 Cargo、ONNX Runtime、模型下载、真实图像/文本、App、Tauri、SQLite、真实记忆同步或磁盘写入；三个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

@@ -15,7 +15,7 @@
 
 ## Global Constraints
 
-- 集成基线：`042e4a9e9a663e1f880f6506ebb87485a9d9ba59`（`Master-2`）。
+- 集成基线：`042e4a9e9a663e1f880f6506ebb87485a9d9ba59`（`Master`）。
 - 隔离工作树：`screenpipe-worktrees/browser-mock-feedback-followup`，分支 `fix/browser-mock-feedback-followup`。主 checkout 和其他 WorkTree 的未提交输入没有带入。
 - 主 checkout 的 001 规格修改与未跟踪 fixture 不构成共同交付，不复制、暂存或改写。
 - 两份交接对提交的授权冲突；按 `AGENTS.md` 从严，本轮不提交、合并、推送或发布。
@@ -34,9 +34,9 @@
 
 | 内容 | 当前事实 |
 |---|---|
-| 006 历史修复 `f8629ab97` | 已在 Master-2；本轮两个文件共 64 tests passed，不重复实现 |
-| 008 实施末端 `a68789d344f585a020ad6280a8c958f6d524cce6` | 不在 Master-2；008 子规格 015/016/017/020/021 不在集成提交树 |
-| 陈列页主题同步 `3772fcaf0310566b03ff9469a1d5e17f776e17ee` | 是 a68789d34 的祖先，不是 Master-2 的祖先；Master-2 尚无该陈列页。结论是“分支已修、未集成”，不是回归或重复开发项 |
+| 006 历史修复 `f8629ab97` | 已在 Master；本轮两个文件共 64 tests passed，不重复实现 |
+| 008 实施末端 `a68789d344f585a020ad6280a8c958f6d524cce6` | 不在 Master；008 子规格 015/016/017/020/021 不在集成提交树 |
+| 陈列页主题同步 `3772fcaf0310566b03ff9469a1d5e17f776e17ee` | 是 a68789d34 的祖先，不是 Master 的祖先；Master 尚无该陈列页。结论是“分支已修、未集成”，不是回归或重复开发项 |
 | 001 正式 fixture | `git ls-tree HEAD -- specs/001-local-ai-provider-defaults/fixtures/local-ai-provider-cases.json` 无输出；006 T009 仍 blocked |
 | 1420 端口 | 本轮发现另一个 node 进程监听；没有终止该进程。`scripts/dev-web.ts:32,36` 仍写死端口 |
 
@@ -242,7 +242,7 @@ aria-label={isOpen ? ui("Hide connection details") : ui("Show connection details
 - [ ] 在各任务窄测试外，复跑 006 acceptance:250–263 的八文件回归、`bun test lib/events/__tests__/bus.test.ts` 和 `bun run typecheck`，报告精确匹配数/退出码；不把本轮 64 项结果称作全量通过。
 - [ ] 用自己的空闲页面端口补 Connections / none / valid-local 的浏览器交互与截图；不修改用户原生配置、访问真实 Provider 或清空整个 origin。
 - [ ] `git diff --check`，检查没有生成 snapshot、node_modules、临时失败探针及他人输入；只更新对应规格验收。
-- [ ] 检查最新 Master-2 是否变化，再交付 diff。用户未明确要求前，不提交、合并、推送、安装或发布。
+- [ ] 检查最新 Master 是否变化，再交付 diff。用户未明确要求前，不提交、合并、推送、安装或发布。
 
 ## 6. SDD 001 的边界
 

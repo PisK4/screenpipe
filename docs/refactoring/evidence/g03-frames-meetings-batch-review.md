@@ -9,7 +9,7 @@
 
 **结论：C135 `frames.rs` reviewed + refactor（有界切片 planned，未实施）；C137 `meetings.rs` reviewed + refactor（有界切片 planned，未实施）。**
 
-- 两 blob 均等于产品树 `Master-2@8b303bf5f29833ea83ccabded2f23e56f2344635`；本分支复核 HEAD 为 `9deb4c810517129547d2f0c5670a464dceacb4b2`。
+- 两 blob 均等于产品树 `Master@8b303bf5f29833ea83ccabded2f23e56f2344635`；本分支复核 HEAD 为 `9deb4c810517129547d2f0c5670a464dceacb4b2`。
 - 本批不建 spec/branch/worktree，不改产品代码、依赖、配置、迁移或测试；两候选 `implementation` 仍 not-started，`acceptance` 仍 not-run，`integration` 仍 not-integrated。
 - 全部测试数字都是静态计数，未运行 Cargo、SQLite、HTTP、Tauri、App、音频或真实录制；不把 refactor 结论或静态计数写成功能验收。
 
@@ -101,7 +101,7 @@
 - 真实 SQLite、write queue、Hybrid storage、时间线并发与合成帧边界均未验证；115 项直接测试为静态计数，acceptance 仍 not-run。
 - 切分可能漏 import 或改变私有字段访问；切片要求纯搬移，公开面与 caller 零变化。
 - 本批不建 spec/branch/worktree，不证明切分后可用；若出现任何可见性放宽或行为 diff，退回 keep。
-- 下一步：接手 Agent 从最新 `Master-2` 建独立 worktree，按上述边界实施并写 spec/验收；不顺手修 B1..B10。
+- 下一步：接手 Agent 从最新 `Master` 建独立 worktree，按上述边界实施并写 spec/验收；不顺手修 B1..B10。
 
 ## C137 `crates/screenpipe-db/src/db/meetings.rs` — reviewed + refactor（切片计划）
 
@@ -186,7 +186,7 @@
 - 真实 SQLite、FK 级联、live/background 并发写入、speaker identity 与 audio controller 均未验证；89 项直接测试为静态计数，acceptance 仍 not-run。
 - 切分可能漏 import 或改变遗留 note 的顺序；切片要求纯搬移，公开面与 caller 零变化。
 - 本批不建 spec/branch/worktree，不证明切分后可用；若出现任何可见性放宽或行为 diff，退回 keep。
-- 下一步：接手 Agent 从最新 `Master-2` 建独立 worktree，按上述边界实施并写 spec/验收；不顺手修 B1..B13。
+- 下一步：接手 Agent 从最新 `Master` 建独立 worktree，按上述边界实施并写 spec/验收；不顺手修 B1..B13。
 
 ## 批次结论
 

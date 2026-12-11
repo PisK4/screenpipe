@@ -4,7 +4,7 @@
 # C114 剩余职责静态复核
 
 - **日期**：2026-11-28。
-- **复核基线**：`b5f5c7fcd55e14009c3681fe7739fd11b7410c46`（本地 `Master-2`，130 集成登记后）。
+- **复核基线**：`b5f5c7fcd55e14009c3681fe7739fd11b7410c46`（本地 `Master`，130 集成登记后）。
 - **源码身份**：`crates/screenpipe-connect/src/connections/mod.rs`，1415 行，Git blob `bf11d5efcebffe4c49a963f279ccbb9cbfffb930`，SHA-256 `74e6f07b3b2c1050f166e77e75700c599b0ae63dc337bbf05c83bb8889bec13e`。
 - **范围与状态**：本次逐段静态阅读当前整个 1415 行文件，并定点检查相关 caller、现有测试和 `docs/features/data-connector.md`。这是 C114 剩余职责的静态复核记录，不等同完整运行验收，也不自动改变 queue 中 investigation=`pending`、decision=`undecided`、implementation=`not-started`、acceptance=`not-run`、integration=`not-integrated` 或候选计数；是否提升 investigation/decision 属独立决定。
 - **执行边界**：未改产品、未运行 Cargo 或 129/130 历史 runner，未读取真实活动、录制、凭据或连接服务；本轮不创建或分派 131。

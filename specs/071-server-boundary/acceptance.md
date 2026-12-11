@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 代码基线 | `9d42e0dc2966cb5279a2bebea8ccf02c85a47606`（本地 `Master-2`） |
+| 代码基线 | `9d42e0dc2966cb5279a2bebea8ccf02c85a47606`（本地 `Master`） |
 | worktree | `.claude/worktrees/feature+server-boundary` |
 | 分支 | `feature/refactor-071-server-boundary` |
 | 产品路径 | `apps/screenpipe-app-tauri/src-tauri/src/server.rs`；T002 新增 `server/boundary.rs` |

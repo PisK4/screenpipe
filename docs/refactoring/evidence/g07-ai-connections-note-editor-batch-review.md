@@ -3,7 +3,7 @@
 
 # G07 批次二十一：LLM 连接面板与会议笔记编辑器职责复核
 
-基线：当前计划分支 HEAD `66db7e6780dc6ac382dbea4403dc12a6239969cf`；产品树 `Master-2@e81e5e300`。两个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对：C027/C015 的 queue `current.blob` 均等于工作树与 `Master-2`，`drift` 均为 `unchanged`。结论为 **C027 / C015 reviewed + keep**。本次是静态结构复核，未运行 Vitest、React、TipTap、Tauri、真实 webview 或任何网络/图片下载；两个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `66db7e6780dc6ac382dbea4403dc12a6239969cf`；产品树 `Master@e81e5e300`。两个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对：C027/C015 的 queue `current.blob` 均等于工作树与 `Master`，`drift` 均为 `unchanged`。结论为 **C027 / C015 reviewed + keep**。本次是静态结构复核，未运行 Vitest、React、TipTap、Tauri、真实 webview 或任何网络/图片下载；两个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

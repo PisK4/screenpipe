@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`0919b3819df7f7e3754ba04bac1b415dfea7ea0a`（本地 `Master-2`）；`crates/screenpipe-connect/src/mcp_servers.rs` 为 1918 行、blob `a078d3a69acfeb45ba80c3dbe4dd86d3a871a96a`；`mcp_servers/http.rs` blob `f9e8252f16f34c76416d7cca847e56b6e1b27eef`，`mcp_servers/stdio.rs` blob `dc7b0d056292b0ffd61b8c46f5102737a7a0f8eb`，`mcp_servers/store.rs` blob `029662994f2cc5081c9d3632a549edd3930f139f`。
+- **代码基线**：`0919b3819df7f7e3754ba04bac1b415dfea7ea0a`（本地 `Master`）；`crates/screenpipe-connect/src/mcp_servers.rs` 为 1918 行、blob `a078d3a69acfeb45ba80c3dbe4dd86d3a871a96a`；`mcp_servers/http.rs` blob `f9e8252f16f34c76416d7cca847e56b6e1b27eef`，`mcp_servers/stdio.rs` blob `dc7b0d056292b0ffd61b8c46f5102737a7a0f8eb`，`mcp_servers/store.rs` blob `029662994f2cc5081c9d3632a549edd3930f139f`。
 - **所属阶段**：本地全开放版的工程结构整理；候选 C115 的第四个局部切片。
 - **覆盖模块**：`screenpipe-connect` 中 OAuth 的密钥键名、PKCE、metadata/授权服务器 URL 发现、scope 缺省、token 响应归一与 Authorization 头构造。
 - **来源与前序规格**：039 历史研究 `14b02b63481333ee5e86ba80f3468052b4eec810`、总控 C115；048 已迁 HTTP 传输，087 已迁 stdio 传输，089 已迁文件存储层，本片只处理 OAuth 纯辅助函数。

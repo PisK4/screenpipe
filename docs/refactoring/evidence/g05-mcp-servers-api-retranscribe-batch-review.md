@@ -3,7 +3,7 @@
 
 # G05 批次十九：MCP server HTTP 边界与音频重转写路由职责复核
 
-基线：当前计划分支 HEAD `3b2066193f95f87d45bc9bd7689ba4025c60a23c`；产品树 `Master-2@e81e5e300`。两个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对：C162/C177 的 queue `current.blob` 均等于工作树与 `Master-2`，`drift` 均为 `unchanged`。结论为 **C162 / C177 reviewed + keep**。本次是静态结构复核，未运行 Cargo、Axum、reqwest、SQLite、ffmpeg、STT、React、Tauri 或真实 OAuth/音频处理；两个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `3b2066193f95f87d45bc9bd7689ba4025c60a23c`；产品树 `Master@e81e5e300`。两个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对：C162/C177 的 queue `current.blob` 均等于工作树与 `Master`，`drift` 均为 `unchanged`。结论为 **C162 / C177 reviewed + keep**。本次是静态结构复核，未运行 Cargo、Axum、reqwest、SQLite、ffmpeg、STT、React、Tauri 或真实 OAuth/音频处理；两个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

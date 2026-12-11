@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`12c8dc7c5108e9a755c75c5209502aa905a7af73`（055 登记合入后的最新本地 Master-2），从当时最新本地 Master-2 创建独立 worktree；开始时 clean。主 checkout 其他会话的 `docs/features/*` WIP 不在本片。
+- **代码基线**：`12c8dc7c5108e9a755c75c5209502aa905a7af73`（055 登记合入后的最新本地 Master），从当时最新本地 Master 创建独立 worktree；开始时 clean。主 checkout 其他会话的 `docs/features/*` WIP 不在本片。
 - **所属阶段**：本地全开放版的行为保持结构重构，不增加采集或外发能力。
 - **覆盖模块**：`crates/screenpipe-db/src/db/maintenance.rs` 的两段连续原文——
   - 第 160–1407 行（1-indexed，1248 行 / 53998 字节）：13 个方法（12 `pub async` + 私有 `delete_time_range_batch_inner`）；

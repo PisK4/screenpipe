@@ -5,7 +5,7 @@
 
 **Branch**: `feature/agent-role-identity` | **Date**: 2026-11-22 | **Spec**: [spec.md](spec.md)
 **Input**: `specs/023-agent-role-identity/spec.md`
-**代码基线**: `b9126e439fb1a189e0ec2c297eef4afa602931c8`；实施基线为 [024-agent-terminology](../024-agent-terminology/plan.md) 合入后的 `Master-2`。本 worktree 仅有本规格目录（未提交）。
+**代码基线**: `b9126e439fb1a189e0ec2c297eef4afa602931c8`；实施基线为 [024-agent-terminology](../024-agent-terminology/plan.md) 合入后的 `Master`。本 worktree 仅有本规格目录（未提交）。
 
 ## Summary
 

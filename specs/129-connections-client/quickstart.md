@@ -1,6 +1,6 @@
 # 129 局部验证指南
 
-只在 `feature/refactor-129-connections-client` 对应独立worktree使用本片runner。不要在Master-2直接重跑已冻结的历史runner，也不要改旧证据以迁就新状态。
+只在 `feature/refactor-129-connections-client` 对应独立worktree使用本片runner。不要在Master直接重跑已冻结的历史runner，也不要改旧证据以迁就新状态。
 
 ## 前提
 

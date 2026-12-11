@@ -24,7 +24,7 @@
 
 ### 版本、修改范围和环境
 
-- WorkTree：`/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/uiux-interaction-states`；HEAD `a68789d344f585a020ad6280a8c958f6d524cce6`；核对时 `Master-2` 为 `042e4a9e9a663e1f880f6506ebb87485a9d9ba59`。没有 rebase、合并、安装、推送或发布。
+- WorkTree：`/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/uiux-interaction-states`；HEAD `a68789d344f585a020ad6280a8c958f6d524cce6`；核对时 `Master` 为 `042e4a9e9a663e1f880f6506ebb87485a9d9ba59`。没有 rebase、合并、安装、推送或发布。
 - 环境：macOS `27.0.1`（`26A434`）、arm64、WebKit WebDriver `605.1.15`。桌面权限只读预检返回 `AX=true ScreenCapture=true KeyPosting=true`；没有更改系统键盘偏好或 OS 授权。
 - 此前 E2E 二进制虽有成功构建记录，但编译输出未启用 `screenpipe_local_edition`；不将其作为本次 local-edition 待测包，也不否定其历史冒烟结果。
 - 本轮首次 local-edition 构建因 GT 提取的 5 处非字面量调用失败，退出码 1。将 `ui(condition ? "A" : "B")` 改为 `condition ? ui("A") : ui("B")`：`components/activity-ledger.tsx` 的详情开关 `aria-label` 一处，`components/settings/connection-detail-viewport.tsx` 与 `pipe-detail-viewport.tsx` 的详情开关 `aria-label` 和可见文字各两处。原有源文案、条件和点击行为不变；这三份文件是此次构建时相对 HEAD 的全部产品源码差异，保留为未提交修改。首次只修 `aria-label` 后的预检仍因另外两处可见文字失败（退出码 1）；补齐后才取得以下成功结果，未用 `--ignore-errors`。
@@ -124,11 +124,11 @@ Stopping app...
 - 后续须先通过独立有界任务提供并验证启动前全采集关闭的隔离 fixture；再用真实前台会话/owner 及可见窗口打开侧栏，从既有独立 Search 窗口核对实际子视图状态。确认目标 PID、窗口边界、可截图和键盘目标后，才按真实 Tab/Shift+Tab 保存窗口级证据。不得绕过会话所有权，不增加产品窗口/录制改动来掩盖测试工具问题。
 - 本轮未完成 T030，未创建完成提交。三份构建修复仍未提交；若另行提交，应与 F9 验收结论区分，不能把构建通过写成原生焦点通过。
 
-## Master-2 续验
+## Master 续验
 
 ### 基线与安全边界
 
-- 实施 WorkTree：`/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/sdd008-master2`，分支 `feature/sdd008-master2`；基线 `a372d9e79674da78712b9a6127280017608b80ee`，与本轮核对的 `Master-2` 相同。
+- 实施 WorkTree：`/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/sdd008-master2`，分支 `feature/sdd008-master2`；基线 `a372d9e79674da78712b9a6127280017608b80ee`，与本轮核对的 `Master` 相同。
 - 本节只记录该基线，不覆盖上文旧 `feature/uiux-interaction-states` 的历史记录和测试数字。未提交、推送、合并、安装或发布。没有启动正式安装实例、读取正式数据库或录制真实用户内容。最后核对正式实例为 PID `30410`（2026-11-21 14:42:22 启动）；先前观察到的 PID `1437` 已变化，原因未知，本轮没有触碰该实例。
 - 隔离 run 各自使用随机 `f9-*` run ID、新 run-owned 临时目录、端口 HTTP `3065`/Focus `11540`/WebDriver `4452` 和 `onboarding,no-recording,no-capture`。只写合成聊天，不执行 Provider 对话或外部网页导航。
 - `no-recording` 本身只关闭视觉与音频；本轮另使用 feature-only `no-capture`，在意图入口与 `CaptureSession::start` 阻断整个采集会话。生产录制、窗口、权限、owner 校验和激活策略均未修改。

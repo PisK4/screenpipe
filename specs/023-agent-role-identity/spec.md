@@ -12,7 +12,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`b9126e439fb1a189e0ec2c297eef4afa602931c8`（`Master-2`）；实施基线为 024 合入后的 `Master-2`。
+- **代码基线**：`b9126e439fb1a189e0ec2c297eef4afa602931c8`（`Master`）；实施基线为 024 合入后的 `Master`。
 - **所属阶段**：本地全开放版（保留内置 AI、自选 Provider、HTTP/CLI/MCP 与本地历史）。
 - **覆盖模块**：
   - 设置与持久化：`apps/screenpipe-app-tauri/lib/hooks/use-settings.tsx`、`apps/screenpipe-app-tauri/src-tauri/src/store.rs`
@@ -24,7 +24,7 @@
   - 头像资源与 IPC：`apps/screenpipe-app-tauri/public/images/agent-avatars/`、`apps/screenpipe-app-tauri/src-tauri/src/`（新增头像模块）
 - **来源与前序规格**：
   - 用户 2026-11-21 至 2026-11-22 的方案讨论、确认与截图输入。
-  - [Agent Role 方案](inputs/agent-role-design.md)（讨论稿副本，基线 `Master-2@b9126e439`）。
+  - [Agent Role 方案](inputs/agent-role-design.md)（讨论稿副本，基线 `Master@b9126e439`）。
   - SDD 001 `specs/001-local-ai-provider-defaults/`：`AIPreset` 与 `AIConnection` 分离、连接迁移与配置状态。
 - **已确认决定**：
   1. 智能体是对话可选用的 AI 使用身份；任务指派（Activity、每日总结、会议、Pipe、Workflows）与智能体归档属于后续切片，本轮不改后台选择规则。

@@ -1,8 +1,8 @@
-# SDD 008 在 Master-2 上的实施收敛计划
+# SDD 008 在 Master 上的实施收敛计划
 
 **目标**：把已有的 F1–F9 交付接到 SDD 007/022 后的本地个人版上，不重做功能，不把旧分支验收当作新基线验收。
 
-**实现基线**：`a372d9e79674da78712b9a6127280017608b80ee`（`Master-2`）。采用 `feature/uiux-interaction-states` 的提交 `5258ab759f559dc79255b6840949b31116c7a991` 与该 worktree 的六份 F9 在途文件；双方共同祖先为 `042e4a9e9a663e1f880f6506ebb87485a9d9ba59`。只在 `feature/sdd008-master2` worktree 写入，不提交、推送或合入 `Master-2`，不改旧工作树。
+**实现基线**：`a372d9e79674da78712b9a6127280017608b80ee`（`Master`）。采用 `feature/uiux-interaction-states` 的提交 `5258ab759f559dc79255b6840949b31116c7a991` 与该 worktree 的六份 F9 在途文件；双方共同祖先为 `042e4a9e9a663e1f880f6506ebb87485a9d9ba59`。只在 `feature/sdd008-master2` worktree 写入，不提交、推送或合入 `Master`，不改旧工作树。
 
 **技术边界**：复用 Next.js、Radix、Tailwind、现有 mock 入口和官方 Tauri E2E 队列；不修改功能路由、持久化、权限、数据或 Provider 协议。不恢复 SDD 007 已退役的入口，也不为 SDD 008 新增产品窗口 API。规范依据：[父规格](spec.md)、[验证指南](quickstart.md)、[SDD 007 的退役合同](../007-telemetry-gates-retirement/spec.md)、[F9 计划](../021-uiux-independent-windows/plan.md)。
 
@@ -19,7 +19,7 @@
 
 - [x] 在当前 `RecordingState::set_capture_intent` 只合入 `#[cfg(feature = "e2e")]` 的 `capture_intent_allowed(on)`，保留本地 `search_only` 条件；在 `CaptureSession::start` 保留同一 feature-only 拒绝。确认四个构造调用方、生产权限/暂停路径和现有 `no-recording` 语义。
 - [x] 同步 `src-tauri/{build.rs,src/e2e/commands.rs}` 的 E2E 私有查询和 ACL，复用 `e2e/fixtures/f9-focus{,.test}.ts`、`e2e/helpers/macos-f9-focus.swift`、`e2e/specs/zzz-sdd008-f9-browser-focus.spec.ts`。原生启动、输入与观察门槛沿用 021，不新增产品命令、安装或授权步骤。
-- [x] 用 021 计划中的官方 `test:tauri`、`bindings:check`、fixture 单测和 Swift 自检复验，再由 `SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e` 构建。新二进制完成且权限预检通过后才运行 `bun e2e/fixtures/f9-focus.ts`；任一隔离/身份/AX/截图门槛不满足就停，保留具体证据，不能勾 T001/T030。**结果**：真实运行按门槛停在“App 非系统前台”，未发键、未截暗色图，T001/T030 保持未勾选，详见 [021 Master-2 续验](../021-uiux-independent-windows/acceptance.md#master-2-续验)。
+- [x] 用 021 计划中的官方 `test:tauri`、`bindings:check`、fixture 单测和 Swift 自检复验，再由 `SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run build:tauri:e2e` 构建。新二进制完成且权限预检通过后才运行 `bun e2e/fixtures/f9-focus.ts`；任一隔离/身份/AX/截图门槛不满足就停，保留具体证据，不能勾 T001/T030。**结果**：真实运行按门槛停在“App 非系统前台”，未发键、未截暗色图，T001/T030 保持未勾选，详见 [021 Master 续验](../021-uiux-independent-windows/acceptance.md#master-续验)。
 
 ## 3. 收尾
 

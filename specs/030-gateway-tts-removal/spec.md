@@ -11,7 +11,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`Master-2@38c5fe337`。
+- **代码基线**：`Master@38c5fe337`。
 - **所属阶段**：本地全开放版（切片④；前置：026–029 合并）。
 - **覆盖模块**（实施时按当时 HEAD 重新定位）：
   - `crates/screenpipe-core/src/workflow_video.rs`：视频生成的旁白步骤向 `{gateway}/tts` 发送文本并取回音频

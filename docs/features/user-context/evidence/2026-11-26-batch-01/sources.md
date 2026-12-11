@@ -7,7 +7,7 @@
 ## 基线、方法与结论强度
 
 - 日期：2026-11-26。
-- 完整基线：`75133e3e37ff6157fbe3511f182074cbb4b600d3`，从当前 `Master-2` 创建 `feature/user-context-inventory` 独立 worktree；开始时主 checkout 和研究 worktree 均干净。仅创建文档与父索引变更，没有产品代码改动。
+- 完整基线：`75133e3e37ff6157fbe3511f182074cbb4b600d3`，从当前 `Master` 创建 `feature/user-context-inventory` 独立 worktree；开始时主 checkout 和研究 worktree 均干净。仅创建文档与父索引变更，没有产品代码改动。
 - 授权范围：macOS、静态研究、先全景后深读；本批只做候选能力／共享职责／前后端入口定位。用户确认下一批前不自动逐模块展开。
 - 方法：读取现行规则、feature 文档、目标文件的有限范围，使用限定目录和 `--max-count` 的 `rg -n` 定位符号；核对生产注册、caller 和存储／消费入口，不仅依据命名或类型。
 - 两位只读调查者分别定位前端配置／展示、非屏幕来源；主线程亲读共享入口、路由、聊天落盘、通用写入、反馈及本批文档。以下记录区分主线程阅读、入口定位和调查者结论；不声称所有模块全文审计。
@@ -204,7 +204,7 @@ dom.window.close();'
 | Mermaid + 本地 JSDOM 语法解析 | exit 0；1 个 flowchart-v2；未渲染 |
 | 研究 worktree 的 `git diff --check` | exit 0；父索引差异无空白错误；新增文档已由上项单独扫描 |
 | 修改范围 | 仅 `docs/features/README.md` 及 `docs/features/user-context/` 两份新 Markdown；无产品文件变更 |
-| 主 checkout | `git status --short` 空；研究产物位于独立 worktree，未合并入 Master-2 |
+| 主 checkout | `git status --short` 空；研究产物位于独立 worktree，未合并入 Master |
 | 产品测试／构建／实机／真实数据 | 均未执行，符合本轮静态研究范围 |
 
 这组检查只证明文档结构与引用基本自洽，不证明源码结论无误、能力全覆盖或产品运行质量。

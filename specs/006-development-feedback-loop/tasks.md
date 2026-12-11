@@ -1,7 +1,7 @@
 # Tasks: 浏览器开发反馈循环
 
 **Input**: [spec.md](spec.md)、[plan.md](plan.md)、[research.md](research.md)、[quickstart.md](quickstart.md) 与本轮评估报告。
-**代码基线**：`01e9093478ebdda5f04c244419788899e24b9e2e`（本次复核时的 `Master-2`）。T001 核对实施时的源码与工作区状态。
+**代码基线**：`01e9093478ebdda5f04c244419788899e24b9e2e`（本次复核时的 `Master`）。T001 核对实施时的源码与工作区状态。
 
 ## Format & Evidence
 

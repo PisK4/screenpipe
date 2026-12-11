@@ -3,7 +3,7 @@
 
 # G07/G02/G03 批次三：chat-utils 提及子系统、正则 PII 适配器与 elements vtab 职责复核
 
-基线：当前计划分支 HEAD `f17ff46fb8d52560a237da901e0fe648f969b39d`；产品树 `Master-2@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对，blob 均等于 queue 的 `current.blob`，`drift` 均为 `unchanged`。结论为 **C041 reviewed + refactor（仅有界切片计划，本批不建 spec/branch/worktree、不改产品代码）**，**C197 / C144 reviewed + keep**。本次是静态结构复核，未运行 TypeScript、Vitest、Cargo、App、SQLite、PII 链或平台流程；三个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `f17ff46fb8d52560a237da901e0fe648f969b39d`；产品树 `Master@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对，blob 均等于 queue 的 `current.blob`，`drift` 均为 `unchanged`。结论为 **C041 reviewed + refactor（仅有界切片计划，本批不建 spec/branch/worktree、不改产品代码）**，**C197 / C144 reviewed + keep**。本次是静态结构复核，未运行 TypeScript、Vitest、Cargo、App、SQLite、PII 链或平台流程；三个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 
@@ -62,7 +62,7 @@
 
 - 纯搬运仍可能漏掉私有 helper、类型导出或 import；长 re-export 列表需要逐名核对。
 - 本批不运行 TypeScript/Vitest，不证明切分后可用；真实 App、i18n 提取与 UI 行为均 not-run。
-- 下一步：接手 Agent 从最新 `Master-2` 建独立 worktree，按上述边界实施并写 spec/验收；若不愿承担 i18n 元数据变化，可直接把本候选改为 keep。
+- 下一步：接手 Agent 从最新 `Master` 建独立 worktree，按上述边界实施并写 spec/验收；若不愿承担 i18n 元数据变化，可直接把本候选改为 keep。
 
 ## C197 `crates/screenpipe-redact/src/adapters/regex.rs` — reviewed + keep
 

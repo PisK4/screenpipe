@@ -3,7 +3,7 @@
 
 # G05 批次二十：睡眠/锁屏监视器与 HD 录制器职责复核
 
-基线：当前计划分支 HEAD `7a698dfdc23497faf1e5857819256850ce0bc47f`；产品树 `Master-2@e81e5e300`。两个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对：C184/C158 的 queue `current.blob` 均等于工作树与 `Master-2`，`drift` 均为 `unchanged`。结论为 **C184 / C158 reviewed + keep**。本次是静态结构复核，未运行 Cargo、AppKit/CoreGraphics、Windows power API、ScreenCaptureKit、ffmpeg、SQLite、Tauri 或真实锁屏/休眠/HD 录制；两个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `7a698dfdc23497faf1e5857819256850ce0bc47f`；产品树 `Master@e81e5e300`。两个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对：C184/C158 的 queue `current.blob` 均等于工作树与 `Master`，`drift` 均为 `unchanged`。结论为 **C184 / C158 reviewed + keep**。本次是静态结构复核，未运行 Cargo、AppKit/CoreGraphics、Windows power API、ScreenCaptureKit、ffmpeg、SQLite、Tauri 或真实锁屏/休眠/HD 录制；两个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

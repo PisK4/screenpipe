@@ -4,7 +4,7 @@
 # Tasks: 智能体身份与对话归属
 
 **Input**: `specs/023-agent-role-identity/` 的 [spec.md](spec.md)、[plan.md](plan.md)、[data-model.md](data-model.md)、[contracts/agent-avatar-ipc.md](contracts/agent-avatar-ipc.md)、[quickstart.md](quickstart.md)。
-**Prerequisites**: [024-agent-terminology](../024-agent-terminology/tasks.md) 已合入 `Master-2`；本文件中的路径与标识符均指 024 之后的命名。
+**Prerequisites**: [024-agent-terminology](../024-agent-terminology/tasks.md) 已合入 `Master`；本文件中的路径与标识符均指 024 之后的命名。
 **代码基线**: `b9126e439fb1a189e0ec2c297eef4afa602931c8`
 
 ## Format & Evidence
@@ -16,7 +16,7 @@
 
 ## Phase 1: 范围与前置条件
 
-- [x] T001 确认 024 已合入 `Master-2`，并记录本切片基线：`cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest lib components/settings components/rewind`、`bun run typecheck`、`bun run bindings:check` 的退出码与失败清单，写入 `specs/023-agent-role-identity/acceptance.md` 的「基线」段，对应 SC-005。
+- [x] T001 确认 024 已合入 `Master`，并记录本切片基线：`cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest lib components/settings components/rewind`、`bun run typecheck`、`bun run bindings:check` 的退出码与失败清单，写入 `specs/023-agent-role-identity/acceptance.md` 的「基线」段，对应 SC-005。
 - [x] T002 [P] 核对头像素材：`specs/023-agent-role-identity/assets/avatars/` 的 35 个 PNG 与 `manifest.json` 行/列一一对应、尺寸一致；不一致则停止并记录，对应 FR-011、SC-003。
 
 ## Phase 2: Foundational（阻塞所有用户故事）

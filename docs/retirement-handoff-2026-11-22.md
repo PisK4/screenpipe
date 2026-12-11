@@ -7,9 +7,9 @@
 
 # 退役实施交接（2026-11-22，第二轮）
 
-上一会话完成了评估：审计报告 + 定案 + 实施方案，全部已合入 `Master-2`，代码零改动。你（下一个 Agent）的任务：**按实施方案落地切片①（T1 CI 硬伤）**，并先解决方案 §7 的四个待决问题。
+上一会话完成了评估：审计报告 + 定案 + 实施方案，全部已合入 `Master`，代码零改动。你（下一个 Agent）的任务：**按实施方案落地切片①（T1 CI 硬伤）**，并先解决方案 §7 的四个待决问题。
 
-## 1. 已完成并合并（`Master-2`，工作区干净）
+## 1. 已完成并合并（`Master`，工作区干净）
 
 | 提交 | 内容 |
 |---|---|
@@ -66,9 +66,9 @@ bun test ./.github/scripts/release-workflows.test.ts     # 0 pass / 1 fail（ENO
 1. 先问 §2 的四个问题（Q1、Q2 会改变切片①与②的范围）
 2. 按方案 §1.2 的 Step 1–5 修 CI
 3. 按方案 §1.3 跑验证（两条 `bun test` + grep + 可选 actionlint）
-4. 独立 worktree `fix/retirement-ci-hardening`，从最新 `Master-2` 起
+4. 独立 worktree `fix/retirement-ci-hardening`，从最新 `Master` 起
 5. 每完成一个 Step 单独 commit（仓库规矩）
-6. `--no-ff` 合并回 `Master-2`，**不 push**
+6. `--no-ff` 合并回 `Master`，**不 push**
 7. 开 PR 让 CI 实跑一次 `test-release-workflows.yml`（这是唯一能真正确认修复的方式）
 
 切片②③是纯清理，可直接按方案 §2/§3 执行，但建议等切片①的 PR CI 绿了再说。切片④（A/C/S/U 云面删除）必须走 SDD，`/speckit-specify` → `plan` → `tasks`，方案 §4 有建议的 12 个规格拆分与依赖顺序。

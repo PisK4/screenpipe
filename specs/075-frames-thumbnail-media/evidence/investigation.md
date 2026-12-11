@@ -1,6 +1,6 @@
 # 075 调查证据：帧预览与缩略图职责
 
-日期：2026-11-27。调查基线：本地 `Master-2@d33fe4278123d175f1ae80d818ede6adc3cf2725`（C174 候选文件 blob `1269fe3c3171a694bffcbddd7f681fc7c5e57b92`，2563 行）。只读源码、Git 与静态测试清单；未启动真实 App/engine 服务。
+日期：2026-11-27。调查基线：本地 `Master@d33fe4278123d175f1ae80d818ede6adc3cf2725`（C174 候选文件 blob `1269fe3c3171a694bffcbddd7f681fc7c5e57b92`，2563 行）。只读源码、Git 与静态测试清单；未启动真实 App/engine 服务。
 
 ## 文件职责
 

@@ -5,7 +5,7 @@
 
 日期：2026-11-26。固定调查基线 `c6760e8a369a40cfb43cfa711353d2085715077a`，独立分支 `feature/refactor-pi-runtime-review` / worktree `.claude/worktrees/feature+refactor-pi-runtime-review`。候选源码 `crates/screenpipe-core/src/agents/pi.rs` 在基线中的 Git blob 为 `f406860e2b38c1f2a8860e6d10ec40647c1a9810`，SHA-256 为 `9e09d3209941cbf88e164ea8639aece7de8faf02a97cc9af8a4dc38bc1db90cf`；6059 行，生产代码 1–4165，测试 4166–6059。未修改产品代码、依赖、资产或构建配置。
 
-**结论：reviewed + refactor；implementation not-started；候选 acceptance not-run；integration not-integrated。** 调查确认配置/凭据与设置迁移是一组边界可描述的内部职责；建议由后续独立 SDD 把该 Implementation 归入私有子 Module，父 Module 保留现有旧导出。此结论不是接口缩小、深度提升或功能验收，也不授权在本调查分支直接改产品。建议规格目录 `specs/047-pi-config-owner/`，须从届时最新 `Master-2` 创建独立 worktree，再按 SDD 流程完成规格、设计、任务与验收。
+**结论：reviewed + refactor；implementation not-started；候选 acceptance not-run；integration not-integrated。** 调查确认配置/凭据与设置迁移是一组边界可描述的内部职责；建议由后续独立 SDD 把该 Implementation 归入私有子 Module，父 Module 保留现有旧导出。此结论不是接口缩小、深度提升或功能验收，也不授权在本调查分支直接改产品。建议规格目录 `specs/047-pi-config-owner/`，须从届时最新 `Master` 创建独立 worktree，再按 SDD 流程完成规格、设计、任务与验收。
 
 ## 职责与现有 Interface
 
@@ -186,6 +186,6 @@ agents::pi::tests::workflow_normal_tools_use_scoped_auth_and_the_configured_reco
 
 文档交付静态校验首轮因把白名单外的 ignored 父子执行器 E2E 算入配置测试而断言失败；随后核对该测试正文，明确 19 项只限本轮合成白名单，E2E 留父 Module。更正后的校验通过：240 个 ID 及顺序不变、其余 239 个候选与非候选元数据不变，candidate 级 passed/integrated 仍仅 R15/R16/C210/C214；19 项配置测试和 66 个完整名称与源码/runner/log 一致，144 个源码/依赖/资产、18 个指针及 8 份历史证据摘要不变。仅本报告、README、queue、runner、log 五路径交付，`git diff --check` exit 0。该静态校验失败不是 Cargo 测试失败，历史 runner/log 未重跑或覆盖。
 
-C122 顶层候选保持 `implementation=not-started`、`acceptance=not-run`、`integration=not-integrated`；本轮只把职责调查标为 `reviewed`、结构结论标为 `refactor`，并登记 C122-B1..B5。下一步：独立提交本报告、queue/README 状态与这次 runner/log；本地 no-ff 集成后，从更新后的 `Master-2` 创建 `feature/pi-config-owner` 独立 worktree，走 `specify → plan → tasks → analyze → T001 基线/白名单 → T002 配置组迁移/after/verify`。规格必须保持父级旧导出及所有 caller 字节/行为不变，迁移经审查的配置函数/测试到私有 owner，不顺带移动 `apply_pi_isolation_env`、Bun 发现、技能、spawn、进程回收或修 C122-B 线索。T001/T002 按仓库规则分别即时本地 commit；对新 runner 使用新的基线与独占日志名，不复用 C122 日志。
+C122 顶层候选保持 `implementation=not-started`、`acceptance=not-run`、`integration=not-integrated`；本轮只把职责调查标为 `reviewed`、结构结论标为 `refactor`，并登记 C122-B1..B5。下一步：独立提交本报告、queue/README 状态与这次 runner/log；本地 no-ff 集成后，从更新后的 `Master` 创建 `feature/pi-config-owner` 独立 worktree，走 `specify → plan → tasks → analyze → T001 基线/白名单 → T002 配置组迁移/after/verify`。规格必须保持父级旧导出及所有 caller 字节/行为不变，迁移经审查的配置函数/测试到私有 owner，不顺带移动 `apply_pi_isolation_env`、Bun 发现、技能、spawn、进程回收或修 C122-B 线索。T001/T002 按仓库规则分别即时本地 commit；对新 runner 使用新的基线与独占日志名，不复用 C122 日志。
 
 C122 的结构结论不提升候选 acceptance/integration，也不宣称全部 Pi 行为通过。全局剩余候选数与唯一账本状态以更新后的 `queue.json` 为准。

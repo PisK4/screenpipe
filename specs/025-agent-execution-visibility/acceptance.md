@@ -256,11 +256,11 @@ git diff --name-status 5781aaef2..HEAD -- apps/screenpipe-app-tauri/src-tauri
 
 ## T017 PR 准备
 
-not-run：用户未要求 PR 或 push，本轮只按授权把分支合并到 `Master-2`。PR 所需证据已分别落在 T009、T013、T016；若后续需要 PR，直接摘入即可。
+not-run：用户未要求 PR 或 push，本轮只按授权把分支合并到 `Master`。PR 所需证据已分别落在 T009、T013、T016；若后续需要 PR，直接摘入即可。
 
 ## 合并后集成回归
 
-`feature/agent-role-identity` 以 `--no-ff` 合并进 `Master-2`，合并提交 `97f34fa36`（第一父 `99a4f3ea7`，第二父 `5320fc5ec`）。
+`feature/agent-role-identity` 以 `--no-ff` 合并进 `Master`，合并提交 `97f34fa36`（第一父 `99a4f3ea7`，第二父 `5320fc5ec`）。
 
 | 命令 | 退出码 | 结果 |
 |---|---|---|
@@ -274,7 +274,7 @@ not-run：用户未要求 PR 或 push，本轮只按授权把分支合并到 `Ma
 
 ## 修复分支合并（T018/T019）
 
-`fix/agent-visibility-gaps` 以 `--no-ff` 合并进 `Master-2`，合并提交 `fb01ec076`（第一父 `834d377b3`，第二父 `29693ef21`）。T018 补 composer 窄宽度收起与运行态禁用，T019 新增原生标题 E2E，把 U4 从 blocked 推进到部分通过（运行中与 `agent_end` 恢复已验证；OS 显示与停止恢复仍未验证）；T017（PR）维持 not-run。
+`fix/agent-visibility-gaps` 以 `--no-ff` 合并进 `Master`，合并提交 `fb01ec076`（第一父 `834d377b3`，第二父 `29693ef21`）。T018 补 composer 窄宽度收起与运行态禁用，T019 新增原生标题 E2E，把 U4 从 blocked 推进到部分通过（运行中与 `agent_end` 恢复已验证；OS 显示与停止恢复仍未验证）；T017（PR）维持 not-run。
 
 合并后集成回归（主 checkout，未改动源码）：
 
@@ -287,7 +287,7 @@ E2E 证据来自该分支在合并前构建的 `--features e2e` 二进制；合�
 
 ## 修复分支二次合并（ACP 权限收紧 / 中文标题）
 
-`fix/agent-visibility-gaps` 在第一次合并后继续收口，并以 `--no-ff` 再次合并进 `Master-2`：合并提交 `1f46891c7`（第一父 `81367c567`，第二父 `da9d29c91`）。内容包括运行开始时收起已打开的 ACP 权限菜单、选项按钮禁用与 `apply` 早退，以及 E2E 的 zh-CN 原生标题断言和 U3/U4 修正。
+`fix/agent-visibility-gaps` 在第一次合并后继续收口，并以 `--no-ff` 再次合并进 `Master`：合并提交 `1f46891c7`（第一父 `81367c567`，第二父 `da9d29c91`）。内容包括运行开始时收起已打开的 ACP 权限菜单、选项按钮禁用与 `apply` 早退，以及 E2E 的 zh-CN 原生标题断言和 U3/U4 修正。
 
 | 命令 | 退出码 | 结果 |
 |---|---|---|
@@ -298,7 +298,7 @@ E2E 二进制在第二次合并前用 `PATH="/opt/homebrew/opt/rustup/bin:$PATH"
 
 ## 验收修复分支合并（T020/T021 / 024 T018）
 
-`fix/agent-role-acceptance` 以 `--no-ff` 合并进 `Master-2`，合并提交 `fa8b42f2e`（第一父 `201291bc4`，第二父 `93c0e52fa`）。该切片补齐 025 的 OS 标题读回、会话切换与 Stop 恢复，024 的真实 App 旧 store 升级 E2E 与历史 Rust 基线比对，以及 023 T025 的 blocked 记录。E2E 证据来自合并前在 worktree 构建的 `--features e2e` 二进制；合并后未重新构建 E2E 产物。
+`fix/agent-role-acceptance` 以 `--no-ff` 合并进 `Master`，合并提交 `fa8b42f2e`（第一父 `201291bc4`，第二父 `93c0e52fa`）。该切片补齐 025 的 OS 标题读回、会话切换与 Stop 恢复，024 的真实 App 旧 store 升级 E2E 与历史 Rust 基线比对，以及 023 T025 的 blocked 记录。E2E 证据来自合并前在 worktree 构建的 `--features e2e` 二进制；合并后未重新构建 E2E 产物。
 
 合并后集成回归（主 checkout）：
 

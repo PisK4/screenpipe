@@ -1,7 +1,7 @@
 # R11 搜索 admission 局部调查
 
 - **日期**：2026-11-27
-- **基线**：`974b0bfc9`（本地 `Master-2`，106 历史访问切片登记后）
+- **基线**：`974b0bfc9`（本地 `Master`，106 历史访问切片登记后）
 - **文件**：`crates/screenpipe-engine/src/routes/search.rs`，blob `c5e8ae802d648f4b5184d22dceed21f02d794f9e`，2277 行。
 - **候选**：R11。本片只处理“admission 许可与数据库降级响应”职责组，不关闭 R11 或 039。
 

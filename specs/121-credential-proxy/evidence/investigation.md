@@ -1,7 +1,7 @@
 # R10 Credential proxy 核心局部调查
 
 - **日期**：2026-11-28
-- **基线**：`c585a59a6`（本地 `Master-2`，120 登记后）
+- **基线**：`c585a59a6`（本地 `Master`，120 登记后）
 - **文件**：`crates/screenpipe-engine/src/connections_api.rs`，4647 行。
 - **候选**：R10。本片处理 Credential proxy 核心块，不关闭 R10 或 039。
 

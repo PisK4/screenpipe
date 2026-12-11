@@ -78,7 +78,7 @@
 
 ## R11 — 决定 A：以已合入连接模型为当前基线（2026-11-18）
 
-- **Decision**: 用户明确选择 A。接受 Provider merge `dee87bb405f9e14409c6613a8901bc33d33904e9` 中的 `Settings.aiConnections`、`AIPreset.connectionId` 与 `migrateAiConnections()`；修订观察点为 `Master-2@01e9093478ebdda5f04c244419788899e24b9e2e`。R2/R3 中“不纳入 Connection/密钥位置迁移”的旧限制被此决定替代；原研究行号与历史判断保留。
+- **Decision**: 用户明确选择 A。接受 Provider merge `dee87bb405f9e14409c6613a8901bc33d33904e9` 中的 `Settings.aiConnections`、`AIPreset.connectionId` 与 `migrateAiConnections()`；修订观察点为 `Master@01e9093478ebdda5f04c244419788899e24b9e2e`。R2/R3 中“不纳入 Connection/密钥位置迁移”的旧限制被此决定替代；原研究行号与历史判断保留。
 - **Rationale**: 当前产品已将连接协议、endpoint、凭据、模型目录与 preset 角色/选择分开；退回旧 preset-only 合同会使 fixture、普通保存和真实派发互相矛盾。复用当前 schema/迁移，禁止第二套 schema 或第二条 migration，保留 001 的托管拒绝、身份和数据保护目标。
 - **连接解析**: `lib/ai/resolve-connection.ts` 从绑定连接及启用模型构造同一快照，model limits 优先于 preset/base。六类 resolver 错误与 URL/origin 检查独立；完整有效绑定不因旧 provider 缺失/null/未知而失败，旧值保留、执行 provider 由协议派生；未绑定旧项的缺失/未知仍待修复，显式旧 Cloud/hosted alias 仍拒绝。失效绑定不回退旧字段。R7 的默认 endpoint 规则仅用于真正未迁移的兼容路径，不能让空 connection endpoint 自动补默认地址。ACP 先分流，OAuth 保留独立凭据来源。
 - **迁移边界**: 旧 key 在连接、绑定、旧位置清空同批安全保存后转移；保留 ID/default/prompt/model/limits/无关设置，不按 endpoint/key 合并连接、不复制 preset limits 为 model 显式 options。已绑定项不重迁移；重复运行、ID 碰撞、保存失败、快照恢复必须证明凭据不丢失和既有连接不覆盖。

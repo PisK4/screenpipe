@@ -1,10 +1,10 @@
-# Acceptance: SDD 008 在 Master-2 的收敛与复验
+# Acceptance: SDD 008 在 Master 的收敛与复验
 
 ## 状态与边界
 
-- 基线：`Master-2` / `feature/sdd008-master2`，起始 HEAD `a372d9e79674da78712b9a6127280017608b80ee`。
+- 基线：`Master` / `feature/sdd008-master2`，起始 HEAD `a372d9e79674da78712b9a6127280017608b80ee`。
 - 本轮目标：将旧 UI/UX 切片中仍适用于 SDD 007/022 后本地版的实现迁入该基线；不以旧分支整文件覆盖当前前端，不恢复登录/订阅/credits、企业门禁、遥测、反馈上传、账号或云同步等已退役入口。
-- 代码收敛已完成并完成大部分组件、类型及 mock 回归；**SDD 008 尚未整体验收完成**。T030/F9 真实 WebKit 原生焦点环验收仍开放，T001/T030 不得因测试构建、fixture 自检或静态顺序而勾选。SDD 021 T003 运行 fixture 的结果以本文与 [021 Master-2 续验](../021-uiux-independent-windows/acceptance.md#master-2-续验)为准。
+- 代码收敛已完成并完成大部分组件、类型及 mock 回归；**SDD 008 尚未整体验收完成**。T030/F9 真实 WebKit 原生焦点环验收仍开放，T001/T030 不得因测试构建、fixture 自检或静态顺序而勾选。SDD 021 T003 运行 fixture 的结果以本文与 [021 Master 续验](../021-uiux-independent-windows/acceptance.md#master-续验)为准。
 - 本轮未提交、推送、合并、安装或发布；未启动正式安装实例，未采集真实屏幕/音频/键盘内容。F9 仅使用全新隔离数据根、合成聊天与显式 `no-capture` seed。
 
 ## 实施范围

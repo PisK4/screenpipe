@@ -11,7 +11,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`Master-2@38c5fe337`。
+- **代码基线**：`Master@38c5fe337`。
 - **所属阶段**：本地全开放版（切片④）。本规格的前半（停官方检查）是代码删除；后半（自建管道）只产出**方案文档**，不改代码。
 - **覆盖模块**（实施时按当时 HEAD 重新定位）：
   - `apps/screenpipe-app-tauri/src-tauri/src/updates.rs`：上游 feed 轮询与后台注册（`SCREENPIPE_NO_UPDATE_CHECK` 只作用于 CLI 提醒 `cli_reminder.rs`，桌面 updater 无任何 env opt-out——审计 U03 修正）

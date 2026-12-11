@@ -11,7 +11,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`Master-2@38c5fe337`（实施时须确认 026–036 已全部合并）。
+- **代码基线**：`Master@38c5fe337`（实施时须确认 026–036 已全部合并）。
 - **所属阶段**：本地全开放版（切片④收尾，A/C/S/U 客户端通道删除完成后的最后一步）。
 - **覆盖模块**：
   - `packages/ai-gateway`（Cloudflare Worker，含 `@sentry/cloudflare` 初始化与 `captureException`——审计确认仍活）

@@ -3,7 +3,7 @@
 
 # G03/G05 批次十七：Workflow 手动编辑边界与 DB 共享类型词汇职责复核
 
-基线：当前计划分支 HEAD `5f916baf91aefdf24b0d5531801493de2ff4a2fa`；产品树 `Master-2@e81e5e300`。两个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对：C181/C148 的 queue `current.blob` 均等于工作树与 `Master-2`，`drift` 均为 `unchanged`。结论为 **C181 / C148 reviewed + keep**。本次是静态结构复核，未运行 Cargo、SQLite、Axum、serde、Vitest、React、Tauri 或真实工作流编辑；两个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `5f916baf91aefdf24b0d5531801493de2ff4a2fa`；产品树 `Master@e81e5e300`。两个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对：C181/C148 的 queue `current.blob` 均等于工作树与 `Master`，`drift` 均为 `unchanged`。结论为 **C181 / C148 reviewed + keep**。本次是静态结构复核，未运行 Cargo、SQLite、Axum、serde、Vitest、React、Tauri 或真实工作流编辑；两个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

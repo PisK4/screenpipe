@@ -1,7 +1,7 @@
 # R10 Google Calendar 路由局部调查
 
 - **日期**：2026-11-28
-- **基线**：`df202eeac`（本地 `Master-2`，119 登记后）
+- **基线**：`df202eeac`（本地 `Master`，119 登记后）
 - **文件**：`crates/screenpipe-engine/src/connections_api.rs`，5210 行。
 - **候选**：R10。本片处理 Google Calendar 路由块，不关闭 R10 或 039。
 

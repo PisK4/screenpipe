@@ -145,7 +145,7 @@ T1–T4 的实现与指定本地测试已完成；T5 本地文档/复核完成�
 
 - U03 手动官方更新的旧 Bearer/auth_required；U06 官方商店/CLI 默认源及发布/状态旧登录依赖；U07/U08 仍独立待办。
 - get/set_cloud_token、存量安全读取、无生产入口旧组件和死状态未全仓清理；旧已有 Agent/Pipe 不自动迁移。CLI set-default 显式旧引用仍可保存，执行沿用既有 fail-closed。
-- 主 checkout 并行推进的 C171 文档提交未混入本 worktree；验收以本页登记的隔离分支提交及证据为准，不冒称 Master-2 或已装 App 已修。
+- 主 checkout 并行推进的 C171 文档提交未混入本 worktree；验收以本页登记的隔离分支提交及证据为准，不冒称 Master 或已装 App 已修。
 
 ## 8. 收尾检查与本地提交
 

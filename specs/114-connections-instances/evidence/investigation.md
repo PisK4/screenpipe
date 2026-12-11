@@ -1,7 +1,7 @@
 # R10 连接命名实例路由局部调查
 
 - **日期**：2026-11-27
-- **基线**：`08a20825f`（本地 `Master-2`，R11 剩余复核后）
+- **基线**：`08a20825f`（本地 `Master`，R11 剩余复核后）
 - **文件**：`crates/screenpipe-engine/src/connections_api.rs`，5880 行。
 - **候选**：R10。本片只处理 Multi-instance 路由块，不关闭 R10 或 039。
 

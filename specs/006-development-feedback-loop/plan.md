@@ -2,7 +2,7 @@
 
 **Branch**: `feature/dev-feedback-evaluation` | **Date**: 2026-11-18 | **Spec**: [spec.md](spec.md)
 **Input**: `specs/006-development-feedback-loop/spec.md`
-**代码基线**：`01e9093478ebdda5f04c244419788899e24b9e2e`（本次复核时的 `Master-2`）。[T001](tasks.md#phase-1-范围与前置条件) 核对实际实施版本、祖先关系及相关源码 diff；历史基线保留在 [spec.md](spec.md) 和 [research.md](research.md)。
+**代码基线**：`01e9093478ebdda5f04c244419788899e24b9e2e`（本次复核时的 `Master`）。[T001](tasks.md#phase-1-范围与前置条件) 核对实际实施版本、祖先关系及相关源码 diff；历史基线保留在 [spec.md](spec.md) 和 [research.md](research.md)。
 
 ## Summary
 

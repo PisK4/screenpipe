@@ -12,7 +12,7 @@
 - 唯一迁移块为父298–388连续91行：从客户端CA构造doc起，到Registry分隔符之前，含末尾空行；五函数依次为build_client_for、build_default_client、build_client_for_with_timeouts、same_origin_redirects_only、build_client_with_timeouts。
 - 前两个为pub。build_client_for只在Bee生产test（bee.rs:103）直接使用；父manager new（629）、oauth_refresh_scheduler的ProxyRefreshRunner::default（148）和engine的ICS、Bee pairing、credential proxy、Slack/Telegram、Google Calendar使用build_default_client。已读scheduler、Bee、ICS、Google和proxy关键调用正文；这些是调用证据，不是全部路径运行验收。
 - 已读lib、engine CLI connection与pipes_api、App pi上下文调用：render_context由pipes_api:364及pi.rs:5441消费；CLI用ConnectionManager，safe config由management/instances/proxy/CLI消费。require_str在各provider使用。它们均是片外接口，不借客户端迁移改动。
-- 精确搜索connections/client、super::client、mod/use client未发现名字冲突。已核所有现存worktree的目标目录分叉diff与未提交状态，无重叠；129分支/目录此前不存在。从最新本地Master-2创建干净独立worktree；主checkout原9条WIP已快照保护。
+- 精确搜索connections/client、super::client、mod/use client未发现名字冲突。已核所有现存worktree的目标目录分叉diff与未提交状态，无重叠；129分支/目录此前不存在。从最新本地Master创建干净独立worktree；主checkout原9条WIP已快照保护。
 
 ## 原文规则与不外推事项
 

@@ -5,7 +5,7 @@
 
 ## 基线、范围和结论
 
-2026-11-26。源码基线为 `Master-2@e4570281f9de94abe515f36d7b48475a157d6cc4`；实际合成测试在独立 `feature/refactor-c119-closure@2d73fd35dbfc9af475da5b5b89305a5ec65298eb` 执行，产品及依赖无 diff。当前 `runtime.rs` 为7285行，Git blob=`5a32fd064dc0c4287aa438d86faa585fea3f7158`，SHA-256=`a17973839997ef425e436f1387d9934146f7c3f30a288a117ab1a58cd2faf717`；两类摘要不混用。
+2026-11-26。源码基线为 `Master@e4570281f9de94abe515f36d7b48475a157d6cc4`；实际合成测试在独立 `feature/refactor-c119-closure@2d73fd35dbfc9af475da5b5b89305a5ec65298eb` 执行，产品及依赖无 diff。当前 `runtime.rs` 为7285行，Git blob=`5a32fd064dc0c4287aa438d86faa585fea3f7158`，SHA-256=`a17973839997ef425e436f1387d9934146f7c3f30a288a117ab1a58cd2faf717`；两类摘要不混用。
 
 **完整候选调查 reviewed；结构结论为有界 refactor，而不是全部 keep。** 045已经把16个无状态事件转换归入私有 `event_projection` Module并复验集成。剩余发现一个值得实施的 seam：静态 Agent catalog 所驱动的启动解析、安装状态/安装、外部登录与账户隔离。它同时服务 runtime、executor和App caller，应以一个私有深 Module承接，保留现有导出，不让各 caller 认识 catalog schema。正式产品修改另走新SDD，不在本调查提交改码。
 
@@ -92,4 +92,4 @@ cargo test --offline --locked -p screenpipe-core --features acp --lib -- --exact
 
 调查结论可据此记reviewed，但候选整体仍not-run；57项不证明真实鉴权/凭据/Keychain、全部terminal生命周期、OS consent、录制/PII/持久化、真实Provider/模型、MCP进程、App native、Windows/Linux、pin1.94或负载性能。本轮没有启动App、安装、push或删除worktree。043官方native sccache前置blocked未重试。
 
-下一步先把调查/045集成新登记按docs切片合入Master-2，再从当时最新Master-2建立独立产品worktree，走specify→plan→tasks→analyze→implement；新SDD仅承接catalog宿主seam，保持其余owner不动。编号创建时再次核对，不能用本报告代替正式规格或验收。
+下一步先把调查/045集成新登记按docs切片合入Master，再从当时最新Master建立独立产品worktree，走specify→plan→tasks→analyze→implement；新SDD仅承接catalog宿主seam，保持其余owner不动。编号创建时再次核对，不能用本报告代替正式规格或验收。

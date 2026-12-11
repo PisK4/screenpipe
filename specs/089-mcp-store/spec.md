@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`329fdb54978e41feb52a324a84da59b25a58039b`（本地 `Master-2`）；`crates/screenpipe-connect/src/mcp_servers.rs` 为 2006 行、blob `e3d016c75cf26ffab60ceacd5768f91fda18c039`；`mcp_servers/http.rs` blob `f9e8252f16f34c76416d7cca847e56b6e1b27eef`，`mcp_servers/stdio.rs` blob `dc7b0d056292b0ffd61b8c46f5102737a7a0f8eb`。
+- **代码基线**：`329fdb54978e41feb52a324a84da59b25a58039b`（本地 `Master`）；`crates/screenpipe-connect/src/mcp_servers.rs` 为 2006 行、blob `e3d016c75cf26ffab60ceacd5768f91fda18c039`；`mcp_servers/http.rs` blob `f9e8252f16f34c76416d7cca847e56b6e1b27eef`，`mcp_servers/stdio.rs` blob `dc7b0d056292b0ffd61b8c46f5102737a7a0f8eb`。
 - **所属阶段**：本地全开放版的工程结构整理；候选 C115 的第三个局部切片。
 - **覆盖模块**：`screenpipe-connect` 中 `mcp_servers.json` 的 schema、路径、读取/损坏隔离、连接集合查询与原子写入。
 - **来源与前序规格**：039 历史研究 `14b02b63481333ee5e86ba80f3468052b4eec810`、总控 C115；048 已迁 HTTP 传输，087 已迁 stdio 传输，本片只处理文件存储层。

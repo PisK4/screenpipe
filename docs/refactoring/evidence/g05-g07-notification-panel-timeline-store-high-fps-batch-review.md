@@ -3,7 +3,7 @@
 
 # G05/G07 批次十六：通知面板、时间线状态 owner 与 HD 会话控制器职责复核
 
-基线：当前计划分支 HEAD `003d7b0d43b11f429ec0005b363484cb2313241c`；产品树 `Master-2@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对：C003/C043/C159 的 queue `current.blob` 均等于工作树与 `Master-2`，`drift` 均为 `unchanged`。结论为 **C003 / C043 / C159 reviewed + keep**。本次是静态结构复核，未运行 Cargo、TS、Vitest、React、Tauri、SQLite、WebSocket、ffmpeg、真实采集或真实会议；三个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `003d7b0d43b11f429ec0005b363484cb2313241c`；产品树 `Master@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对：C003/C043/C159 的 queue `current.blob` 均等于工作树与 `Master`，`drift` 均为 `unchanged`。结论为 **C003 / C043 / C159 reviewed + keep**。本次是静态结构复核，未运行 Cargo、TS、Vitest、React、Tauri、SQLite、WebSocket、ffmpeg、真实采集或真实会议；三个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

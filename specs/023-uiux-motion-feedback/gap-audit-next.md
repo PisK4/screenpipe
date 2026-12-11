@@ -23,14 +23,14 @@
 
 | 项 | 本轮核对结果 |
 |---|---|
-| 集成分支 | `Master-2`，`b9126e439fb1a189e0ec2c297eef4afa602931c8` |
+| 集成分支 | `Master`，`b9126e439fb1a189e0ec2c297eef4afa602931c8` |
 | 审计代码 | `feature/uiux-motion-feedback`，`9d13d0a896f3deedbc4dad38b0737af982104b5b` |
 | 审计 worktree | `screenpipe-worktrees/uiux-motion-feedback`；核对时工作区干净，随后仅新增本文 |
 | 尚未进入集成分支的补丁 | `506e9cbb0`、`9d13d0a89`；未执行推送或合并 |
 | 文档依据 | 本目录 `spec.md`、`acceptance.md`；`docs/DESIGN.md:230–255`；`docs/VISION.md:31–53`；`docs/sdd.md:88–100` |
 | 外部参考 | 用户指定的 `https://designbookmark.com/motion`，本轮实际打开并读取；只借交互手法，不安装或复制组件 |
 
-以下源码路径均相对 `apps/screenpipe-app-tauri/`，行号固定于上述审计 SHA，不是 Master-2 的当前行号。临时交接 `sdd023-motion-next-evaluation-handoff-20261121.md` 及前序三份 motion 交接只作历史输入，结论以实际渲染路径为准。
+以下源码路径均相对 `apps/screenpipe-app-tauri/`，行号固定于上述审计 SHA，不是 Master 的当前行号。临时交接 `sdd023-motion-next-evaluation-handoff-20261121.md` 及前序三份 motion 交接只作历史输入，结论以实际渲染路径为准。
 
 ### 不变边界
 

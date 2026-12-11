@@ -2,12 +2,12 @@
 
 **Feature Branch**: `feature/suggestions-dead-chain-spec`（规格分支；实施分支另建）
 **Created**: 2026-11-30
-**Status**: Implemented — 已按本规格完成并合入 Master-2（merge 863522945）；验收记录见 acceptance.md
+**Status**: Implemented — 已按本规格完成并合入 Master（merge 863522945）；验收记录见 acceptance.md
 **Input**: 为 C075 准备可交给实现 Agent 的有界切片；只清理已核实的私有死链，保留建议生成的全部活路径。
 
 ## Baseline & Scope
 
-- **代码基线**：`6fb76d260f207a0cff3733fdf33f00515f20a177`（当时的最新 `Master-2`）；核查时没有未提交产品改动。
+- **代码基线**：`6fb76d260f207a0cff3733fdf33f00515f20a177`（当时的最新 `Master`）；核查时没有未提交产品改动。
 - **源码身份**：`apps/screenpipe-app-tauri/src-tauri/src/suggestions.rs` 的 Git blob 为 `f7b84445daef9bd2771f06b270ba395ac3f5d136`。实施前须对届时最新主线复核；不得仅更新 SHA 掩盖范围漂移。
 - **所属阶段**：本地全开放版中的有界维护，不退役建议功能。
 - **覆盖模块**：建议生成 Module，产品修改只允许落在 `apps/screenpipe-app-tauri/src-tauri/src/suggestions.rs`。
@@ -77,7 +77,7 @@
 - **证据记录**：由实施者创建本目录 `acceptance.md`；当前不创建运行结果，不预填 passed。
 - **对应关系**：FR-001 / SC-001 → 基线身份、精确符号搜索及删除范围审阅；FR-002 / SC-001、SC-002 → 全部产品差异和调用方兼容审阅；FR-003 / SC-002 → 五个现有原生测试的真实输出；FR-004 / SC-003 → 版本、任务提交与验收记录。精确命令在 `plan.md` 中确定。
 - **环境要求**：源码核查与隔离原生测试；不启动 App、HTTP 服务、真实数据查询、设备或模型。队列或缓存不可用记 blocked，不接受裸 Cargo/Tauri 或私设构建回退。
-- **当前状态**：本规格已完成实施并合入 Master-2（merge `863522945e8fabfd16b822699b1b618647215b18`）；运行验收由实施会话记录在 acceptance.md，A 侧未复跑；本条不改变其他候选的实施授权。
+- **当前状态**：本规格已完成实施并合入 Master（merge `863522945e8fabfd16b822699b1b618647215b18`）；运行验收由实施会话记录在 acceptance.md，A 侧未复跑；本条不改变其他候选的实施授权。
 - **完成条件**：先获得用户审阅批准，再按任务实施；适用检查有实际通过证据并记录版本、命令与结果。failed、blocked、not-run 必须保留，不能由任务勾选、质量清单或 Converged 替代。
 
 ## Assumptions
@@ -85,4 +85,4 @@
 - 无外部 caller 的结论限于本轮 Git tracked 文件的精确搜索及已读源码，未将 ignored / 未跟踪文件视作已验证。实施前必须复核届时基线。
 - `crates/screenpipe-db/tests/suggestions_frames_table_test.rs:65` 的命中是文档注释；`crates/screenpipe-db/tests/suggestions_frames_table_test.rs:67` 开始的是独立 SQL 测试，不调用待删 helper。`specs/071-server-boundary/evidence/` 与 `specs/073-skills-auto-connect/evidence/` 的命中是历史编译日志，全部保留。
 - 五个建议测试是静态声明，准备规格时未运行；它们不引用待删符号。此事实不等于编译、运行或真实用户行为已验证。
-- 本切片不承诺性能提升或全部运行时分支已经验证。Session A 只准备文档与移交，Session B 需在明确批准后从届时最新 `Master-2` 建独立实施 worktree。
+- 本切片不承诺性能提升或全部运行时分支已经验证。Session A 只准备文档与移交，Session B 需在明确批准后从届时最新 `Master` 建独立实施 worktree。

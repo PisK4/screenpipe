@@ -25,7 +25,7 @@ python3 -I specs/115-ics-calendar/scripts/checks.py verify
 
 ```sh
 git -C /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe \
-  log -1 --format='%H %P' Master-2
+  log -1 --format='%H %P' Master
 ```
 
 核对双父、merge tree == feature tree、14 路径、主 checkout 9 条 WIP 不在提交内；随后移除 worktree、保留分支。

@@ -59,7 +59,7 @@
 
 ## T001：实施影响清单与回归入口（2026-12-01）
 
-实施 worktree 为 `feature/rebrand-ab-cleanup`，产品基线仍为 `8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`；规划提交为 `a85d8e3fd0b58ee04d15f50836c4b1bc387e3fbe`。用户已要求接手实施并最终合并到 `Master-2`；这不授权 push、发布或操作真实用户数据。
+实施 worktree 为 `feature/rebrand-ab-cleanup`，产品基线仍为 `8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`；规划提交为 `a85d8e3fd0b58ee04d15f50836c4b1bc387e3fbe`。用户已要求接手实施并最终合并到 `Master`；这不授权 push、发布或操作真实用户数据。
 
 下表中的桌面路径相对 `apps/screenpipe-app-tauri/`，其余路径相对仓库根。owner 为当前实施者；共享文件只允许一个 writer。后续发现的直接消费者随所属 Task 同步，不以原任务列举不全为由遗留。
 

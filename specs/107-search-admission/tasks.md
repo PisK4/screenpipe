@@ -1,7 +1,7 @@
 # Tasks: 搜索 admission 与降级响应职责归位
 
 **Input**: `specs/107-search-admission/spec.md`、`plan.md`、`evidence/investigation.md`
-**Baseline**: `974b0bfc9`（本地 `Master-2`，106 登记后）
+**Baseline**: `974b0bfc9`（本地 `Master`，106 登记后）
 **规则**: 两 Task 串行；每个 Task 完成即单独 commit，不攒批。
 
 ## Phase 1: User Story 1 - 既有 admission 拒绝与数据库降级响应兼容

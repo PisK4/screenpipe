@@ -1,7 +1,7 @@
 # R10 OAuth callback 路由局部调查
 
 - **日期**：2026-11-28
-- **基线**：`f545db493`（本地 `Master-2`，116 登记后）
+- **基线**：`f545db493`（本地 `Master`，116 登记后）
 - **文件**：`crates/screenpipe-engine/src/connections_api.rs`，5579 行。
 - **候选**：R10。本片处理 OAuth callback 路由块，不关闭 R10 或 039。
 

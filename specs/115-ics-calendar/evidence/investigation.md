@@ -1,7 +1,7 @@
 # R10 ICS 日历路由局部调查
 
 - **日期**：2026-11-27
-- **基线**：`d982f707c`（本地 `Master-2`，114 登记后）
+- **基线**：`d982f707c`（本地 `Master`，114 登记后）
 - **文件**：`crates/screenpipe-engine/src/connections_api.rs`，5759 行。
 - **候选**：R10。本片处理 ICS 日历路由块，不关闭 R10 或 039。
 

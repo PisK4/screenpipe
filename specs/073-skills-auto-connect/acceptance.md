@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 代码基线 | `8eff42d59ea516ece3050c13b1508f34141fa453`（本地 `Master-2`） |
+| 代码基线 | `8eff42d59ea516ece3050c13b1508f34141fa453`（本地 `Master`） |
 | worktree | `.claude/worktrees/feature+skills-auto-connect` |
 | 分支 | `feature/refactor-073-skills-auto-connect` |
 | 产品路径 | `apps/screenpipe-app-tauri/src-tauri/src/skills.rs`；T002 新增 `skills/auto_connect.rs` |

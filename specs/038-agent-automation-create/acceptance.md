@@ -1,6 +1,6 @@
 # Acceptance: 038-agent-automation-create
 
-被测基线：`Master-2@28b4bf0b0`（= 设计落档合并提交；worktree `feature-agent-automation-zh`）。
+被测基线：`Master@28b4bf0b0`（= 设计落档合并提交；worktree `feature-agent-automation-zh`）。
 切片 ① 验收时分支 HEAD：`fac8fa6b6`（含 T001–T011 与 T012 验收修复）；本条记录随后单独提交。
 所有命令在切片 ① worktree 执行；前端命令工作目录 `apps/screenpipe-app-tauri`。
 

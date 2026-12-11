@@ -1,7 +1,7 @@
 {
   "at_utc": "2026-12-03T12:38:18.833267+00:00",
   "repository": {
-    "branch": "Master-2",
+    "branch": "Master",
     "head": "7bb762340eadccabc5320579e3f7e8b3b8f22a0c",
     "status": "?? docs/research/user-context-capture-comparison.md"
   },

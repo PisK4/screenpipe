@@ -4,7 +4,7 @@
 
 ## 环境与基线
 
-- 基线：`9b1d0ef69d68250365961fc86c36302d24024178`（本地 `Master-2`），源 blob `3cfcf3b59b3b041563a25177f62809a6604f0872`，源文件 SHA-256 `c73467e797987d881e2cbb72aed6349bc4af43c3c5ae0f3d062d860f69ce0bb5`。
+- 基线：`9b1d0ef69d68250365961fc86c36302d24024178`（本地 `Master`），源 blob `3cfcf3b59b3b041563a25177f62809a6604f0872`，源文件 SHA-256 `c73467e797987d881e2cbb72aed6349bc4af43c3c5ae0f3d062d860f69ce0bb5`。
 - 分支/worktree：`feature/refactor-085-ui-status` / `.claude/worktrees/feature+ui-status`。
 - 工具链：stable rustc/cargo 1.98。
 - 测试命令：`cargo test --offline --locked -p screenpipe-engine --lib ui_recorder:: -- --test-threads=1`。

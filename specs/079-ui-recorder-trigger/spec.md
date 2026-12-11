@@ -3,7 +3,7 @@
 **Feature Branch**: `feature/refactor-079-ui-recorder-trigger`
 **Created**: 2026-11-27
 **Status**: Ready for implementation
-**Baseline**: `b159f590631d72ba1ba8820f490dd35e833139b9`（本地 `Master-2`）
+**Baseline**: `b159f590631d72ba1ba8820f490dd35e833139b9`（本地 `Master`）
 **Candidate**: C187 `crates/screenpipe-engine/src/ui_recorder.rs`（局部切片）
 
 ## Context

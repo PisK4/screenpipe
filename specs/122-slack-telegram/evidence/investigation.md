@@ -1,7 +1,7 @@
 # R10 Slack/Telegram 路由局部调查
 
 - **日期**：2026-11-28
-- **基线**：`2bcc41deb`（本地 `Master-2`，121 登记后）
+- **基线**：`2bcc41deb`（本地 `Master`，121 登记后）
 - **文件**：`crates/screenpipe-engine/src/connections_api.rs`，3980 行。
 - **候选**：R10。本片处理 Slack/Telegram 路由块，不关闭 R10 或 039。
 

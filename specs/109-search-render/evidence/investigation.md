@@ -1,7 +1,7 @@
 # R11 搜索渲染簇局部调查
 
 - **日期**：2026-11-27
-- **基线**：`0f85297ef`（本地 `Master-2`，108 读快照 middleware 切片登记后）
+- **基线**：`0f85297ef`（本地 `Master`，108 读快照 middleware 切片登记后）
 - **文件**：`crates/screenpipe-engine/src/routes/search.rs`，blob `abea9f0adf84994e667a65fae704bb81087f6b18`，2208 行，SHA256 `a91ca5fbaee30e379c159673decbf5fa5e94b6c6ec56e3f64f94bef0b9ce6fa0`。
 - **候选**：R11。本片只处理“搜索响应渲染簇”职责组，不关闭 R11 或 039。
 

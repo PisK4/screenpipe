@@ -1,7 +1,7 @@
 # Implementation Plan: 搜索渲染簇职责归位
 
 **Spec**: `specs/109-search-render/spec.md`
-**Baseline**: `0f85297ef`（本地 `Master-2`，108 登记后）
+**Baseline**: `0f85297ef`（本地 `Master`，108 登记后）
 
 ## Technical Context
 

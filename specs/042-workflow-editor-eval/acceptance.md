@@ -92,7 +92,7 @@ shasum -a 256 scripts/eval-workflow-editor.cjs scripts/editor-eval-isolation.cjs
 git diff --check
 ```
 
-上述命令均exit0；隔离自检为2条passed/约1.24s，typecheck exit0，最终工具指纹与双基线日志一致。042只改变测试工具与SDD证据文件，产品路径零差异。040的App/Web回归、双宿主build、专项Browser Mock、结构审查和advisor结果仍由040自己的T004决定；042通过不自动替代这些检查，也不代表任何分支已集成Master-2。
+上述命令均exit0；隔离自检为2条passed/约1.24s，typecheck exit0，最终工具指纹与双基线日志一致。042只改变测试工具与SDD证据文件，产品路径零差异。040的App/Web回归、双宿主build、专项Browser Mock、结构审查和advisor结果仍由040自己的T004决定；042通过不自动替代这些检查，也不代表任何分支已集成Master。
 
 ## 范围外与剩余
 

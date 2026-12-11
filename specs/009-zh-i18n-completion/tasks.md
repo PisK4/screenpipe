@@ -7,7 +7,7 @@
 
 ## 基线
 
-- [x] T001 从 `Master-2` 开独立工作树，运行 `apps/screenpipe-app-tauri/scripts/i18n/prepare.mjs`，核对摘取范围、调用方和基线（FR-001、FR-003）。
+- [x] T001 从 `Master` 开独立工作树，运行 `apps/screenpipe-app-tauri/scripts/i18n/prepare.mjs`，核对摘取范围、调用方和基线（FR-001、FR-003）。
 
 ## US1：使用简体中文完成日常操作
 

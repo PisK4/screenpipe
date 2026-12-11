@@ -1,7 +1,7 @@
 # Tasks: 搜索响应类型簇职责归位
 
 **Input**: `specs/113-search-response-types/spec.md`、`plan.md`、`evidence/investigation.md`
-**Baseline**: `109ea29a8`（本地 `Master-2`，112 登记后）
+**Baseline**: `109ea29a8`（本地 `Master`，112 登记后）
 **规则**: 两 Task 串行；每个 Task 完成即单独 commit，不攒批。
 
 ## Phase 1: User Story 1 - `GET /search` 响应合同与对外复导出保持不变

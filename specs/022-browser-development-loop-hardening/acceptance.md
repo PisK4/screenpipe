@@ -22,7 +22,7 @@ A1–A7 对应第一份 Browser Mock 交接，B1–B10 对应 001 续作交接�
 | A4 Next 浮标 | Next 15.5.21 支持关闭 indicator，但历史反馈仅为截图噪声 | **本规格不采纳为必做**；确实影响重复截图时另作 browser-only 门控，不隐藏错误/来源提示 |
 | A5 Workflows 外观 | 桌面 `/home?mode=workflows` 已传 desktopAppearance；独立 `/preview` 默认 Web 正确 | **008 文档/截图夹具**：修正 020 的错误 section URL，截图声明 appearance 并断言标记；不新建入口 |
 | A6 原生子 WebView 焦点 | 008 分支历史 WebDriver 丢失窗口句柄；本轮未重跑 | **008 T030 / 021 T001** 独立原生通道；不能用 Chromium 关闭 |
-| A7 共享控件主题同步 | `3772fcaf0` 是 008 末端祖先，不是 Master-2 祖先；集成分支还没有陈列页 | **分支已修、待集成复验**；不重复实现，不在 022 判断产品验收通过 |
+| A7 共享控件主题同步 | `3772fcaf0` 是 008 末端祖先，不是 Master 祖先；集成分支还没有陈列页 | **分支已修、待集成复验**；不重复实现，不在 022 判断产品验收通过 |
 | B1 行为合同 | 006 FR-005/FR-007、T007/T013/T022–T025 与现有测试已覆盖主要行为 | **沿用并补明确缺口**：022 FR-003–FR-005；不建第二份协议框架 |
 | B2 mock 证明边界 | README 层次表与 006 quickstart/acceptance 已说明 | **022 FR-006** 沿用；合同/浏览器/原生分别报告 |
 | B3 并发测试 | 多会话/取消/重复启动已有覆盖；存储初始化与卸载交错缺失 | **022 FR-004/FR-005**，T006/T007 的可控顺序矩阵与历史回归 |
@@ -45,8 +45,8 @@ A1–A7 对应第一份 Browser Mock 交接，B1–B10 对应 001 续作交接�
 | 从 App 目录：`bun x --no-install vitest run --config vitest.config.ts lib/dev/browser-runtime.test.ts lib/dev/browser-tauri-mock.test.ts` | **passed，退出 0**：2 files / 64 tests，1.92s；证明已有受检 JS 合同，不证明新增四类问题已修 |
 | 从 App 目录：`SCREENPIPE_I18N_MODE=cached bun scripts/i18n/prepare.mjs` | **passed，退出 0**：zh-CN frontend 5799/5922、native 359/359；ja frontend 0/5922、native 0/359，有 English fallback；不是 008 中文验收 |
 | 从 App 目录：`bun x --no-install vitest run --config vitest.config.ts lib/dev/browser-feedback-review.probe.test.ts --reporter=json --outputFile=/tmp/screenpipe-mock-feedback-evidence.6lJF29/runtime-probe-results.json` | **failed，退出 1（预期复现）**：5 tests，4 failed/1 passed；none、普通早卸载、Linear、Slack 失败；BFCache 对照通过。临时测试已移出 lib/dev，不纳入默认自动测试 |
-| `git merge-base --is-ancestor f8629ab97 Master-2` | 退出 0，历史 006 修复已集成 |
-| `git merge-base --is-ancestor 3772fcaf0 Master-2`；`git merge-base --is-ancestor 3772fcaf0 a68789d34` | 分别退出 1 / 0；主题修复只在 008 分支 |
+| `git merge-base --is-ancestor f8629ab97 Master` | 退出 0，历史 006 修复已集成 |
+| `git merge-base --is-ancestor 3772fcaf0 Master`；`git merge-base --is-ancestor 3772fcaf0 a68789d34` | 分别退出 1 / 0；主题修复只在 008 分支 |
 | `git ls-tree HEAD -- specs/001-local-ai-provider-defaults/fixtures/local-ai-provider-cases.json` | 退出 0、无输出；不表示 fixture 已存在或已绑定 |
 
 ### 可移植的四类最小复现
@@ -88,7 +88,7 @@ GT 最小 fixture（useGT 的 ui，在当前固定版本/config 下）：`ui(ope
 
 | 检查 | 状态/实际结果 |
 |---|---|
-| 基线/工作区 | 已核对实际分支 fix/browser-mock-feedback-followup，HEAD 与 Master-2 均为本页 SHA；主 checkout 既有修改保留 |
+| 基线/工作区 | 已核对实际分支 fix/browser-mock-feedback-followup，HEAD 与 Master 均为本页 SHA；主 checkout 既有修改保留 |
 | 编号扫描 | 扫描所有本地分支已提交 specs，最高 021，022 未占用；不是仅查看主 checkout 推断 |
 | 项目模板 | `resolve-template.sh spec-template --json`、`setup-plan.sh --json`、`setup-tasks.sh --json` 均使用绝对 `SPECIFY_FEATURE_DIRECTORY` 和 `SPECIFY_FEATURE_NO_PERSIST=1`，退出 0；实际 Git 分支未改变 |
 | hooks/pointer | `.specify/extensions.yml` 不存在，无 hook；本 WorkTree `.specify/feature.json` 原本不存在且不持久化 |
@@ -106,7 +106,7 @@ GT 最小 fixture（useGT 的 ui，在当前固定版本/config 下）：`ui(ope
 
 ## T001：实施授权、基线与改前证据
 
-- 用户于 2026-11-20 调用 `/speckit-implement`，只实施 022；没有提交、合并、推送或发布授权。HEAD 与本地 Master-2 均仍为 `042e4a9e9a663e1f880f6506ebb87485a9d9ba59`，实际分支 `fix/browser-mock-feedback-followup`，产品源码 diff 为空；既有文档变更保留，主 checkout 既有修改未动。
+- 用户于 2026-11-20 调用 `/speckit-implement`，只实施 022；没有提交、合并、推送或发布授权。HEAD 与本地 Master 均仍为 `042e4a9e9a663e1f880f6506ebb87485a9d9ba59`，实际分支 `fix/browser-mock-feedback-followup`，产品源码 diff 为空；既有文档变更保留，主 checkout 既有修改未动。
 - 前置命令：从本 WorkTree 执行 `SPECIFY_FEATURE_DIRECTORY=/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/browser-mock-feedback-followup/specs/022-browser-development-loop-hardening SPECIFY_FEATURE_NO_PERSIST=1 .specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks`，退出 0；requirements 17/17，unchecked=0，门禁 PASS，没有改清单。`.specify/extensions.yml` 不存在，无前置 hook。
 - 重新核对启动脚本、Mock 实现与生产消费者：Connections 的 `IntegrationInfo`/`fields.length`/`visibleConnectionCredentials`、post-install 与 Workflows 分享共用路径未变；存储仍用生产 active key 与 `dailySummaryCacheKey`。`git ls-tree HEAD -- specs/001-local-ai-provider-defaults/fixtures/local-ai-provider-cases.json` 退出 0、无输出，006 T009 继续 blocked。
 - 忽略配置已检查：App 现有 `.gitignore` 覆盖 node_modules、`.next`、out、build、coverage、`.localization`、generated.json、tsbuildinfo；本项目不发布 App npm 包，本次不涉及 Docker/Terraform/Helm/格式化产物，不扩大忽略范围。
@@ -202,7 +202,7 @@ env -u SCREENPIPE_I18N_SNAPSHOT -u SCREENPIPE_LOCAL_API_KEY SCREENPIPE_WEB_PORT=
 ### T010：差异、产物一致性与后置钩子
 
 - 从工作树根执行 `git diff --check`，退出 0；同时用 `git status --porcelain=v1 --untracked-files=all` 与本轮临时检查 `python3 -I /tmp/screenpipe-sdd022-implementation.ko7jmI/check-close.py 9` 核对完整范围，退出 0：7 个跟踪文件修改 / 7 个新增文件、6 FR、4 SC、17 项反馈；当时 9 项已勾选，T010 正在收尾。该检查还覆盖新增文件的空白、文件头、相对链接目标、代码围栏、截图、测试指纹及 006 仅末尾增加指针。没有依赖、缓存、本地化生成物、临时测试或其他工作树的输入混入交付。
-- `git diff --cached --quiet` 退出 0，无暂存；当前 `HEAD` 与本地 `Master-2` 仍是本页基线。当前 TypeScript 补丁与 T008/T009 受测版本相同，T010 未改源码。README、spec/plan/tasks 已按实际行为和证据更新，006 历史任务和验收不变。
+- `git diff --cached --quiet` 退出 0，无暂存；当前 `HEAD` 与本地 `Master` 仍是本页基线。当前 TypeScript 补丁与 T008/T009 受测版本相同，T010 未改源码。README、spec/plan/tasks 已按实际行为和证据更新，006 历史任务和验收不变。
 - `.specify/extensions.yml` 不存在，跳过 `after_implement`；未生成 `.specify/feature.json`。
 
 ## 未覆盖和交付状态
@@ -214,15 +214,15 @@ env -u SCREENPIPE_I18N_SNAPSHOT -u SCREENPIPE_LOCAL_API_KEY SCREENPIPE_WEB_PORT=
 
 ## 2026-11-21：合并授权与合并前复验
 
-用户要求“合并到 master 分支”。本仓库没有 `master`；按 `AGENTS.md` 将 fork 切片合入集成分支 `Master-2`，不改上游 `main`、不推送。此请求授权先提交本轮已验收变更，再以 `--no-ff` 合并；不包含安装或发布。
+用户要求“合并到 master 分支”。本仓库没有 `master`；按 `AGENTS.md` 将 fork 切片合入集成分支 `Master`，不改上游 `main`、不推送。此请求授权先提交本轮已验收变更，再以 `--no-ff` 合并；不包含安装或发布。
 
-合并前从 App 目录重新执行 T008 列出的完整八文件 Vitest、`bun test lib/events/__tests__/bus.test.ts`、`bun test scripts/dev-web.test.ts` 与 `bun run typecheck`：全部退出 0，分别为 **8 文件 / 142 项通过（3.96s）**、**21 项 / 31 assertions 通过（198ms）**、**24 项 / 43 assertions 通过（8.50s）**及类型检查通过。`git diff --check` 退出 0；当前切片与 `Master-2` 的提交基线仍同为本页 SHA，复验未引入生成物或额外文件。已有真实 Chromium 及双实例证据未重跑，源码未变。
+合并前从 App 目录重新执行 T008 列出的完整八文件 Vitest、`bun test lib/events/__tests__/bus.test.ts`、`bun test scripts/dev-web.test.ts` 与 `bun run typecheck`：全部退出 0，分别为 **8 文件 / 142 项通过（3.96s）**、**21 项 / 31 assertions 通过（198ms）**、**24 项 / 43 assertions 通过（8.50s）**及类型检查通过。`git diff --check` 退出 0；当前切片与 `Master` 的提交基线仍同为本页 SHA，复验未引入生成物或额外文件。已有真实 Chromium 及双实例证据未重跑，源码未变。
 
-目标 `Master-2` 由主 checkout 占用；当前会话的 worktree 隔离保护拒绝跨目录检查，尚未核实目标工作树的未提交改动。不得以移动分支指针、覆盖工作区或跨会话代执行绕过该保护；实际合并须先在获准的目标工作树检查状态。
+目标 `Master` 由主 checkout 占用；当前会话的 worktree 隔离保护拒绝跨目录检查，尚未核实目标工作树的未提交改动。不得以移动分支指针、覆盖工作区或跨会话代执行绕过该保护；实际合并须先在获准的目标工作树检查状态。
 
 ### 同步并行集成更新后的复验
 
-- 本轮切片先提交为 `ede199cd684fcf1d2e32d198123989a69cf69438`。随后发现 `Master-2` 已推进到 `950a19b9139470612c9df667534c772eaed30109`（SDD 007 集成），因此在自己的切片中执行 `git merge --no-commit Master-2`；自动合并成功、无未解决冲突。保留新基线的 enterprise mock/测试删除、本地化说明及依赖移除，同时保留 022 的端口、完整 Connections fixture 和存储租期改动。
+- 本轮切片先提交为 `ede199cd684fcf1d2e32d198123989a69cf69438`。随后发现 `Master` 已推进到 `950a19b9139470612c9df667534c772eaed30109`（SDD 007 集成），因此在自己的切片中执行 `git merge --no-commit Master`；自动合并成功、无未解决冲突。保留新基线的 enterprise mock/测试删除、本地化说明及依赖移除，同时保留 022 的端口、完整 Connections fixture 和存储租期改动。
 - 从 App 目录执行 `bun install --offline --frozen-lockfile --ignore-scripts`，退出 0，按新锁文件调整依赖；再运行上文 T008 的完整八文件 Vitest、`bun test lib/events/__tests__/bus.test.ts`、`bun test scripts/dev-web.test.ts` 与 `bun run typecheck`，均退出 0。结果分别为 **8 文件 / 140 项通过（3.34s）**、**21 项 / 31 assertions 通过（189ms）**、**24 项 / 43 assertions 通过（3.17s）**和类型检查通过。140 与旧 142 的差异来自新基线删除的 enterprise fixture 与 organization-policy 两项测试，非本轮跳过或丢失用例。
-- `git diff --cached Master-2 --check` 退出 0，相对新集成基线的切片仍为上述 14 个文件。整体同步差异的 `git diff --cached --check` 报告新基线带入的四处既有尾随空白（privacy-section.tsx、recording-settings.tsx、tray.rs、semantic_worker.rs），未为本轮合并改动无关文件。
-- 本次同步仅更新自己的 `fix/browser-mock-feedback-followup`；没有推进 `Master-2`。旧 Chromium 和双实例证据保持原基线历史，不声称已经在 `950a19b91` 重跑；本次真实端口占用检查包含在 24 项启动合同中。实际向集成分支合并仍受上述工作树隔离保护阻塞。
+- `git diff --cached Master --check` 退出 0，相对新集成基线的切片仍为上述 14 个文件。整体同步差异的 `git diff --cached --check` 报告新基线带入的四处既有尾随空白（privacy-section.tsx、recording-settings.tsx、tray.rs、semantic_worker.rs），未为本轮合并改动无关文件。
+- 本次同步仅更新自己的 `fix/browser-mock-feedback-followup`；没有推进 `Master`。旧 Chromium 和双实例证据保持原基线历史，不声称已经在 `950a19b91` 重跑；本次真实端口占用检查包含在 24 项启动合同中。实际向集成分支合并仍受上述工作树隔离保护阻塞。

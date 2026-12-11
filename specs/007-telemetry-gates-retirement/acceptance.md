@@ -12,9 +12,9 @@
 
 | 项目 | 实际值 | 说明 |
 |---|---|---|
-| 实施 worktree | `/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/local-product-cut` | 从主 checkout 的 `Master-2` 新建，未在主 checkout 实施 |
+| 实施 worktree | `/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/local-product-cut` | 从主 checkout 的 `Master` 新建，未在主 checkout 实施 |
 | 分支 | `feature/local-product-cut` | |
-| HEAD | `8faa3cb598e165ae290ea35b346a7e773b9ca4bc` | worktree 创建时与主 checkout `Master-2` 同点；工作区干净（`git status --porcelain` 为空） |
+| HEAD | `8faa3cb598e165ae290ea35b346a7e773b9ca4bc` | worktree 创建时与主 checkout `Master` 同点；工作区干净（`git status --porcelain` 为空） |
 | 工作区未提交 diff | 无 | worktree 内初始干净 |
 | 代码基线（规划） | `ae90fc63d19ea45a1c247cd04be1079a7f78d400` | 与实施 HEAD 的差异由 T002 记录 |
 | 源码事实来源 | `14ea890dc43d45e0c4fb915ac1de60944f239783` | 审计行号只作线索，不当作当前行为证明 |
@@ -27,7 +27,7 @@
 
 ### 1.2 主 checkout 的 001 在途改动（只读快照，不 stage、不改写）
 
-T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe`，`Master-2@8faa3cb59`）存在以下未提交/未跟踪改动，全部归属 001 线程或其他会话，本轮只读、不 stage、不改写：
+T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe`，`Master@8faa3cb59`）存在以下未提交/未跟踪改动，全部归属 001 线程或其他会话，本轮只读、不 stage、不改写：
 
 ```text
  M .gitignore
@@ -378,9 +378,9 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - 旧请求/任务状态：`remote_support_logs.rs` 与 `feedback_upload.rs` 已删除，`remote-support-log-status`/`feedback-upload-completed` 事件无定义、无监听；`rg` 证明 `remote_log_collection_*` 的消费者只剩 `store.rs` 的默认/迁移/测试与 `use-settings.tsx` 默认值，无轮询、无上传；`feedback_upload` 的 job 状态原本只在内存，重启无恢复点，现整模块不存在。企业 `enterprise/sync.rs` 的 `log-requests` 面在 consumer/local 构建是 no-op stub（`main.rs:2323-2326` 注释与 env 条件），且属 T047/T048 删除面。
 - 本地诊断可访问性：`cargo run -p screenpipe-engine --bin screenpipe -- diagnose --data-dir <临时目录> --port 39999` → **exit 0**，写出临时 bundle 且不含 `/api/logs`；`/health` 不可达时 bundle 明确写 "[server not reachable]"，本地目录/文件路径正常；`test:tauri diagnostic` 的 last-panic/health 相关用例通过。
 - **整包补跑（2026-11-20，HEAD `212a0911a`）**：`bun run test:tauri`（无过滤器，完整 `/tmp/t034-full-native.log`）→ **exit 101，1507 passed / 9 failed / 13 ignored（1529 tests）**。9 项失败逐项登记，均不在 U5 客服/反馈删除面：
-  1. `store::tests::new_store_marks_remote_control_preferences_as_inherited`：期望 `remoteControlPreferences.semanticContext = Null`，实得 `true`。`store.rs` 未被本分支任何提交修改（`git log --oneline Master-2..HEAD -- src-tauri/src/store.rs` 无输出），断言与种子来自 Master-2 既有提交；T036 将删除该字段与测试。
-  2. `enterprise::managed_settings::tests::complete_policy_transaction_persists_without_windows_and_preserves_pending_work`：期望 `ai_presets.len()==2`（含 `screenpipe-cloud`），实得 1。Master-2 提交 `2f45a66d8`（seed unconfigured preset instead of Cloud default）移除了 Cloud 预设种子；T016/T023 对该文件只删遥测调用。
-  3. `health::tests::overlay_failure_details_are_brief_specific_and_privacy_safe`：`MANUAL_SCREEN_CAPTURE_RECOVERY_DETAIL` 为 52 字符，测试断言 ≤49。常量由 Master-2 `6d12203db` 引入，断言来自更早提交；本分支未改该断言（T023 只删遥测调用）。
+  1. `store::tests::new_store_marks_remote_control_preferences_as_inherited`：期望 `remoteControlPreferences.semanticContext = Null`，实得 `true`。`store.rs` 未被本分支任何提交修改（`git log --oneline Master..HEAD -- src-tauri/src/store.rs` 无输出），断言与种子来自 Master 既有提交；T036 将删除该字段与测试。
+  2. `enterprise::managed_settings::tests::complete_policy_transaction_persists_without_windows_and_preserves_pending_work`：期望 `ai_presets.len()==2`（含 `screenpipe-cloud`），实得 1。Master 提交 `2f45a66d8`（seed unconfigured preset instead of Cloud default）移除了 Cloud 预设种子；T016/T023 对该文件只删遥测调用。
+  3. `health::tests::overlay_failure_details_are_brief_specific_and_privacy_safe`：`MANUAL_SCREEN_CAPTURE_RECOVERY_DETAIL` 为 52 字符，测试断言 ≤49。常量由 Master `6d12203db` 引入，断言来自更早提交；本分支未改该断言（T023 只删遥测调用）。
   4. `enterprise::sync::tests::fulfill_frame_requests_splits_large_manifest_without_dropping_ids`（requested 0 vs 21）、`enterprise::sync::tests::readable_frame_upload_failure_retries`（0/0/0 vs 1/0/1）、`enterprise::sync::screenshot_delivery::tests::first_ready_jpeg_uploads_before_a_later_local_read_finishes`（Elapsed）——计时/上传型断言；两文件未被本分支修改。
   5. `updates::tests::await_safe_restart_returns_pending_on_timeout`（proceed vs pending）、`workflow_video::tests::workflow_video_renderer_success_failure_and_cancel`（ffmpeg mock 未收到请求）、`skills::tests::validate_repo_rejects_junk`（`../etc` 相对路径）——计时/本机工具路径依赖；三文件未被本分支修改。以上未做基线 worktree 对照，按「未归因于本分支改动，但有环境/基线嫌疑」如实记录，不称通过。
 - **缺口（not-run，已补齐）**：①~~整包补跑~~（已完成，结果见上）；②「旧请求/任务状态 fixture + 真实 App 启动确认不轮询、不上传」未执行（已在下方补齐）。
@@ -773,7 +773,7 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 
 **T009 结论**（基准 001 `local-ai-provider-foundation@0b509c2fe`）：
 
-- 001 相对 `Master-2` 改 64 文件（7 个 Rust、57 个前端/测试），与 007 删除面重叠 12 个：`store.rs`、`activity_history.rs`、`workflows_runtime.rs`、`use-settings.tsx`、`lib/utils/tauri.ts`、`acp-rollout.ts`、`ai-presets.tsx`、`ai-presets-selector.tsx`、`note-view.tsx`、`workflow-access.tsx`、`lib/ai/hosted-gateway.ts`、`lib/utils/validation.ts`、`engine-startup.tsx`。
+- 001 相对 `Master` 改 64 文件（7 个 Rust、57 个前端/测试），与 007 删除面重叠 12 个：`store.rs`、`activity_history.rs`、`workflows_runtime.rs`、`use-settings.tsx`、`lib/utils/tauri.ts`、`acp-rollout.ts`、`ai-presets.tsx`、`ai-presets-selector.tsx`、`note-view.tsx`、`workflow-access.tsx`、`lib/ai/hosted-gateway.ts`、`lib/utils/validation.ts`、`engine-startup.tsx`。
 - 边界：**只删 007 目标分支**，保留 001 的 provider/连接集合/`local-ai` 种子/`uiLocale` 逻辑。`AIPreset.enterpriseManaged` 按 007 决定在 T042 删除，001 的两个测试同变更维护。
   **T042 更新（2026-11-20）**：已删除 Rust `AIPreset.enterpriseManaged` 与前端策略读取（`lib/enterprise-ai-preset-policy.ts` 只按 id 前缀判定）。当前 worktree 未合入 001 的种子/保存路径（`use-settings.tsx` 无该字段），故无 001 测试需同步改；001 分支若仍写该字段，应在该分支停止写入，不新增迁移。
 - `e2e/helpers/*` 标「共享且不改」，T063 不得覆盖。
@@ -801,7 +801,7 @@ T001 创建本文件时，主 checkout（`/Users/pis/workspace_intelligence/crea
 - **平台证据**（Windows/Linux）：无官方队列环境时 static-only + blocked/not-run。
 - **网络运行时证据**：需权限或工具不可用时 not-run/blocked。
 - **T063 首启（未勾选）**：真实屏幕采集 blocked（宿主 `CGSSessionScreenIsLocked=true`，引擎日志 `deferring VisionManager until unlock`；DB 内 25 帧均为 `search-fixture` 种子，最新时间戳等于种子写入时刻，未产生真实新帧）；权限页可视截图 blocked（三项权限已授权自动前进，锁屏冻结入场动画）；原生时间线可视截图 blocked（独立 NSWindow，WebDriver 无句柄，锁屏下不能 `screencapture`）。门禁、BYOK 与 UI 旅程 passed，但完整「录制 → 时间线/搜索」未成立，详见 §23。
-- **T064 验证失败保留**：前端 1 例时区相关失败、engine 1 例 ffmpeg 9 `-vsync` 失败、原生 3 例既有断言失败（health/skills/workflow_video）与 2 例 flaky（updates/disk_usage，复跑通过）；均相对 `Master-2` 无实现改动或为宿主环境问题，未修复、未关闭，详见 §24.2。绑定过期与未使用 Sentry 依赖已在本轮修复（§24.1）。
+- **T064 验证失败保留**：前端 1 例时区相关失败、engine 1 例 ffmpeg 9 `-vsync` 失败、原生 3 例既有断言失败（health/skills/workflow_video）与 2 例 flaky（updates/disk_usage，复跑通过）；均相对 `Master` 无实现改动或为宿主环境问题，未修复、未关闭，详见 §24.2。绑定过期与未使用 Sentry 依赖已在本轮修复（§24.1）。
 
 ## 22. 收尾任务文档修订验证（2026-11-20）
 
@@ -874,12 +874,12 @@ SCREENPIPE_NO_UPDATE_CHECK=1 bun run test:e2e -- --spec e2e/specs/first-run-loca
 1. **绑定过期（007 范围内）**：整包原生测试 `specta_bindings::tests::tauri_bindings_are_current` 失败，`lib/utils/tauri.ts` 与 Rust 生成的 `uiLocalizationEnabled` 文档注释不一致（T069 F4 改了 Rust 注释但未重新生成绑定）。执行 `bun run bindings:generate` → 仅 1 行注释差异；`bun run bindings:check` → **1 passed / 0 failed / exit 0**。随 T064 提交。
 2. **未使用依赖（T060/T064 收尾）**：`apps/screenpipe-app-tauri/package.json` 仍声明 `tauri-plugin-sentry-api`，全仓产品源码 **0** 命中（`rg` 于 `src-tauri`、`lib`、`components`、`app`）。执行 `bun remove tauri-plugin-sentry-api` → package.json 删 1 行、bun.lock 删 5 行；移除后重跑前端 `bun run test` 与 `typecheck`、原生整包，结果见上表。
 
-**§24.2 保留的 failed / blocked / not-run（未修复，均为 Master-2 既有或宿主环境）**：
+**§24.2 保留的 failed / blocked / not-run（未修复，均为 Master 既有或宿主环境）**：
 
-- 前端 `components/workflows/workflow-run-progress.test.tsx`：期望 “Sep 16”，本机时区（UTC+8）渲染为 “Sep 17”；该文件相对 `Master-2` **无 diff**；记 **failed**。
-- engine `crates/screenpipe-engine/tests/compaction_encoder_test.rs::extracts_fractional_compaction_frame_by_decoded_index`：Homebrew ffmpeg **9.0.1** 不再接受 `-vsync`（`Unrecognized option 'vsync'`）；文件相对 `Master-2` **无 diff**；记 **failed（环境）**。
-- 原生 `health::tests::overlay_failure_details_are_brief_specific_and_privacy_safe`：`MANUAL_SCREEN_CAPTURE_RECOVERY_DETAIL` 长度 52 > 测试上限 49；常量与测试相对 `Master-2` 一致；复跑仍失败；记 **failed（既有）**。
-- 原生 `skills::tests::validate_repo_rejects_junk`：`validate_repo("../etc")` 把 `..` 视为合法字符；验证函数相对 `Master-2` 未改；复跑仍失败；记 **failed（既有）**。
+- 前端 `components/workflows/workflow-run-progress.test.tsx`：期望 “Sep 16”，本机时区（UTC+8）渲染为 “Sep 17”；该文件相对 `Master` **无 diff**；记 **failed**。
+- engine `crates/screenpipe-engine/tests/compaction_encoder_test.rs::extracts_fractional_compaction_frame_by_decoded_index`：Homebrew ffmpeg **9.0.1** 不再接受 `-vsync`（`Unrecognized option 'vsync'`）；文件相对 `Master` **无 diff**；记 **failed（环境）**。
+- 原生 `health::tests::overlay_failure_details_are_brief_specific_and_privacy_safe`：`MANUAL_SCREEN_CAPTURE_RECOVERY_DETAIL` 长度 52 > 测试上限 49；常量与测试相对 `Master` 一致；复跑仍失败；记 **failed（既有）**。
+- 原生 `skills::tests::validate_repo_rejects_junk`：`validate_repo("../etc")` 把 `..` 视为合法字符；验证函数相对 `Master` 未改；复跑仍失败；记 **failed（既有）**。
 - 原生 `workflow_video::tests::workflow_video_renderer_success_failure_and_cancel`：调用 Homebrew ffmpeg 9 生成视频失败；复跑仍失败；记 **failed（环境）**。
 - 原生 `updates::tests::await_safe_restart_returns_pending_on_timeout`：整包中偶发（全局 boot phase 测试顺序），单测复跑 **1 passed**；记 **flaky，整包未通过**；原始失败保留。
 - 原生 `disk_usage::tests::concurrent_callers_share_a_single_walk`：首次整包失败（8 并发未收敛为 1 次遍历），单测复跑 **1 passed**，最终整包通过；记 **flaky**。
@@ -941,7 +941,7 @@ SCREENPIPE_NO_UPDATE_CHECK=1 bun run test:e2e -- --spec e2e/specs/first-run-loca
 
 **文档与格式核对**：
 
-- `bun scripts/check-doc-freshness.ts --check`：**exit 1**。`docs/telemetry-support-context.md` 本身 **ok**（`doc-covers`/`doc-verified: d95be6cfc`，0 commits drift）；仓库级失败仅来自两个既有未声明文档 `docs/STARRED_SESSIONS.md`、`docs/pii-release-gate.md`（相对 `Master-2` 未改，不属 007 范围）。这不算本文件通过整个仓库门禁。
+- `bun scripts/check-doc-freshness.ts --check`：**exit 1**。`docs/telemetry-support-context.md` 本身 **ok**（`doc-covers`/`doc-verified: d95be6cfc`，0 commits drift）；仓库级失败仅来自两个既有未声明文档 `docs/STARRED_SESSIONS.md`、`docs/pii-release-gate.md`（相对 `Master` 未改，不属 007 范围）。这不算本文件通过整个仓库门禁。
 - `git diff --check -- specs/007-telemetry-gates-retirement docs/telemetry-support-context.md` → exit 0。
 - `pr-body.md` 已准备，仅本地文件；未推送、未创建 PR、未发布。
 
@@ -972,11 +972,11 @@ SCREENPIPE_NO_UPDATE_CHECK=1 bun run test:e2e -- --spec e2e/specs/first-run-loca
 | SQLite coordinator（Rust/Cargo 1.94.0） | `cargo test --locked -p screenpipe-recorder --test sqlite_coordinator --target aarch64-apple-darwin` | 退出码 0；**1 passed** |
 | N-API 本机目标构建（stable Rust/Cargo 1.98.0） | `bun run build --target aarch64-apple-darwin --cargo-flags="--locked"` | 退出码 0；生成 arm64 macOS 原生模块；Cargo.lock 哈希未变 |
 
-`rust-objcopy` 因本机缺少 `libLLVM.dylib` 发出无法剥离调试信息的非致命 warning，Cargo 最终成功。SDK 三个遥测退役相关 Node 测试文件 **9 passed**；`lifecycle.test.mjs` 单文件重跑 **7 passed**。补跑 `cd packages/sdk && bun run test` 后退出码 **1**：**84 项中 77 passed、2 failed、5 skipped**。失败是 `framesWritten()` 预期增加但实际 `0 -> 0`，以及 `mixed audioLevel+snapshot burst` 用时 **231,829 ms**，超过 10 秒门槛。隔离复跑混合压力用例时，CoreGraphics 截图回调 2 秒未返回，该用例被环境跳过（**1 skipped**）。SDK 源码没有本轮改动，但这些失败依赖本机屏幕采集；尚未在正常解锁、可采集条件下复验，所以保留 failed 结果，不归因为本轮回归，也不记作通过。原始输出在 `/tmp/sp007-acceptance-20261121/sdk-node-final.log` 与 `/tmp/sdd007-sdk-stress-rerun.log`；合入 `Master-2` 后需要在可采集的实机条件下复跑。此补充 Node 全量运行不是 T071 指定的 CI `--locked` 范围；上表所列锁定 Rust 测试及 N-API 构建仍通过。
+`rust-objcopy` 因本机缺少 `libLLVM.dylib` 发出无法剥离调试信息的非致命 warning，Cargo 最终成功。SDK 三个遥测退役相关 Node 测试文件 **9 passed**；`lifecycle.test.mjs` 单文件重跑 **7 passed**。补跑 `cd packages/sdk && bun run test` 后退出码 **1**：**84 项中 77 passed、2 failed、5 skipped**。失败是 `framesWritten()` 预期增加但实际 `0 -> 0`，以及 `mixed audioLevel+snapshot burst` 用时 **231,829 ms**，超过 10 秒门槛。隔离复跑混合压力用例时，CoreGraphics 截图回调 2 秒未返回，该用例被环境跳过（**1 skipped**）。SDK 源码没有本轮改动，但这些失败依赖本机屏幕采集；尚未在正常解锁、可采集条件下复验，所以保留 failed 结果，不归因为本轮回归，也不记作通过。原始输出在 `/tmp/sp007-acceptance-20261121/sdk-node-final.log` 与 `/tmp/sdd007-sdk-stress-rerun.log`；合入 `Master` 后需要在可采集的实机条件下复跑。此补充 Node 全量运行不是 T071 指定的 CI `--locked` 范围；上表所列锁定 Rust 测试及 N-API 构建仍通过。
 
 ### 当前状态与未覆盖项
 
 - T070、T071 各自的实现与本节规定的定向复验完成，故任务计数更新为 **70/71**；T063 仍未勾选，整体验收仍未通过。
 - T063 仍缺真实新帧、权限页可视证据和独立原生时间线可视证据；旧记录及锁屏宿主限制见 §23，不以本轮 `no-recording` 探针替代。
-- T071 的 Windows 目标与发布矩阵未运行；Node 全量测试退出码为 1，其屏幕采集用例待在 `Master-2` 实机条件下复验。原有 failed/blocked/not-run 项继续保留。
+- T071 的 Windows 目标与发布矩阵未运行；Node 全量测试退出码为 1，其屏幕采集用例待在 `Master` 实机条件下复验。原有 failed/blocked/not-run 项继续保留。
 - 本节完整基线、命令、种子、临时目录及范围说明见 `evidence/20261121-acceptance-recovery/README.md`。

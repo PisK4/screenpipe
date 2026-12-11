@@ -1,7 +1,7 @@
 # Implementation Plan: UI 动效补足
 
 **Feature**: `specs/023-uiux-motion-feedback/`
-**Baseline**: `b9126e439`（SDD 008 已合入 Master-2）
+**Baseline**: `b9126e439`（SDD 008 已合入 Master）
 **Worktree**: `screenpipe-worktrees/uiux-motion-feedback`，分支 `feature/uiux-motion-feedback`
 
 ## 技术方案

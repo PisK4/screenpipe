@@ -4,7 +4,7 @@
 
 ## 基线事实
 
-- `Master-2@b928b80432ec2b838dcb92aeffdb9befc8c14e44`（094 登记后）；`crates/screenpipe-engine/src/routes/elements.rs` 255 行，blob `9120ae91a9d8e1cdf512e151f38547091fe8fa02`，SHA256 `11f5ff023fa97c8ab59e24b58b95202996feeb16ff846fb63dd4984be5e4953c`。
+- `Master@b928b80432ec2b838dcb92aeffdb9befc8c14e44`（094 登记后）；`crates/screenpipe-engine/src/routes/elements.rs` 255 行，blob `9120ae91a9d8e1cdf512e151f38547091fe8fa02`，SHA256 `11f5ff023fa97c8ab59e24b58b95202996feeb16ff846fb63dd4984be5e4953c`。
 - 077 已把 `element_views.rs`（1391 行）拆出：响应结构、`From<Element>`、outline/automation 文本视图与 26 项测试；本片处理父文件剩余的两个 handler 与查询类型。
 
 ## 本次边界

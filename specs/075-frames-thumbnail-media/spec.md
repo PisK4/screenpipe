@@ -3,7 +3,7 @@
 **Feature Branch**: `feature/refactor-075-frames-thumbnail-media`
 **Created**: 2026-11-27
 **Status**: Ready for implementation
-**Baseline**: `d33fe4278123d175f1ae80d818ede6adc3cf2725`（本地 `Master-2`）
+**Baseline**: `d33fe4278123d175f1ae80d818ede6adc3cf2725`（本地 `Master`）
 **Candidate**: C174 `crates/screenpipe-engine/src/routes/frames.rs`（局部切片）
 
 ## Context

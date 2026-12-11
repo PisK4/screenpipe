@@ -3,7 +3,7 @@
 
 # G04/G05/G06 批次七：macOS 截图流、引擎 WebSocket 路由与 Live Text 桥职责复核
 
-基线：当前计划分支 HEAD `8837d2885681a387b18bfacbe6293517e5429f31`；产品树 `Master-2@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对，blob 均等于 queue 的 `current.blob`，`drift` 均为 `unchanged`。结论为 **C207 / C179 / C080 reviewed + keep**。本次是静态结构复核，未运行 Cargo、Swift、Tauri、App、真实截图、WebSocket、VisionKit、窗口服务器或平台流程；三个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `8837d2885681a387b18bfacbe6293517e5429f31`；产品树 `Master@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对，blob 均等于 queue 的 `current.blob`，`drift` 均为 `unchanged`。结论为 **C207 / C179 / C080 reviewed + keep**。本次是静态结构复核，未运行 Cargo、Swift、Tauri、App、真实截图、WebSocket、VisionKit、窗口服务器或平台流程；三个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

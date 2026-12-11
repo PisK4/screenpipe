@@ -1,6 +1,6 @@
 # 132 本地验证指南
 
-只在 `feature/refactor-132-meeting-end-context` 独立 worktree 根运行；交付后保留为历史命令，不在 Master-2 重绑旧 runner。
+只在 `feature/refactor-132-meeting-end-context` 独立 worktree 根运行；交付后保留为历史命令，不在 Master 重绑旧 runner。
 
 ## 环境与顺序
 

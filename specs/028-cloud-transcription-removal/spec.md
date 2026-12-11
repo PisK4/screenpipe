@@ -11,7 +11,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`Master-2@38c5fe337`。
+- **代码基线**：`Master@38c5fe337`。
 - **所属阶段**：本地全开放版（切片④；前置：026/027 合并）。
 - **覆盖模块**（实施时按当时 HEAD 重新定位；审计补编后的完整三路径）：
   - Deepgram 云转写引擎：`crates/screenpipe-audio/src/transcription/deepgram/` 及引擎选择/旧配置分支

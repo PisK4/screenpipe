@@ -2,7 +2,7 @@
 
 **日期**：2026-11-29（后续状态增补见 [2026-11-30 台账](account-retirement-status-ledger-2026-11-30.md)）
 
-**代码基线**：`ee4c766b3b37615989be8ef42a0ecc715906716a`（`Master-2`；取证时工作区干净）
+**代码基线**：`ee4c766b3b37615989be8ef42a0ecc715906716a`（`Master`；取证时工作区干净）
 
 **评估工作区**：`fix/cloud-account-retirement-audit`
 
@@ -224,7 +224,7 @@ P1 表示阻断明确保留的功能或改写用户选择；P2 表示可达退�
 
 未打包安装或替换用户 App、未验收 Windows/Linux、真实 Composio OAuth、官方 relay、更新下载、出网抓包或长跑；未读取真实用户设置/SecretStore。本轮已做原生编译/指定测试与 Browser Mock，不能再写“完全未运行”，也不等于完整原生端到端验收。
 
-修复不得自动删除旧连接/凭据、放宽 OAuth/本地 API auth/PII、擅改已有 Pipe，或把第三方工具默认当只读。真实部署前仍须 live 验证；当前 Master-2/已安装 App 不因隔离工作区改动自动修好。
+修复不得自动删除旧连接/凭据、放宽 OAuth/本地 API auth/PII、擅改已有 Pipe，或把第三方工具默认当只读。真实部署前仍须 live 验证；当前 Master/已安装 App 不因隔离工作区改动自动修好。
 
 ## 11. 修复执行记录（2026-11-29）
 

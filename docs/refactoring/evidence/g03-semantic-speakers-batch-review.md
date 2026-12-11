@@ -9,7 +9,7 @@
 
 **结论：C141 `semantic.rs` reviewed + refactor（有界切片 planned，未实施）；C143 `speakers.rs` reviewed + keep。**
 
-- 两 blob 均等于产品树 `Master-2@8b303bf5f29833ea83ccabded2f23e56f2344635`；本分支复核 HEAD 为 `58727eabb44b42bcc231c8bc373cc16717b94ddd`。
+- 两 blob 均等于产品树 `Master@8b303bf5f29833ea83ccabded2f23e56f2344635`；本分支复核 HEAD 为 `58727eabb44b42bcc231c8bc373cc16717b94ddd`。
 - 本批不建 spec/branch/worktree，不改产品代码、依赖、配置、迁移或测试；两候选 `implementation` 仍 not-started，`acceptance` 仍 not-run，`integration` 仍 not-integrated。
 - 全部测试数字都是静态计数，未运行 Cargo、SQLite、HTTP、Tauri、App、ONNX、真实音频或真实录制；不把 keep 或静态计数写成功能验收。
 
@@ -109,7 +109,7 @@ actor 身份组则是另一条完整合同：`search_semantic_actors`/`get_seman
 - 真实 SQLite、FTS、partial index、迁移、并发读写与 PII 边界均未验证；13+1+3+1 项测试为静态核对，acceptance 仍 not-run。
 - 目录模块搬移可能漏 import、改变测试模块路径或破坏 `pub use` 链；切片要求纯搬移，公开面与 caller 零变化。
 - 本批不建 spec/branch/worktree，不证明切分后可用；若出现第二个可见性放宽或任何行为 diff，退回 keep。
-- 下一步：接手 Agent 从最新 `Master-2` 建独立 worktree，按上述边界实施并写 spec/验收；不顺手修 B1..B12。
+- 下一步：接手 Agent 从最新 `Master` 建独立 worktree，按上述边界实施并写 spec/验收；不顺手修 B1..B12。
 
 ## C143 `crates/screenpipe-db/src/db/speakers.rs` — reviewed + keep
 

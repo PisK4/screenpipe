@@ -10,7 +10,7 @@
 
 ## Phase 1: 范围与前置条件
 
-- [ ] T001 核对独立 worktree、最新 Master-2 与 `specs/002-macos-sharing-control-ax/` 编号；在能获准同步后更新到最新集成分支，重查相关代码差异，将实际 SHA/diff 写入本目录 spec.md、plan.md、acceptance.md；不移动其他 worktree 未提交资产，不覆盖 feature pointer。（全部 FR；当前 blocked）
+- [ ] T001 核对独立 worktree、最新 Master 与 `specs/002-macos-sharing-control-ax/` 编号；在能获准同步后更新到最新集成分支，重查相关代码差异，将实际 SHA/diff 写入本目录 spec.md、plan.md、acceptance.md；不移动其他 worktree 未提交资产，不覆盖 feature pointer。（全部 FR；当前 blocked）
 
 ## Phase 2: 受支持的窄测试入口
 

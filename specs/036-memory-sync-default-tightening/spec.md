@@ -11,7 +11,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`Master-2@38c5fe337`。
+- **代码基线**：`Master@38c5fe337`。
 - **所属阶段**：本地全开放版（切片④）。本规格是行为改造（收紧默认），不是删除。
 - **覆盖模块**（实施时按当时 HEAD 重新定位）：
   - `crates/screenpipe-engine/src/external_memory_sync.rs`：周期扫描（审计 S09 可定案：桌面调度器无条件启动 5min/30s，默认无目的地 → 定时空转、无外发）

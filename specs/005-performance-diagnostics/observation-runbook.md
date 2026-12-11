@@ -14,7 +14,7 @@
 
 ## 汇报
 
-在当前 `Master-2` checkout 执行：
+在当前 `Master` checkout 执行：
 
 ```bash
 # 完整交接包：窗口统计 + 任务状态 + 数据新鲜度 + App 身份/健康 + key 可用性 + 日志尾部

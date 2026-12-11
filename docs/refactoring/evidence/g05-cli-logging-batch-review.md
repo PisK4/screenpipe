@@ -3,7 +3,7 @@
 
 # G05 批次一：CLI 状态、Pipe CLI 与日志滚动职责复核
 
-基线：当前分支 HEAD `109400b2436869550c17b366d62f512bfdc27d1f`；下列三个路径的产品 blob 与 `Master-2@e81e5e300` 相同（逐个 `git hash-object` 核对）。结论为 **C154 / C155 / C161 reviewed + keep**；候选 acceptance 仍 not-run。本次是静态结构复核，未运行 Cargo 测试、真实 CLI/DB/日志、网络或平台流程。
+基线：当前分支 HEAD `109400b2436869550c17b366d62f512bfdc27d1f`；下列三个路径的产品 blob 与 `Master@e81e5e300` 相同（逐个 `git hash-object` 核对）。结论为 **C154 / C155 / C161 reviewed + keep**；候选 acceptance 仍 not-run。本次是静态结构复核，未运行 Cargo 测试、真实 CLI/DB/日志、网络或平台流程。
 
 ## 范围与证据级别
 

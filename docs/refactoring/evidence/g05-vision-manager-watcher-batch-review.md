@@ -3,7 +3,7 @@
 
 # G05 批次三十六：视觉管理器生命周期与监视器 watcher 职责复核
 
-基线：当前计划分支 HEAD `0c42c351330bc333eacbeb18bcdea72f87c31b7f`；产品树 `Master-2@8b303bf5f29833ea83ccabded2f23e56f2344635`（仅比 `e81e5e300` 多 048 docs/queue 勘误，产品代码不变）。两个路径由 `git hash-object` 与 `git rev-parse Master-2:<path>` 核对：C190/C191 的 queue `current.blob` 均等于工作树与 `Master-2`，`drift` 均为 `unchanged`。结论为 **C190 reviewed + keep、C191 reviewed + refactor（有界切片，未实施）**。本次是静态结构复核，未运行 Cargo、平台采集 API、SCK/CG、SQLite、HTTP、Tauri 或 App；两个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `0c42c351330bc333eacbeb18bcdea72f87c31b7f`；产品树 `Master@8b303bf5f29833ea83ccabded2f23e56f2344635`（仅比 `e81e5e300` 多 048 docs/queue 勘误，产品代码不变）。两个路径由 `git hash-object` 与 `git rev-parse Master:<path>` 核对：C190/C191 的 queue `current.blob` 均等于工作树与 `Master`，`drift` 均为 `unchanged`。结论为 **C190 reviewed + keep、C191 reviewed + refactor（有界切片，未实施）**。本次是静态结构复核，未运行 Cargo、平台采集 API、SCK/CG、SQLite、HTTP、Tauri 或 App；两个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 
@@ -133,4 +133,4 @@
 - 未运行 Cargo/SCK/CG/DB/App；27 项测试为静态计数，acceptance 仍 not-run；切片 implementation 仍 not-started。
 - 纯搬运风险：`#[cfg(test)]` 包装、`monitor_backstop` 的 cfg_attr、debug 加速档、`e2e_capture_loop_silent_fault_*` 与 `ui_recorder_status_snapshot` 路径若漏迁会产生 dead_code/unused warning 或行为差异。
 - 验收时 `cargo test -p screenpipe-engine vision_manager` 可能受平台采集/DB 前置影响；若不可用，记录 blocked，不得写成通过。
-- 本批未建 spec/branch/worktree；切片由接手 Agent 从最新 `Master-2` 建独立 worktree 实施，公开接口零变化。
+- 本批未建 spec/branch/worktree；切片由接手 Agent 从最新 `Master` 建独立 worktree 实施，公开接口零变化。

@@ -1,7 +1,7 @@
 # Tasks: 搜索主 handler 职责归位
 
 **Input**: `specs/111-search-handler/spec.md`、`plan.md`、`evidence/investigation.md`
-**Baseline**: `40d2a4a1e`（本地 `Master-2`，110 登记后）
+**Baseline**: `40d2a4a1e`（本地 `Master`，110 登记后）
 **规则**: 两 Task 串行；每个 Task 完成即单独 commit，不攒批。
 
 ## Phase 1: User Story 1 - 既有 `GET /search` 响应形状与错误语义兼容

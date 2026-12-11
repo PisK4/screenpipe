@@ -1,7 +1,7 @@
 # R11 搜索查询参数类型簇局部调查
 
 - **日期**：2026-11-27
-- **基线**：`6c181c37a`（本地 `Master-2`，111 搜索主 handler 登记后）
+- **基线**：`6c181c37a`（本地 `Master`，111 搜索主 handler 登记后）
 - **文件**：`crates/screenpipe-engine/src/routes/search.rs`，blob `e3b92fe4c24b1c219fa7fb5a71a72efa51a48add`，1392 行，SHA256 `85e6bf5dbdb949dd827fd82f9ab8a52a2762e50a3b17951ce186f4165ce6371f`。
 - **候选**：R11。本片只处理查询参数类型簇，不关闭 R11 或 039。
 

@@ -1,7 +1,7 @@
 # Feature Specification: UI 事件批量写入职责归位
 
 **Feature Branch**: `feature/refactor-082-ui-flush`
-**Baseline**: `8b3156a5d098367d897e9fa8bceb6a5e24437694`（本地 `Master-2`）
+**Baseline**: `8b3156a5d098367d897e9fa8bceb6a5e24437694`（本地 `Master`）
 **Candidate**: C187 `crates/screenpipe-engine/src/ui_recorder.rs`（局部切片）
 
 ## 背景

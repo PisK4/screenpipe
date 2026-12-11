@@ -3,7 +3,7 @@
 
 # G02/G03 批次五：Pi 权限扩展、存储读取准入与 RF-DETR 图像适配器职责复核
 
-基线：当前计划分支 HEAD `529abdecda946905f2ef67528f269f4d1281e97b`；产品树 `Master-2@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对，blob 均等于 queue 的 `current.blob`，`drift` 均为 `unchanged`。结论为 **C118 / C146 / C198 reviewed + keep**。本次是静态结构复核，未运行 TS、Bun、Vitest、Cargo、ONNX、模型下载、真实图像、SQLite、App 或平台流程；三个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `529abdecda946905f2ef67528f269f4d1281e97b`；产品树 `Master@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对，blob 均等于 queue 的 `current.blob`，`drift` 均为 `unchanged`。结论为 **C118 / C146 / C198 reviewed + keep**。本次是静态结构复核，未运行 TS、Bun、Vitest、Cargo、ONNX、模型下载、真实图像、SQLite、App 或平台流程；三个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

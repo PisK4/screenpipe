@@ -3,7 +3,7 @@
 **Feature Branch**: `feature/refactor-077-elements-text-views`
 **Created**: 2026-11-27
 **Status**: Ready for implementation
-**Baseline**: `c2e52663a7d5cc0ee03b39333909329c3ded3ed6`（本地 `Master-2`）
+**Baseline**: `c2e52663a7d5cc0ee03b39333909329c3ded3ed6`（本地 `Master`）
 **Candidate**: C173 `crates/screenpipe-engine/src/routes/elements.rs`（局部切片）
 
 ## Context

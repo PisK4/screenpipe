@@ -10,7 +10,7 @@
 
 - **Toolchain**: Rust stable 1.98；`cargo test --offline --locked -p screenpipe-engine --lib connections_api:: -- --test-threads=1`。
 - **Dependencies**: 无新增；父级 `StdMutex`、`OnceLock`、`Instant`、`Duration`、`bee`、`build_default_client` 与 `ConnectionsState` 经 `use super::*` 可用。
-- **Baseline**: `Master-2` 基线完整 SHA `7d2cfef11220abdbb7deaad2baa19fb54ffee29f`；父 3481 行。
+- **Baseline**: `Master` 基线完整 SHA `7d2cfef11220abdbb7deaad2baa19fb54ffee29f`；父 3481 行。
 - **Migration**: 1073–1218，146 行；父目标 3338 行；新建 `connections_api/bee_pairing.rs` 151 行。
 - **Wiring**: 既有 Browser bridge 接线 3 行变为 6 行，新增私有 module 声明、两个生产 handler 导入与尾随空行。
 - **Visibility**: `bee_pair_start`、`bee_pair_poll` 与 `BeePairPollBody` 改为 `pub(super)`，使父级 router 的 `post()` 可见 handler 的完整签名；内部 session 状态和辅助保持私有。
@@ -33,7 +33,7 @@
 
 ## Phase 2（T002）
 
-仅由 manifest 的 `write` 机械生成父/子源码 → `after`（99 项全通过）→ `verify` 与审计 → 写 acceptance；通过后立即单独提交 T002。随后按既有授权以 `--no-ff` 合入 `Master-2`，核对双父/tree/14 路径/产品 blobs/主 checkout 9 条 WIP，移除 worktree、保留分支；再单独登记 integration、queue、README 与 HANDOFF。R10 与 SDD 039 顶层状态不提升。
+仅由 manifest 的 `write` 机械生成父/子源码 → `after`（99 项全通过）→ `verify` 与审计 → 写 acceptance；通过后立即单独提交 T002。随后按既有授权以 `--no-ff` 合入 `Master`，核对双父/tree/14 路径/产品 blobs/主 checkout 9 条 WIP，移除 worktree、保留分支；再单独登记 integration、queue、README 与 HANDOFF。R10 与 SDD 039 顶层状态不提升。
 
 ## Complexity Tracking
 

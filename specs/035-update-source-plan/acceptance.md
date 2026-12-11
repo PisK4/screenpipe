@@ -4,7 +4,7 @@
 
 # Acceptance: U03 更新源停官方检查 + 自建管道方案
 
-**实施基线**：`Master-2@fe30ea80a` → 分支 `feature/retire-u03-update-source`
+**实施基线**：`Master@fe30ea80a` → 分支 `feature/retire-u03-update-source`
 **实施提交**：plan `e8748fbb4`、T1+T2+T3 `9f56a9b43`（5 文件 +53/−632）。
 
 ## 需求对应检查

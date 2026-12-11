@@ -5,11 +5,11 @@
 **Created**: 2026-11-26
 
 **Status**: Draft
-**Input**: 在最新本地 `Master-2` 的独立 worktree 中建立 SDD045，仅将 `crates/screenpipe-core/src/agents/acp/runtime.rs` 中无状态的 JSON 事件转换函数移到私有 runtime 子模块。保持所有 JSON 字段、优先级、错误语义和调用行为不变；不移动进程、终端、鉴权、权限、会话或回合状态。沿用离线依赖与合成测试，不触发模型、真实数据、凭据或系统权限，不将本切片完成记为整个 C119 完成。
+**Input**: 在最新本地 `Master` 的独立 worktree 中建立 SDD045，仅将 `crates/screenpipe-core/src/agents/acp/runtime.rs` 中无状态的 JSON 事件转换函数移到私有 runtime 子模块。保持所有 JSON 字段、优先级、错误语义和调用行为不变；不移动进程、终端、鉴权、权限、会话或回合状态。沿用离线依赖与合成测试，不触发模型、真实数据、凭据或系统权限，不将本切片完成记为整个 C119 完成。
 
 ## Baseline & Scope
 
-- 代码基线为本地 `Master-2` 的 `56442b1e57ca2fbcf46c7b8a371d0eac4cf14a63`，本规格在独立 worktree `feature+acp-event-projection` 中建立。
+- 代码基线为本地 `Master` 的 `56442b1e57ca2fbcf46c7b8a371d0eac4cf14a63`，本规格在独立 worktree `feature+acp-event-projection` 中建立。
 - 范围限于 `crates/screenpipe-core/src/agents/acp/runtime.rs` 内无状态的 JSON 事件转换职责，以及此次归位所需的私有 runtime 子模块、合成测试与验收材料。原文件基线 blob 为 `cb6b0e89aa0c984c4a1a4f4d3d6c5235afb54700`。
 - 问题来源为 SDD039 的职责重构研究及 C119 的局部调查。SDD039 保留为历史研究，不回写为实施进度。
 - 已确认的范围包括文本提取、非空字段合并、工具标识与父子关联提取、进度与工具元数据转换、计划条目转换、完成状态及结果错误判断。只处理输入值即可确定结果的函数。
@@ -117,7 +117,7 @@
 
 ## Assumptions
 
-- 本地 `Master-2` 上述提交是本切片的固定比较基线；后续主分支前进不会自动改写此基线或验收结论。
+- 本地 `Master` 上述提交是本切片的固定比较基线；后续主分支前进不会自动改写此基线或验收结论。
 - 此次目标是行为保真的职责归位，原有可疑行为另行记录，不夹带修复。
 - 可复用已有离线依赖；如缺失依赖或安全隔离条件不足，记录阻塞，不下载、不绕过限制。
 - C119 的其余职责仍需独立调查与验收；本规格不承诺其整体完成。

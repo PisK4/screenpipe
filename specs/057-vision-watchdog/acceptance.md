@@ -6,7 +6,7 @@
 
 | 项 | 值 |
 |---|---|
-| 代码基线 | `084a5dc758422d2408174a302193562673b14fc2`（本地 `Master-2`） |
+| 代码基线 | `084a5dc758422d2408174a302193562673b14fc2`（本地 `Master`） |
 | worktree | `.claude/worktrees/feature+vision-watchdog` |
 | 分支 | `feature/refactor-057-vision-watchdog` |
 | 产品路径 | `crates/screenpipe-engine/src/vision_manager/{monitor_watcher.rs,mod.rs}`；T002 新增 `watchdog.rs` |

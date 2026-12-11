@@ -3,7 +3,7 @@
 
 # G02 批次三十五：文本 PII 回填 worker 调度与按表 SQL 职责复核
 
-基线：当前计划分支 HEAD `f946579e6991670d880f1754c8ddf18dfb857a09`；产品树 `Master-2@8b303bf5f29833ea83ccabded2f23e56f2344635`（仅比 `e81e5e300` 多 048 docs/queue 勘误，产品代码不变）。两个路径由 `git hash-object` 与 `git rev-parse Master-2:<path>` 核对：C200/C201 的 queue `current.blob` 均等于工作树与 `Master-2`，`drift` 均为 `unchanged`。结论为 **C200 / C201 reviewed + keep**。本次是静态结构复核，未运行 Cargo、SQLite、ONNX、ffmpeg、HTTP、Tauri 或 App；两个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `f946579e6991670d880f1754c8ddf18dfb857a09`；产品树 `Master@8b303bf5f29833ea83ccabded2f23e56f2344635`（仅比 `e81e5e300` 多 048 docs/queue 勘误，产品代码不变）。两个路径由 `git hash-object` 与 `git rev-parse Master:<path>` 核对：C200/C201 的 queue `current.blob` 均等于工作树与 `Master`，`drift` 均为 `unchanged`。结论为 **C200 / C201 reviewed + keep**。本次是静态结构复核，未运行 Cargo、SQLite、ONNX、ffmpeg、HTTP、Tauri 或 App；两个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

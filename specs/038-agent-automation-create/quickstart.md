@@ -5,7 +5,7 @@
 
 ## 前置
 
-- 在独立 worktree 中，从最新 `Master-2` 建 `feature/agent-automation-create`（切片 ②）或按 plan 的分支名。
+- 在独立 worktree 中，从最新 `Master` 建 `feature/agent-automation-create`（切片 ②）或按 plan 的分支名。
 - 前端命令都在 `apps/screenpipe-app-tauri` 下执行。
 - **数据隔离分两种模式**：
   - `bun run dev:web`（Browser Mock）：Tauri 与 engine 都是浏览器内 mock，任务列表来自 `lib/dev/browser-tauri-mock.ts`，不读写真实 `~/.screenpipe/pipes/`。用 `SCREENPIPE_WEB_SCENARIO` 选择初始场景，用 `SCREENPIPE_WEB_PORT` 换端口。

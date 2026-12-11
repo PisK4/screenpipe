@@ -3,7 +3,7 @@
 
 # G04 批次二十三：Windows 输出跟随/扬声器看门狗与音频输入进程快照职责复核
 
-基线：当前计划分支 HEAD `9d2ddc6c67d0362c6ad1a4a167d6ae1b9b112c24`；产品树 `Master-2@8b303bf5f`（仅比 `e81e5e300` 多 048 docs/queue 勘误，产品代码不变）。两个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对：C101/C107 的 queue `current.blob` 均等于工作树与 `Master-2`，`drift` 均为 `unchanged`。结论为 **C101 / C107 reviewed + keep**。本次是静态结构复核，未运行 Cargo、WASAPI、CoreAudio、AudioManager、Tauri 或真实会议/设备切换；两个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `9d2ddc6c67d0362c6ad1a4a167d6ae1b9b112c24`；产品树 `Master@8b303bf5f`（仅比 `e81e5e300` 多 048 docs/queue 勘误，产品代码不变）。两个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对：C101/C107 的 queue `current.blob` 均等于工作树与 `Master`，`drift` 均为 `unchanged`。结论为 **C101 / C107 reviewed + keep**。本次是静态结构复核，未运行 Cargo、WASAPI、CoreAudio、AudioManager、Tauri 或真实会议/设备切换；两个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

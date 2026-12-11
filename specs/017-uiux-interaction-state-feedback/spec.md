@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`fdea6c365e624a888bd5081c64e7a7c60716a4f7`；包含 `Master-2` `042e4a9e9a663e1f880f6506ebb87485a9d9ba59` 与已提交的 UI 面板切片/T015–T016；工作树干净。
+- **代码基线**：`fdea6c365e624a888bd5081c64e7a7c60716a4f7`；包含 `Master` `042e4a9e9a663e1f880f6506ebb87485a9d9ba59` 与已提交的 UI 面板切片/T015–T016；工作树干净。
 - **所属阶段**：本地全开放版中的 UI/UX 改造。
 - **覆盖模块**：`apps/screenpipe-app-tauri/components/` 内聊天、会议、活动、Pipes、连接的交互状态及其组件测试。
 - **来源与前序规格**：SDD 008 的 T017–T021、交互/视觉合同；前序 F1–F6 规格 009–016。

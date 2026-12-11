@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`084a5dc758422d2408174a302193562673b14fc2`（056 登记合入后的最新本地 Master-2），从当时最新本地 Master-2 创建独立 worktree；开始时 clean。主 checkout 其他会话的 `docs/features/*` WIP 不在本片。
+- **代码基线**：`084a5dc758422d2408174a302193562673b14fc2`（056 登记合入后的最新本地 Master），从当时最新本地 Master 创建独立 worktree；开始时 clean。主 checkout 其他会话的 `docs/features/*` WIP 不在本片。
 - **所属阶段**：本地全开放版的行为保持结构重构，不增加采集或外发能力。
 - **覆盖模块**：`crates/screenpipe-engine/src/vision_manager/monitor_watcher.rs` 的三段原文——
   - 第 25–161 行（137 行 / 7652 字节）：`Silent-wedge watchdog` 段注释、`WEDGE_*`/`SILENT_*` 阈值常量、`ATTENDED_INPUT_FRESH_SECS`、`VisionWatchdogConfig`、`PRODUCTION_VISION_WATCHDOG`、`vision_watchdog_config()`；

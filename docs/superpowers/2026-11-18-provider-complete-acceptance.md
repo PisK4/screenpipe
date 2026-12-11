@@ -220,16 +220,16 @@ SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run app:install:local
 - 第一次尝试在替换前的 requirement 校验失败：本 worktree 基线上的
   `install-local-macos.ts` 用 `-R <requirement>` 传内联表达式，`codesign` 会把它当成
   requirement 文件路径并报 `No such file or directory / invalid requirement specification`。
-  该文件在 Master-2 上已被后续提交替换为 `requirementVerifyArgs()`（`-r`，并带
-  LaunchServices 重启 helper），因此本地补丁在 rebase 时丢弃，以 Master-2 版本为准。
+  该文件在 Master 上已被后续提交替换为 `requirementVerifyArgs()`（`-r`，并带
+  LaunchServices 重启 helper），因此本地补丁在 rebase 时丢弃，以 Master 版本为准。
 - 第二次尝试通过了校验并完成替换，但旧脚本的“交接 + 连续写帧”验证在 120 秒窗口内超时
   （receipt `stage=waiting_for_capture`，脚本按设计不强杀、不回滚）。随后确认 App 未在运行，
   用 `open -a /Applications/screenpipe.app` 启动：3030/11435 正常监听，`/health`
   返回 `status=healthy`、`frame_status=ok`，`frames_db_written` 持续增长。
   `time_to_first_frame_ms=73812.9` 说明该机首帧耗时约 74 秒，是 120 秒窗口不足的直接原因；
-  Master-2 上已有的重启 helper 修复也会消除这次“替换后未自动拉起”的问题。
+  Master 上已有的重启 helper 修复也会消除这次“替换后未自动拉起”的问题。
 - 结论：安装已实际生效且采集已恢复；但**验收记录不声称脚本自带验证通过**。之后在
-  Master-2 基线上重跑安装脚本属于独立事项。
+  Master 基线上重跑安装脚本属于独立事项。
 
 ## 未运行 / 阻塞
 

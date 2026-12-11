@@ -5,7 +5,7 @@
 
 **日期**：2026-11-18  
 **分支**：`feature/performance-diagnostics`  
-**源码基线**：`ef68cc116e842bf1513685231f5ffdcc05c2d0a7`（`Master-2`）  
+**源码基线**：`ef68cc116e842bf1513685231f5ffdcc05c2d0a7`（`Master`）  
 **工具链**：仓库 `rust-toolchain.toml` 固定 `1.94.0`；命令通过 `~/.rustup/toolchains/1.94.0-aarch64-apple-darwin/bin` 调用。  
 **变更边界**：本规格列出的 8 个源码/测试文件、`specs/005-performance-diagnostics/`，以及 `AGENTS.md` 中一条本地版安装约束（用户要求）。未提交。构建、安装与采样见下节。
 

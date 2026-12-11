@@ -1,7 +1,7 @@
 # R11 搜索响应类型簇局部调查
 
 - **日期**：2026-11-27
-- **基线**：`109ea29a8`（本地 `Master-2`，112 查询参数类型簇登记后）
+- **基线**：`109ea29a8`（本地 `Master`，112 查询参数类型簇登记后）
 - **文件**：`crates/screenpipe-engine/src/routes/search.rs`，1098 行；`crates/screenpipe-engine/src/routes/search/render.rs`，84 行。
 - **候选**：R11。本片只处理响应类型簇，不关闭 R11 或 039。
 

@@ -1,7 +1,7 @@
 # Implementation Plan: 搜索缓存编码与键职责归位
 
 **Spec**: `specs/104-search-cache/spec.md`
-**Baseline**: `3cd59847d`（本地 `Master-2`，103 登记后）
+**Baseline**: `3cd59847d`（本地 `Master`，103 登记后）
 
 ## Technical Context
 

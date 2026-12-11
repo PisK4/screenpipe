@@ -3,7 +3,7 @@
 
 # 批次四十一：C195 national_id 复核
 
-日期：2026-11-27。复核基线：`8912a5982038716dfc24d216ad65da43c9721da3`（本分支批次四十校正后）；产品源码 `Master-2@8b303bf5f29833ea83ccabded2f23e56f2344635`。
+日期：2026-11-27。复核基线：`8912a5982038716dfc24d216ad65da43c9721da3`（本分支批次四十校正后）；产品源码 `Master@8b303bf5f29833ea83ccabded2f23e56f2344635`。
 
 ## 结论
 
@@ -14,7 +14,7 @@
 
 ## 版本与限制
 
-- `origin.blob`、`current.blob` 与 `git ls-tree` 的 `Master-2`/本分支 blob 均为 `60e5e1d3ac928ae674963b9610193361e4af3168`；`drift: unchanged` 不是本轮职责结论，完整读文件后才能确认。
+- `origin.blob`、`current.blob` 与 `git ls-tree` 的 `Master`/本分支 blob 均为 `60e5e1d3ac928ae674963b9610193361e4af3168`；`drift: unchanged` 不是本轮职责结论，完整读文件后才能确认。
 - 全文阅读（2289 行）并静态核对 caller、测试、公共导出；未编译、未跑测试、未跑 example。
 - 未读取真实录制、凭据、用户 PII；未调用付费模型或外部业务；未改 OS 授权、采集、暂停/过滤、PII 释放或 SQLite writer 合同。
 - 测试计数是静态声明数（`#[test]`/`#[ignore]`），不是运行结果。

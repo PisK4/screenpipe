@@ -1,7 +1,7 @@
 # Feature Specification: 健康缓存与降级快照职责归位
 
 **Feature Branch**: `feature/refactor-080-health-cache`
-**Baseline**: `84b605c265cda60603863c65fbcf3200b9cc9759`（本地 `Master-2`）
+**Baseline**: `84b605c265cda60603863c65fbcf3200b9cc9759`（本地 `Master`）
 **Candidate**: C175 `crates/screenpipe-engine/src/routes/health.rs`（局部切片）
 
 ## 背景

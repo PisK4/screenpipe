@@ -4,7 +4,7 @@
 
 ## 环境与基线
 
-- 基线：`0dd243dc67a9151651997874afb87bfb064ea37b`（本地 `Master-2`），源 blob `619ae987dfcc42aaa64b51d0d1411c7501140ed2`。
+- 基线：`0dd243dc67a9151651997874afb87bfb064ea37b`（本地 `Master`），源 blob `619ae987dfcc42aaa64b51d0d1411c7501140ed2`。
 - 分支/worktree：`feature/refactor-076-ui-recorder-scroll-burst` / `.claude/worktrees/feature+ui-recorder-scroll-burst`。
 - 工具链：stable rustc/cargo 1.98。
 - 测试命令：`cargo test --offline --locked -p screenpipe-engine --lib ui_recorder:: -- --test-threads=1`。

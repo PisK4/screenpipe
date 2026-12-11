@@ -3,7 +3,7 @@
 **Branch**: `feature/connections-dead-code` | **Date**: 2026-12-01 | **Spec**: [spec.md](spec.md)
 **Input**: `specs/139-connections-dead-code/spec.md`
 **代码基线**: `15687042cac103807721a52546581aa06b491ec3`；相关三个产品 blob 与 spec 一致，独立工作区无产品 diff。
-**状态**: T001–T003 已实施并完成本地验收，逐 Task 本地提交；2026-12-01 按追加授权合入 Master-2，集成复验通过；未推送。
+**状态**: T001–T003 已实施并完成本地验收，逐 Task 本地提交；2026-12-01 按追加授权合入 Master，集成复验通过；未推送。
 
 ## Summary
 

@@ -4,7 +4,7 @@
 
 # Acceptance: A09 Workflow 自动识别层删除
 
-**实施基线**：`Master-2@16eb547ad` → 分支 `feature/retire-a09-workflow-recognition`
+**实施基线**：`Master@16eb547ad` → 分支 `feature/retire-a09-workflow-recognition`
 **实施提交**：T1 `27021345a`（识别层）、T2 `ccda7ec20`（/usage 门禁）、T3 `796db5b18`（托管默认 fail-closed）、T4（本文件）。
 
 ## 需求对应检查

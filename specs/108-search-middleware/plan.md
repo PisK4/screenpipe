@@ -1,7 +1,7 @@
 # Implementation Plan: 搜索读快照 middleware 职责归位
 
 **Spec**: `specs/108-search-middleware/spec.md`
-**Baseline**: `688694539`（本地 `Master-2`，107 登记后）
+**Baseline**: `688694539`（本地 `Master`，107 登记后）
 
 ## Technical Context
 

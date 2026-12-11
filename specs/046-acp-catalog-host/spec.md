@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`5b0c29823f7d8e217300bba6a21420cfeb293287`，从当时最新本地Master-2创建独立worktree，开始时无未提交产品修改。
+- **代码基线**：`5b0c29823f7d8e217300bba6a21420cfeb293287`，从当时最新本地Master创建独立worktree，开始时无未提交产品修改。
 - **所属阶段**：本地全开放版中的行为保持职责重构，不退役内置AI或Provider能力。
 - **覆盖模块**：ACP runtime的静态Agent目录、宿主CLI启动/安装/登录职责；生产路径 `crates/screenpipe-core/src/agents/acp/runtime.rs`，其现有App与executor调用面保持。目标私有Module与精确迁移清单在plan固定。
 - **来源与前序规格**：039固定研究不回写；045已在`d253008a0fd9a1093f73189294b41c08653c64ac`集成纯事件转换；完整C119调查及57项窄测在`b35a1767da255abc284105c7bc05c011bcf1e40b`提交并随本基线集成，见 `docs/refactoring/evidence/c119-acp-runtime-review.md`。
@@ -82,7 +82,7 @@
 - **证据记录**：本目录 `acceptance.md`；原始日志和可复验入口保存在本目录evidence，不覆盖前序历史。
 - **对应关系**：场景1/2→目录与路由测试；场景3→合成profile测试；场景4→状态/协议回归及非迁移原文校验。精确清单和命令由plan固定。
 - **环境要求**：macOS现有stable1.98、离线锁依赖、临时HOME与环境白名单、Seatbelt禁网/用户目录保护、复用已有core target。不执行真实Provider、模型、登录/安装/MCP进程/录制或App native，Windows/Linux与pin1.94明确not-run。
-- **完成条件**：适用检查通过并记录被测版本、命令、退出和限制；失败或前置blocked不能靠放宽保护变passed。验收后本地no-ff合入Master-2并核对分支、HEAD、文件与tree；不push、安装或删worktree。
+- **完成条件**：适用检查通过并记录被测版本、命令、退出和限制；失败或前置blocked不能靠放宽保护变passed。验收后本地no-ff合入Master并核对分支、HEAD、文件与tree；不push、安装或删worktree。
 
 ## Assumptions
 

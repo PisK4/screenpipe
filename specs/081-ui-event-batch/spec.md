@@ -1,7 +1,7 @@
 # Feature Specification: UI 事件批容器职责归位
 
 **Feature Branch**: `feature/refactor-081-ui-event-batch`
-**Baseline**: `33e944e08cb1c9c7ae0d53403736501d6a3e69a0`（本地 `Master-2`）
+**Baseline**: `33e944e08cb1c9c7ae0d53403736501d6a3e69a0`（本地 `Master`）
 **Candidate**: C187 `crates/screenpipe-engine/src/ui_recorder.rs`（局部切片）
 
 ## 背景

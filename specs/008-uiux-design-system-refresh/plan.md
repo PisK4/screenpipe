@@ -3,7 +3,7 @@
 **Branch**: `feature/uiux-design-system-plan` | **Date**: 2026-11-19 | **Spec**: [spec.md](spec.md)
 **Input**: `specs/008-uiux-design-system-refresh/spec.md`
 **代码基线**: `ae90fc63d19ea45a1c247cd04be1079a7f78d400`
-**阶段说明**：以下为原设计与拆分计划，不是实际验收。SDD 007/022 合入后的文件范围和验证见 [Master-2 收敛计划](implementation-master2.md) 及 [验收](acceptance.md)。
+**阶段说明**：以下为原设计与拆分计划，不是实际验收。SDD 007/022 合入后的文件范围和验证见 [Master 收敛计划](implementation-master2.md) 及 [验收](acceptance.md)。
 
 ## Summary
 

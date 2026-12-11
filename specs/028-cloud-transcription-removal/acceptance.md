@@ -4,7 +4,7 @@
 
 # Acceptance: A08 官方云转写与远程音频通道删除
 
-**实施基线**：`Master-2@b2bf07ff5` → 分支 `feature/retire-a08-cloud-transcription`
+**实施基线**：`Master@b2bf07ff5` → 分支 `feature/retire-a08-cloud-transcription`
 **实施提交**：T1 `b282eebd1`（引擎枚举与转写面）、T2 `f3a60322a`（配置面与 meeting_streaming）、T3 `a86879e92`（composer 听写链）、T4 `d460b0f99`（问卷语音链）、T5 `a79f9dab4`（前端设置面收尾）、T6（本文件）。
 
 ## 需求对应检查
@@ -32,8 +32,8 @@
 
 ## 基线既有失败（不属本切片）
 
-- `crates/screenpipe-db/tests/sqlite_architecture_invariants_test.rs::credential_readers_resolve_the_existing_os_vault_key`：上游 `5713950a1` 给期望表加入 `main.rs → store::read_startup_store(`，而 007 T023（`543c4d475`）删除了 main.rs 唯一调用点，期望未同步。Master-2 上同样失败，与本切片无关。
-- `engine compaction_encoder_test::extracts_fractional_compaction_frame_by_decoded_index`：Master-2 基线既有（本切片验证跑中该测试实际通过，波动性失败）。
+- `crates/screenpipe-db/tests/sqlite_architecture_invariants_test.rs::credential_readers_resolve_the_existing_os_vault_key`：上游 `5713950a1` 给期望表加入 `main.rs → store::read_startup_store(`，而 007 T023（`543c4d475`）删除了 main.rs 唯一调用点，期望未同步。Master 上同样失败，与本切片无关。
+- `engine compaction_encoder_test::extracts_fractional_compaction_frame_by_decoded_index`：Master 基线既有（本切片验证跑中该测试实际通过，波动性失败）。
 
 ## 已知不在本规格
 

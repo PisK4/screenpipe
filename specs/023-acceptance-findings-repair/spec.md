@@ -4,7 +4,7 @@
 # 桌面验收 findings 修复
 
 - 分支：`fix/sdd-acceptance-findings`；日期：2026-11-21。
-- 代码基线：`b9126e439fb1a189e0ec2c297eef4afa602931c8`，从最新 `Master-2` 创建独立 worktree；不继承主 checkout 的 001 文档 WIP。
+- 代码基线：`b9126e439fb1a189e0ec2c297eef4afa602931c8`，从最新 `Master` 创建独立 worktree；不继承主 checkout 的 001 文档 WIP。
 - 用户要求：评估 `/private/tmp/sdd-acceptance-20261121/findings.md` 并修复 bug，使用 worktree 管理 commit。原始截图含个人内容，不复制入库。
 - 前序规格：001 本地 AI Provider、007 遥测门禁退役、008 设计系统、009 中文补全。
 

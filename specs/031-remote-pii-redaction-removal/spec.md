@@ -11,7 +11,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`Master-2@38c5fe337`。
+- **代码基线**：`Master@38c5fe337`。
 - **所属阶段**：本地全开放版（切片④；前置：026–030 合并）。
 - **覆盖模块**（实施时按当时 HEAD 重新定位）：
   - `crates/screenpipe-redact/src/adapters/tinfoil.rs`、`tinfoil_image.rs`（远程 enclave 适配器）及注册/选择逻辑

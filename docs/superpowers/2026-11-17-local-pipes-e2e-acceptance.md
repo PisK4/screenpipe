@@ -118,6 +118,6 @@ env -u SCREENPIPE_E2E_SEED -u NEXT_PUBLIC_SCREENPIPE_E2E \
 
 ## 工作区状态
 
-功能改动在 `fix/local-edition-pipes-e2e` Worktree 实现。构建生成的 schemas 噪音已恢复；`lib/utils/tauri.ts` 保留自动导出的一处注释修正，与 Rust 源码一致。`scripts/build_macos.sh` 和 `tauri.conf.json` 临时构建参数已还原。隔离测试实例已关闭，生产实例已通过正常交接切换至本轮新构建。验收完成时尚未 commit 或 merge；用户随后已授权审查本地未提交内容、提交并合并到 `Master-2`。最终提交与合并结果以 git 历史为准；未 push 或公开 release。
+功能改动在 `fix/local-edition-pipes-e2e` Worktree 实现。构建生成的 schemas 噪音已恢复；`lib/utils/tauri.ts` 保留自动导出的一处注释修正，与 Rust 源码一致。`scripts/build_macos.sh` 和 `tauri.conf.json` 临时构建参数已还原。隔离测试实例已关闭，生产实例已通过正常交接切换至本轮新构建。验收完成时尚未 commit 或 merge；用户随后已授权审查本地未提交内容、提交并合并到 `Master`。最终提交与合并结果以 git 历史为准；未 push 或公开 release。
 
 剩余验收缺口：独立 E2E 包的真实 pause drain／resume 持久写入，以及音频采集与转录。已安装 App 能正常使用现有系统授权，不应再把隔离 E2E 包的 Accessibility denied 推断为当前已安装 App 的权限状态。

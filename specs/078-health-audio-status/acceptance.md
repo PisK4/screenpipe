@@ -4,7 +4,7 @@
 
 ## 环境与基线
 
-- 基线：`018edec7513176191140c98b07baa8796ed5e71e`（本地 `Master-2`），源 blob `bc3fb260931be23a9c8d5d8ba079217cb302bd7e`。
+- 基线：`018edec7513176191140c98b07baa8796ed5e71e`（本地 `Master`），源 blob `bc3fb260931be23a9c8d5d8ba079217cb302bd7e`。
 - 分支/worktree：`feature/refactor-078-health-audio-status` / `.claude/worktrees/feature+health-audio-status`。
 - 工具链：stable rustc/cargo 1.98。
 - 测试命令：`cargo test --offline --locked -p screenpipe-engine --lib routes::health:: -- --test-threads=1`。

@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`（`Master-2`）；实施 worktree 从此基线创建。唯一已知主 checkout 脏项 `docs/research/user-context-capture-comparison.md` 不属于本范围且不触碰。
+- **代码基线**：`f928bab7f4f9d297081f80024f34e9909774b18d`（`Master`）；实施 worktree 从此基线创建。唯一已知主 checkout 脏项 `docs/research/user-context-capture-comparison.md` 不属于本范围且不触碰。
 - **所属阶段**：本地全开放版的连接器与运行/构建供给脱钩；不包含后续公开身份/数据根迁移。
 - **覆盖模块**：17 个 Connector OAuth、MCP OAuth 回调、Composio consumer MCP、桌面 skills registry、第一方 MCP 预热与启动、模型/二进制来源、八个 Cargo Git 补丁依赖。
 - **来源与前序规格**：用户目标与 Rebrand 定义；`docs/fork-audit/README.md` §3.2–3.6、`REMAINING-WORK.md` §0/C01/C02；历史 034 OAuth 评估；`specs/134-composio-account-decoupling/`；AB `specs/140-rebrand-ab-cleanup/` 当前验收记录；本轮静态证据见 `research.md`。

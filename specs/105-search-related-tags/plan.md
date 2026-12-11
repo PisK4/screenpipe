@@ -1,7 +1,7 @@
 # Implementation Plan: 搜索相关标签分组与命名空间职责归位
 
 **Spec**: `specs/105-search-related-tags/spec.md`
-**Baseline**: `18fe2ca10`（本地 `Master-2`，104 登记后）
+**Baseline**: `18fe2ca10`（本地 `Master`，104 登记后）
 
 ## Technical Context
 

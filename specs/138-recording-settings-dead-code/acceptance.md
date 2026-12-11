@@ -1,7 +1,7 @@
 # 验收记录：C035/138
 
 **日期**：2026-12-01
-**当前状态**：T001–T003 完成，已实施并完成本地范围内验收；2026-12-01 已按追加授权合入 Master-2 并完成集成复验，未推送。
+**当前状态**：T001–T003 完成，已实施并完成本地范围内验收；2026-12-01 已按追加授权合入 Master 并完成集成复验，未推送。
 **分支**：`feature/recording-settings-dead-code`
 **基线 SHA**：`15687042cac103807721a52546581aa06b491ec3`
 **基线产品 blob**：`893184135ac44656983112bee14ed814d2703a8a`
@@ -41,7 +41,7 @@
 - `git diff --check 15687042cac103807721a52546581aa06b491ec3` exit 0；复验后、收尾文档编辑前工作区 clean，无 `.specify/feature.json`。
 - 精确全文变换已经证明活动源码保留；导航与队列测试仍只有各自隔离边界内的含义，不升级为组件实机证明。
 
-## Master-2 集成复验（2026-12-01）
+## Master 集成复验（2026-12-01）
 
 - feature HEAD：`94ad356743376358f53f2091c9433beb477bb0b4`；独立 `--no-ff` 合并提交：`772f5bbdfcf928b51001f082b58d06cd089f725a`。合并前预演 exit 0，双亲与 tree 核对通过。
 - 被测集成 HEAD：`1e2c96baf072cd4b8019c7ad4bff141569f7d0c7`，包含三个本轮切片；RecordingSettings 相对 feature 全文无差异。cwd 为主 checkout 的 `apps/screenpipe-app-tauri`，PATH 加入 `/Users/pis/.bun/bin`。

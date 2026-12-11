@@ -39,7 +39,7 @@
 
 1. `write` 按 manifest 生成父/子新全文。
 2. `after` 同 99 项 → `verify` 逐字节、哈希、可逆与空白检查。
-3. 提交 T002；`--no-ff` 合入 `Master-2`，核对双父/tree/14 路径/WIP 9，移除 worktree、保留 branch。
+3. 提交 T002；`--no-ff` 合入 `Master`，核对双父/tree/14 路径/WIP 9，移除 worktree、保留 branch。
 4. 写 `docs/refactoring/115-integration-2026-11-27.md`，queue R10 追加 slice 与行为线索，更新 README/HANDOFF，登记 commit。
 
 ## Complexity Tracking

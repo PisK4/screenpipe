@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`a3d5c17a8287a553c4ba8e0baa633963b1e7a3ca`（本地 `Master-2`）；`crates/screenpipe-engine/src/routes/frames.rs` 为 1335 行、blob `1bc46a2473bc5b436f76596f92f1b7ee98b31382`；`routes/frames/frame_media.rs` blob `610907a113b8520c52beb023f3b906ef80baf6a9`。
+- **代码基线**：`a3d5c17a8287a553c4ba8e0baa633963b1e7a3ca`（本地 `Master`）；`crates/screenpipe-engine/src/routes/frames.rs` 为 1335 行、blob `1bc46a2473bc5b436f76596f92f1b7ee98b31382`；`routes/frames/frame_media.rs` blob `610907a113b8520c52beb023f3b906ef80baf6a9`。
 - **所属阶段**：本地全开放版的工程结构整理；候选 C174 的第二个局部切片。
 - **覆盖模块**：`screenpipe-engine` 中按需帧 OCR 的查询类型、文本/OCR handler、inflight 诊断、OCR 执行与持久化，以及对应 2 项合成测试。
 - **来源与前序规格**：039 历史研究 `14b02b63481333ee5e86ba80f3468052b4eec810`、总控 C174；075 已把预览/缩略图/媒体簇迁入私有 `frames/frame_media.rs`，本片只处理剩余 OCR 簇。

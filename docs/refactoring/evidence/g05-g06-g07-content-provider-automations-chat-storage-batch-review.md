@@ -3,7 +3,7 @@
 
 # G05/G06/G07 批次十四：内容 HTTP 表面、Provider 调度投影与聊天文件存储职责复核
 
-基线：当前计划分支 HEAD `b1b3a0948`；产品树 `Master-2@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对：C172/C069/C040 的 queue `current.blob` 均等于工作树与 `Master-2`，`drift` 均为 `unchanged`。结论为 **C172 / C069 / C040 reviewed + keep**。本次是静态结构复核，未运行 Cargo、Vitest、React、Tauri、SQLite、ffmpeg、ACP、真实 provider 目录、真实聊天文件或 App；三个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `b1b3a0948`；产品树 `Master@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对：C172/C069/C040 的 queue `current.blob` 均等于工作树与 `Master`，`drift` 均为 `unchanged`。结论为 **C172 / C069 / C040 reviewed + keep**。本次是静态结构复核，未运行 Cargo、Vitest、React、Tauri、SQLite、ffmpeg、ACP、真实 provider 目录、真实聊天文件或 App；三个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

@@ -9,7 +9,7 @@
 
 **结论：C136 `maintenance.rs` reviewed + refactor（有界切片 planned，未实施）；C142 `setup.rs` reviewed + keep。**
 
-- 两 blob 均等于产品树 `Master-2@8b303bf5f29833ea83ccabded2f23e56f2344635`；本分支复核 HEAD 为 `526d9923f9eea7ce47c5871f8d207501aa0f2f8b`。
+- 两 blob 均等于产品树 `Master@8b303bf5f29833ea83ccabded2f23e56f2344635`；本分支复核 HEAD 为 `526d9923f9eea7ce47c5871f8d207501aa0f2f8b`。
 - 本批不建 spec/branch/worktree，不改产品代码、依赖、配置、迁移或测试；两候选 `implementation` 仍 not-started，`acceptance` 仍 not-run，`integration` 仍 not-integrated。
 - 全部测试数字都是静态计数，未运行 Cargo、SQLite、HTTP、Tauri、App 或真实录制；不把 refactor/keep 结论或静态计数写成功能验收。
 
@@ -102,7 +102,7 @@
 - 切分可能漏 import 或改变私有字段访问；切片要求纯搬移，公开面与 caller 零变化。
 - `sqlite_architecture_invariants_test.rs:75-97` 按文件路径断言 `maintenance.rs`/`setup.rs` 的文本；边界必须避开它（repair 拒绝语留在 maintenance，RESTART 只在 setup 一次）。
 - 本批不建 spec/branch/worktree，不证明切分后可用；若出现任何可见性放宽或行为 diff，退回 keep。
-- 下一步：接手 Agent 从最新 `Master-2` 建独立 worktree，按上述边界实施并写 spec/验收；不顺手修 B1..B12，不删除云上传死面。
+- 下一步：接手 Agent 从最新 `Master` 建独立 worktree，按上述边界实施并写 spec/验收；不顺手修 B1..B12，不删除云上传死面。
 
 ## C142 `crates/screenpipe-db/src/db/setup.rs` — reviewed + keep
 

@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`3b3a5eb43b5f97994201a25591a6fe59a5739ee2`（本地 `Master-2`）；`crates/screenpipe-connect/src/mcp_servers.rs` 为 2370 行、blob `78a7a31be7d844fdc43ff442595bf3b64e5319ea`；`mcp_servers/http.rs` blob `f9e8252f16f34c76416d7cca847e56b6e1b27eef`。
+- **代码基线**：`3b3a5eb43b5f97994201a25591a6fe59a5739ee2`（本地 `Master`）；`crates/screenpipe-connect/src/mcp_servers.rs` 为 2370 行、blob `78a7a31be7d844fdc43ff442595bf3b64e5319ea`；`mcp_servers/http.rs` blob `f9e8252f16f34c76416d7cca847e56b6e1b27eef`。
 - **所属阶段**：本地全开放版的工程结构整理；候选 C115 的第二个局部切片。
 - **覆盖模块**：`screenpipe-connect` 中 MCP stdio 探测、调用、子进程握手与错误反馈，以及父级共享截断函数的保持边界。
 - **来源与前序规格**：039 历史研究 `14b02b63481333ee5e86ba80f3468052b4eec810`、总控 C115；048 已把 HTTP 传输与 14 项专属测试迁入私有 `http` Module，本片只处理 stdio。

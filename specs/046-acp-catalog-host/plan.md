@@ -73,7 +73,7 @@
 - **T001**：写可复验runner/基线与全部已注册worktree指针快照（设计时13个，并行新增如实记录）、精确原文/资产/依赖/caller清单；实跑baseline80项；更新acceptance和tasks后立即独立commit。产品不变。
 - **T002**：从本Task基线执行精确迁移；验证剩余产品/所有测试和新Module原文，运行同组after80项；主线程connected review，记录结果/not-run，立即独立commit。
 
-两项共享同文件与证据，不并行。验收后总控登记单独提交，并在授权内no-ff合入Master-2；合并后核对branch/HEAD/files/tree，不假定feature指针改变，不删worktree。
+两项共享同文件与证据，不并行。验收后总控登记单独提交，并在授权内no-ff合入Master；合并后核对branch/HEAD/files/tree，不假定feature指针改变，不删worktree。
 
 ## Migration & Recovery
 

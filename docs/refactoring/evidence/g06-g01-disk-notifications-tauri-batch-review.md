@@ -3,7 +3,7 @@
 
 # G06/G01 批次四：磁盘用量、通知闸门与 Tauri SDK 宿主职责复核
 
-基线：当前计划分支 HEAD `ba41990ab75b63dd308ea91a998c6bf2cf2e4d52`；产品树 `Master-2@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对，blob 均等于 queue 的 `current.blob`，`drift` 均为 `unchanged`。结论为 **C056 / C060 / C217 reviewed + keep**。本次是静态结构复核，未运行 Rust、Tauri、App、真实磁盘扫描、设置读取、通知面板或平台流程；三个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `ba41990ab75b63dd308ea91a998c6bf2cf2e4d52`；产品树 `Master@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对，blob 均等于 queue 的 `current.blob`，`drift` 均为 `unchanged`。结论为 **C056 / C060 / C217 reviewed + keep**。本次是静态结构复核，未运行 Rust、Tauri、App、真实磁盘扫描、设置读取、通知面板或平台流程；三个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

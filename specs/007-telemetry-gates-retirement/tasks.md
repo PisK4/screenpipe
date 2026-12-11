@@ -5,8 +5,8 @@ description: "本地个人产品切割：遥测/日志/门禁退役、企业托�
 # Tasks: 本地个人产品切割 — 统计/日志/门禁退役、企业托管与账号同步移除
 
 **Input**: 本目录 `spec.md`、`plan.md`、`research.md`、`data-model.md`、`contracts/`、`quickstart.md` 与 `checklists/requirements.md`。
-**代码基线**: `ae90fc63d19ea45a1c247cd04be1079a7f78d400`（`Master-2`）。主报告的源码事实固定于 `14ea890dc43d45e0c4fb915ac1de60944f239783`，与本基线不同；两者行号只作线索，实施开始时按当时 `HEAD` 重新定位（T002）。
-**执行位置**: 实施前从最新 `Master-2` 建 `feature/local-product-cut` worktree，不在主 checkout 实施；规划文档经用户 2026-11-19 明确授权提交到 `Master-2`（仅 `specs/007-*`，不含代码）。
+**代码基线**: `ae90fc63d19ea45a1c247cd04be1079a7f78d400`（`Master`）。主报告的源码事实固定于 `14ea890dc43d45e0c4fb915ac1de60944f239783`，与本基线不同；两者行号只作线索，实施开始时按当时 `HEAD` 重新定位（T002）。
+**执行位置**: 实施前从最新 `Master` 建 `feature/local-product-cut` worktree，不在主 checkout 实施；规划文档经用户 2026-11-19 明确授权提交到 `Master`（仅 `specs/007-*`，不含代码）。
 **当前状态**: T070/T071 已在 `a372d9e79` 基线上完成实现与定向复验；整体验收仍**未通过**。**70/71 任务勾选；T063 未勾选（真实录制/原生可视证据 blocked）**。failed/blocked/not-run 保留；本轮修复与 SDK Node 全量测试结果见 `acceptance.md` §26。
 **2026-11-19 修订**: 依据 `speckit-analyze` 对 001（`local-ai-provider-foundation@bdf1a3f8a`）与 007 的只读交叉核对，把六项共享面缺口并入既有任务，不新增编号、不改变阶段顺序：C1/C2 → T003/T011/T027（`lib/**` 的 PostHog flag 消费者与 ACP 门控）、C3 → T045（`useManagedPolicy` 无 Provider 时 throw）、C4 → T042（`AIPreset.enterpriseManaged` 归属）、C5 → T058（托管 origin 拒绝的 `rg` 分类）、C6 → T009（`e2e/helpers/` 共享面）。
 **2026-11-20 修订**: 用户授权补强功能退役的完整性与收敛性评估：保留历史任务及结果，细化待执行任务，新增 T066 结构与语义审查；T066 在 T060 后、T061 前执行，发现的具体修复任务从 T067 起追加，不按编号盲目执行。
@@ -24,7 +24,7 @@ description: "本地个人产品切割：遥测/日志/门禁退役、企业托�
 ## 实施执行与提交约定（用户 2026-11-19 决定）
 
 - **规划已收敛**：本条提交只含 `specs/007-telemetry-gates-retirement/` 文档，不含任何实现或验收结论。
-- **Worktree**：下一个 Agent 从最新 `Master-2` 建 `feature/local-product-cut` worktree 实施，不直接改主 checkout；并行 Spec Kit 调用显式传 `SPECIFY_FEATURE_DIRECTORY` 与 `SPECIFY_FEATURE_NO_PERSIST=1`。
+- **Worktree**：下一个 Agent 从最新 `Master` 建 `feature/local-product-cut` worktree 实施，不直接改主 checkout；并行 Spec Kit 调用显式传 `SPECIFY_FEATURE_DIRECTORY` 与 `SPECIFY_FEATURE_NO_PERSIST=1`。
 - **逐 Task 提交**：每完成一个 Task 提交一次，提交只包含该 Task 的代码/测试、`tasks.md` 勾选与该 Task 的 `acceptance.md` 证据更新；提交信息写 Task ID 与本地验证命令。
 - **编译闭环按 Task 边界满足**：每个 commit 结束时全仓可编译、可测试。若某 Task 单独无法编译，调整 Task 边界或把必要调用点并入该 Task 的同一变更，不把多个 Task 偷并成一次提交，也不留发送型/占位 shim。
 - **blocked/failed 不勾选、不空提交**：缺口保留在文末「Blocked & Remaining Work」，等条件具备后重试。
@@ -131,7 +131,7 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
 - [x] T033 [US2] 删除 `apps/screenpipe-app-tauri/src-tauri/src/feedback_upload.rs` 与 `feedback-upload-completed` 事件；`components/share-logs-button.tsx` 改为纯本地行为（按 T010 结论：打开日志目录/复制路径），文案不出现「上传/保持 App 运行」；`feedback_redact.rs` 移除 Tinfoil/enclave 与云脱敏分支，仅当本地文本脱敏仍被本地诊断使用时保留；**不新增** `prepare_*`/`save_*` 导出流程、不上传、不云处理。（FR-008、FR-018）
   **实施记录（2026-11-20，提交见本任务 commit）**：T010 结论为「无纯本地日志入口 → 不新增打开目录/复制路径 → 整体删除入口」，故 `share-logs-button.tsx` 连同 `feedback-dialog`/`feedback-store`/调用面整体删除，而非改写为本地按钮；`engine-startup.tsx` 既有本地 "Logs" 按钮保留。`feedback_redact.rs` 云分支仅保留 A06 Workflow 训练贡献的严格脱敏（范围外例外，T058 分类）。`cli/diagnose.rs` 上传链改为纯本地 bundle。证据见 `acceptance.md` §10。
 - [x] T034 [US2] U5 退出验证：`apps/screenpipe-app-tauri/src-tauri/src/diagnostic_logs.rs` 保持不变（收集/轮转/大小/隐私约束）；运行 `cd apps/screenpipe-app-tauri && bun run test:tauri remote_support_logs`、`... feedback`、`... diagnostic`（命中 0 项时整包并记录）；用旧请求/任务状态 fixture 启动确认不轮询、不上传；结果写入 `acceptance.md`「客服/反馈」条目。（FR-008、FR-020；SC-001）
-  **实施记录（2026-11-20）**：三项过滤器均 exit 0（remote_support_logs 0 命中/1529 filtered、feedback 8 passed/1 ignored、diagnostic 42 passed），另加 `remote_log_collection` 4 passed 验证旧字段可加载且无消费者；`diagnostic_logs.rs` 核心约束未变（仅 T033 迁入只读迁移 helper 并删除死函数）。**整包补跑已完成**：`bun run test:tauri` → exit 101，1507 passed / 9 failed / 13 ignored，9 项失败均不在 U5 删除面，逐项分类见 `acceptance.md` §10（含 Master-2 既有 `2f45a66d8`/`6d12203db` 归因与计时/本机工具类失败）。**启动验证补齐（基线 `5651da89e`）**：复用 T038 隔离本地版启动，fixture 注入旧同意态 `remoteLogCollectionEnabled=true`+`user_fixture_t038`，应用正常启动，日志无 remote support/feedback 活动、socket 采样仅 loopback、无外发；生产实例未受影响。证据见 `acceptance.md` §10 T034 末条。
+  **实施记录（2026-11-20）**：三项过滤器均 exit 0（remote_support_logs 0 命中/1529 filtered、feedback 8 passed/1 ignored、diagnostic 42 passed），另加 `remote_log_collection` 4 passed 验证旧字段可加载且无消费者；`diagnostic_logs.rs` 核心约束未变（仅 T033 迁入只读迁移 helper 并删除死函数）。**整包补跑已完成**：`bun run test:tauri` → exit 101，1507 passed / 9 failed / 13 ignored，9 项失败均不在 U5 删除面，逐项分类见 `acceptance.md` §10（含 Master 既有 `2f45a66d8`/`6d12203db` 归因与计时/本机工具类失败）。**启动验证补齐（基线 `5651da89e`）**：复用 T038 隔离本地版启动，fixture 注入旧同意态 `remoteLogCollectionEnabled=true`+`user_fixture_t038`，应用正常启动，日志无 remote support/feedback 活动、socket 采样仅 loopback、无外发；生产实例未受影响。证据见 `acceptance.md` §10 T034 末条。
 
 ## Phase 7: U6 — Acquisition 与远控策略（US3）
 
@@ -429,7 +429,7 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
 - [x] T071 [US5] 修正 `packages/sdk/Cargo.lock`，使 SDK 当前工作区依赖图与锁文件一致，支持 CI 已使用的 `--locked` 测试和本机 N-API 构建；不移除 `--locked` 或恢复无消费者依赖。按 SDK CI 在锁定目标上运行 workspace lib、SQLite coordinator 与 N-API build，并核对构建后锁文件哈希；证据写入 `acceptance.md` §26。（FR-023；SC-006、SC-007）
   **实施记录（2026-11-21，基线 `a372d9e79`）**：重建 `packages/sdk/Cargo.lock`，只保留 SDK workspace 当前解析所需条目；更新后哈希 `967d4b70f0d945f0d9f5f73d0d9d2e642312079f25d408cdbb331c2e94711e3f`。
   - 验证：安装 SDK 锁定 Bun 依赖后，`bun run build --target aarch64-apple-darwin --cargo-flags="--locked"` → **exit 0**（stable Rust/Cargo **1.98.0**）；`cargo test --locked --workspace --lib --target aarch64-apple-darwin`（Rust/Cargo **1.94.0**）→ recorder **38 passed**、Tauri bridge **11 passed**、SDK root **0 tests**；`cargo test --locked -p screenpipe-recorder --test sqlite_coordinator --target aarch64-apple-darwin` → **1 passed**。构建后 Cargo.lock 哈希未变。
-  - SDK 遥测退役相关 Node 用例 → **9 passed**；生命周期文件定向重跑 → **7 passed**。补跑 `cd packages/sdk && bun run test` → **exit 1**（84 项中 77 passed、2 failed、5 skipped）：`framesWritten()` 得到 `0 -> 0`；混合截图压力测试耗时 **231,829 ms**，超过 10 秒门槛。单独复跑压力用例时 CoreGraphics 截图回调 2 秒未返回，测试被标记为环境跳过（1 skipped）。SDK 源码未改，但未在正常解锁、可采集的实机条件下复验；因此保留失败并留待合入 `Master-2` 后复跑，不将其计作通过。
+  - SDK 遥测退役相关 Node 用例 → **9 passed**；生命周期文件定向重跑 → **7 passed**。补跑 `cd packages/sdk && bun run test` → **exit 1**（84 项中 77 passed、2 failed、5 skipped）：`framesWritten()` 得到 `0 -> 0`；混合截图压力测试耗时 **231,829 ms**，超过 10 秒门槛。单独复跑压力用例时 CoreGraphics 截图回调 2 秒未返回，测试被标记为环境跳过（1 skipped）。SDK 源码未改，但未在正常解锁、可采集的实机条件下复验；因此保留失败并留待合入 `Master` 后复跑，不将其计作通过。
   - 边界：本机 N-API build 使用 stable 1.98.0；锁定目标 workspace 测试使用 1.94.0。Windows 目标与发布矩阵未运行。
 
 ## 依赖与执行顺序
@@ -455,7 +455,7 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
 
 ## MVP 与分批交付
 
-最小可验证切片是「遥测/日志/门禁退役」整块，即 **U0–U7（T001–T046）**：完成后本地产品的六类入口（桌面 WebView/原生、独立 engine、CLI wrapper、SDK、MCP）不再有任何统计/崩溃/官方日志外发，不再有产品资格与远端策略门禁，**US2 与 US3** 可独立验收（范围外网关/`packages/ai-gateway` 与尚未移除的企业面不计入该断言）。**US1 不能在第一批验收**：界面上的同步/企业入口要到 U8–U9 才消失，首启 E2E（T063）与完整网络矩阵（T062）在 U10。企业托管与账号同步（U8–U9）依赖门禁与策略已去，作为第二批；U10 收口必须整批完成后执行。每一批结束时全仓可编译、可测试，并以 `--no-ff` 合并到 `Master-2` 作为独立可回滚的评审单元；批次之间不保留任何半删状态或 shim。
+最小可验证切片是「遥测/日志/门禁退役」整块，即 **U0–U7（T001–T046）**：完成后本地产品的六类入口（桌面 WebView/原生、独立 engine、CLI wrapper、SDK、MCP）不再有任何统计/崩溃/官方日志外发，不再有产品资格与远端策略门禁，**US2 与 US3** 可独立验收（范围外网关/`packages/ai-gateway` 与尚未移除的企业面不计入该断言）。**US1 不能在第一批验收**：界面上的同步/企业入口要到 U8–U9 才消失，首启 E2E（T063）与完整网络矩阵（T062）在 U10。企业托管与账号同步（U8–U9）依赖门禁与策略已去，作为第二批；U10 收口必须整批完成后执行。每一批结束时全仓可编译、可测试，并以 `--no-ff` 合并到 `Master` 作为独立可回滚的评审单元；批次之间不保留任何半删状态或 shim。
 
 ## Requirement Coverage
 
@@ -511,5 +511,5 @@ U0 出口按 T011 的实施补充判定：B15 全量分类已转为各删除任�
 - **001/006 协调**：若 T009 发现共享文件冲突，相关任务标协调阻塞，先与 001 线程对齐。约束分两层：不得覆盖在途未提交改动、不得修改其 spec/tasks/fixtures、不得改变其既定行为；协调达成后可改共享实现文件，但只做本轮删除面，并保留 001 既有行为、重跑相关回归。
   - 已知共享面（2026-11-19 只读核对，实施时以当时 `HEAD` 复核）：`src-tauri/src/store.rs`（001 的 `local-ai` 种子、`aiConnections`/`connectionId`、`enterpriseManaged`）、`activity_history.rs`、`pi.rs`、`workflows_runtime.rs`、`lib/hooks/use-settings.tsx`（`LOCAL_EDITION`/`zh-CN` 与 `local-ai` 种子）、`components/settings/ai-presets.tsx`、`components/rewind/ai-presets-selector.tsx`、`components/meeting-notes/note-view.tsx`、`lib/utils/tauri.ts`（生成绑定）、`lib/acp-rollout.ts`、`e2e/helpers/{app-launcher.ts,pi-conversation-harness.ts}`。
   - `lib/acp-rollout.ts` 是 ACP 可见性的唯一门控，001 的 T014（ACP 新建/切换入口）与 T015 都依赖它保留；007 删除 PostHog 时必须先取得 T011 记录的处置决定，不得顺手隐藏 ACP 入口。
-  - 顺序建议：001 先完成其 T015–T018 并提交，007 再从最新 `Master-2` 实施；或 007 先合入、001 rebase 后只调整删除面。两线程不得同时修改同一批共享文件。
+  - 顺序建议：001 先完成其 T015–T018 并提交，007 再从最新 `Master` 实施；或 007 先合入、001 rebase 后只调整删除面。两线程不得同时修改同一批共享文件。
 - **T007 宽读前置修复**：若基线存在拒绝未知字段的语义，先按 T011 登记为独立前置修复变更，完成后才能删除字段；该修复属删除前置条件，不是兼容层。

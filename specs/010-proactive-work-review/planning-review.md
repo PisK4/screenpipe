@@ -8,7 +8,7 @@
 **源码基线**：`3ce2c16a2d0ab7ba23238283e2e1105698ad9a13`。
 **范围**：调研、筛选、Spec前置、Plan、Tasks；随后Analyze只读输出。无产品实现、任务启用、模型调用、App启动/安装、提交或推送。
 
-最初按当时基线创建为 `specs/009-proactive-work-review/`。提交前 `Master-2` 已前进到 `62ea361b647fa08f13714c61a1264769c2d93f94`，并由 `specs/009-zh-i18n-completion/` 占用编号009；为避免规格目录冲突，本切片在提交前顺延为 `specs/010-proactive-work-review/`。下方初始化命令保留实际执行时使用的编号9，路径和后续实施任务均按最终目录010记录。
+最初按当时基线创建为 `specs/009-proactive-work-review/`。提交前 `Master` 已前进到 `62ea361b647fa08f13714c61a1264769c2d93f94`，并由 `specs/009-zh-i18n-completion/` 占用编号009；为避免规格目录冲突，本切片在提交前顺延为 `specs/010-proactive-work-review/`。下方初始化命令保留实际执行时使用的编号9，路径和后续实施任务均按最终目录010记录。
 
 ## 实际完成
 
@@ -47,7 +47,7 @@ python3 /tmp/validate-proactive-plan-20261120.py
 
 第一次草检发现一个不存在的MineContext route链接和Markdown行尾空白，已在最终检查前修正；没有掩盖失败。规划阶段最终执行结果为 **passed / exit 0**：12个本轮文件、37项连续未勾选任务、36个合成场景、16 FR / 6 SC覆盖、25条MineContext固定来源URL均通过静态检查；当时已跟踪源码diff为空，分支/HEAD未变。脚本不运行模型/产品测试，不修改仓库，也不是新建长期质量框架。
 
-提交准备时按 `Master-2` 的新基线复核编号，并把工作树快进到 `62ea361b647fa08f13714c61a1264769c2d93f94`。因 `009` 已用于简体中文界面切片，本目录已顺延为 `010`。随后在更新后的目录重跑静态文档检查：37项任务、36个合成场景、16 FR、6 SC及25条MineContext固定源码链接均通过；Archify `finalize explainer --quality showcase` 的 validate、deliver、check 三项通过，browser-check 未运行，也未进行人工视觉审阅。
+提交准备时按 `Master` 的新基线复核编号，并把工作树快进到 `62ea361b647fa08f13714c61a1264769c2d93f94`。因 `009` 已用于简体中文界面切片，本目录已顺延为 `010`。随后在更新后的目录重跑静态文档检查：37项任务、36个合成场景、16 FR、6 SC及25条MineContext固定源码链接均通过；Archify `finalize explainer --quality showcase` 的 validate、deliver、check 三项通过，browser-check 未运行，也未进行人工视觉审阅。
 
 ## Analyze 边界
 

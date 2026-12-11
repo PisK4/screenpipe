@@ -5,7 +5,7 @@
 - 执行日期：2026-11-25；开始时间 `2026-11-25T06:43:19Z`（本地 UTC+08:00）。
 - 本轮仅执行固定基线的只读源码研究；不运行产品测试、Cargo/Bun/原生构建、录制、数据库查询或模型请求，不生成 HTML。
 - 用户本轮明确授权：“最后产出一个研究产物再 commit”。因此覆盖常规逐 Task 提交规则：逐项记录完成证据，最终研究产物验收后统一本地提交一次；不 push、merge 或发布。
-- 用户另授权先 rebase 到最新本地 `Master-2`；已执行成功。**执行分支更新不改变研究基线 B**。
+- 用户另授权先 rebase 到最新本地 `Master`；已执行成功。**执行分支更新不改变研究基线 B**。
 - T001–T017 已完成；地图通过固定基线的静态研究验收，12项FR、6项SC与5个用户场景均有对应检查。产品运行检查始终为not-run；源码首批未选择，不自动进入新SDD。按授权在最终复验后统一本地提交一次，不push、不merge。
 
 ## 前置检查与 analyze
@@ -39,7 +39,7 @@ python3 --version
 rg --version
 git rev-parse --git-dir
 git diff --name-status c8f42f664c8faf112195da96a0ffc2f297475315 --
-git rebase Master-2
+git rebase Master
 git branch --show-current
 git rev-parse HEAD
 git status --short
@@ -55,7 +55,7 @@ git diff --name-status c8f42f664c8faf112195da96a0ffc2f297475315 --
 | 固定研究基线 B | `c8f42f664c8faf112195da96a0ffc2f297475315` |
 | B 的 tree | `1d9ffd4c6547f5a37dfaf8ddcf87e7f73da599f7`，可读 |
 | rebase 前 HEAD | 等于 B |
-| rebase 后执行 HEAD | `e7203685b6f933116be7a5f9f825b653c775f163`，等于当时本地 Master-2 |
+| rebase 后执行 HEAD | `e7203685b6f933116be7a5f9f825b653c775f163`，等于当时本地 Master |
 | Git / Python / ripgrep | `2.55.0` / `3.14.7` / `15.2.0` |
 | 开始未提交差异 | 只有 `?? specs/039-large-file-navigation/`；无产品未提交差异 |
 | 用户数据 | 未访问；所有调查输入限制为 B 的 tree/blob/历史及本规格产物 |

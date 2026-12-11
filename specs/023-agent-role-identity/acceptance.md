@@ -11,9 +11,9 @@
 
 ## 基线与流程偏差（T001）
 
-**HEAD**: `ccc5477b72f0bb2866cdcec686fbfe49fb9a35d3`（`feature/agent-role-identity`，0 behind / 3 ahead `Master-2`）。
+**HEAD**: `ccc5477b72f0bb2866cdcec686fbfe49fb9a35d3`（`feature/agent-role-identity`，0 behind / 3 ahead `Master`）。
 
-**流程偏差**：T001 原文要求「确认 024 已合入 `Master-2`」。按用户 2026-11-22 的明确指令，023/024/025 先在当前 worktree 实现，完成后再合并；因此本轮把前置解释为「024 代码已存在于当前 worktree」（`fc5fa21f9`），不等待合入。该偏差不改变 023 的命名与持久化前提。
+**流程偏差**：T001 原文要求「确认 024 已合入 `Master`」。按用户 2026-11-22 的明确指令，023/024/025 先在当前 worktree 实现，完成后再合并；因此本轮把前置解释为「024 代码已存在于当前 worktree」（`fc5fa21f9`），不等待合入。该偏差不改变 023 的命名与持久化前提。
 
 | 命令 | 退出码 | 结果 |
 |---|---|---|

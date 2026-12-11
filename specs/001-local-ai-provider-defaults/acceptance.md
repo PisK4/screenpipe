@@ -5,7 +5,7 @@
 **创建日期**: 2026-11-18
 **本轮范围**: 复核 T002、只读评估 006，并按用户决定 A 同步 001 规格、数据模型、合同、任务、指南及合成 fixture；T004 及后续应用源码任务未开始。
 **实施 checkout**: 主 checkout `/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe` 保留既有规格 WIP；2026-11-19 launcher 接管/修复在独立 `screenpipe-worktrees/local-ai-launcher-delivery` / `fix/local-ai-launcher-delivery` 完成，再按用户明确授权合入。
-**决定 A 修订基线**: `Master-2@01e9093478ebdda5f04c244419788899e24b9e2e`；Provider merge `dee87bb405f9e14409c6613a8901bc33d33904e9` 为祖先。此前 T002 静态观察点为 `a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0`，历史快照和行号不静默改成新观察。
+**决定 A 修订基线**: `Master@01e9093478ebdda5f04c244419788899e24b9e2e`；Provider merge `dee87bb405f9e14409c6613a8901bc33d33904e9` 为祖先。此前 T002 静态观察点为 `a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0`，历史快照和行号不静默改成新观察。
 **规格输入**: `specs/001-local-ai-provider-defaults/`；原始研究基线 `3adbad2b958e74407e0b5bd8ec4604877180246d`，不以研究 SHA 代替验收。
 **最新结论（2026-11-19）**: T002 交付阻塞已解除，用户明确授权接管后，launcher 切片提交 `822fbded2e3dd6be67fe6920f4c6fac0b742632b`，以 `--no-ff` 合入 `85855f3a34b48409532c4575decf88975a91f69e`；只涉及 9 个 E2E 源码/类型配置文件。合入后 16 tests / 39 expect、独立 Bun 类型与六文件 WDIO 类型检查通过。全量 E2E tsc 仍 exit 2、47 行既有诊断，未新增。T002 已勾选；T011 完整隔离合同、T004–T010 产品改造及所有真实 App/原生/绑定/模型/录制重启验收未完成。决定 A、迁移保真等合同继续适用。来源 7 文件 WIP 保持原样；既有规格/fixture 和其他会话文档未提交，未推送或发布。详见 §9.3。
 
@@ -23,7 +23,7 @@
 ### 1.2 决定 A 前的 T002 复核快照（历史）
 
 ```text
-branch: Master-2
+branch: Master
 HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 
  M docs/superpowers/plans/2026-11-17-provider-stage1-reevaluation.md
@@ -72,14 +72,14 @@ HEAD:   a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0
 
 | 项目 | 实际值 |
 |---|---|
-| 实施 checkout / HEAD | `Master-2` / `a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0`；Provider 合并提交 `dee87bb40` 仍为祖先，之后仅改 `AGENTS.md` |
+| 实施 checkout / HEAD | `Master` / `a7c2174a142a92fc9a2c6c0ac7be563e0addf5f0`；Provider 合并提交 `dee87bb40` 仍为祖先，之后仅改 `AGENTS.md` |
 | Provider 来源 worktree | `.claude/worktrees/provider-stage1-master2`，分支 `worktree-provider-stage1-master2`，HEAD `7dfde6a959b8f7c934e8b7a5565c40f394d66404` |
 | 已接入交付 | `dee87bb405f9e14409c6613a8901bc33d33904e9`（merge `ce144f1d0` + `7dfde6a95`）；Provider stages 2–5 已提交进入当前集成分支 |
 | 祖先核验 | `git merge-base --is-ancestor 7dfde6a95 HEAD` exit 0；当前分支包含最终已提交 Provider stages 2–5 |
 | Provider 集成差异 | `git diff --stat ce144f1d0 dee87bb40 -- apps/screenpipe-app-tauri`：76 files changed，`+6590 / -1340` |
 | 主要来源验收 | `docs/superpowers/2026-11-18-provider-complete-acceptance.md`；仅作 Provider 自身交付记录，不抵扣 001 验收 |
 
-初始交接中的 Provider 状态已被本节记录的 Git/源码核验取代。Provider 已提交代码现在在 `Master-2` 中；这不代表 001 FR/SC 已验收，也不自动改变其合同。
+初始交接中的 Provider 状态已被本节记录的 Git/源码核验取代。Provider 已提交代码现在在 `Master` 中；这不代表 001 FR/SC 已验收，也不自动改变其合同。
 
 ### 3.2 已接入代码与可复用范围（静态核验，非 001 通过）
 
@@ -123,7 +123,7 @@ Provider 来源 worktree `git status --short` 仍有 5 个已跟踪修改、2 �
 
 T002 是**部分解除但仍 blocked，保持 `[ ]`**：
 
-1. Provider stages 2–5 已提交交付在当前 `Master-2` 可用，SHA `dee87bb405f9e14409c6613a8901bc33d33904e9`；祖先核验 exit 0。
+1. Provider stages 2–5 已提交交付在当前 `Master` 可用，SHA `dee87bb405f9e14409c6613a8901bc33d33904e9`；祖先核验 exit 0。
 2. tasks.md T002 明确要求 launcher/harness 交付后才进行重叠修改；隔离 launcher/request ledger 仍为 5 tracked + 2 untracked WIP，尚未交付。
 3. Provider 已提交代码可静态复用，但 scope、origin、provider wire、默认 ID、token 清理与错误脱敏等仍有 001 补差，见 §3.4。
 4. §3.7 的范围决定已完成：用户选择 A，本次规格同步不再阻塞 T002；源码仍等待 launcher 正式交付，后续在独立 worktree 按新合同补差。
@@ -143,7 +143,7 @@ T002 是**部分解除但仍 blocked，保持 `[ ]`**：
 - 本次重核另见 `store.rs:2424-2445` 的 sanitize 会丢弃缺失/未知 protocol 连接；这可能删除其中 key，不因采纳 A 而被接受。T019 要证明原文件/完整快照保留并安全失败或恢复，不要求新增协议；unsupported resolver fixture 不代表未知协议可 typed 存储。
 - 旧版只读 preset key 时不保证迁移后凭据可用；不自动反向搬 key，不把 JSON 可读宣称为功能/安全兼容。迁移前后 fixture 与同批提交计数分离，产品结果仍 not-run。
 
-实施位置：主 checkout 含其他会话未提交文档和本规格未提交输入；应用源码实施须在从最新 `Master-2` 建立的独立 worktree 进行。本轮未创建分支/worktree，也未复制规格 WIP。
+实施位置：主 checkout 含其他会话未提交文档和本规格未提交输入；应用源码实施须在从最新 `Master` 建立的独立 worktree 进行。本轮未创建分支/worktree，也未复制规格 WIP。
 
 ## 4. 三类前置交付的责任与证据位置
 
@@ -220,7 +220,7 @@ Provider 已提交交付可用与 001 验收通过是两个状态。决定 A 与
 | `SPECIFY_FEATURE_DIRECTORY=specs/001-local-ai-provider-defaults SPECIFY_FEATURE_NO_PERSIST=1 .specify/scripts/bash/check-prerequisites.sh --json --require-tasks --include-tasks` | exit 0；`FEATURE_DIR` 与 `AVAILABLE_DOCS` 正常返回 |
 | 检查 `.specify/extensions.yml` | 文件不存在；无 before/after implement hook |
 | `checklists/requirements.md` 扫描 | 16/16 已勾选，0 未勾选；仅为需求质量门，不代表实现验收 |
-| `git merge-base --is-ancestor 7dfde6a95 HEAD` | exit 0；Provider stages 2–5 已提交交付仍是当前 `Master-2` 的祖先 |
+| `git merge-base --is-ancestor 7dfde6a95 HEAD` | exit 0；Provider stages 2–5 已提交交付仍是当前 `Master` 的祖先 |
 | `git diff --stat ce144f1d0 dee87bb40 -- apps/screenpipe-app-tauri` | exit 0；76 files changed，`+6590 / -1340` |
 | `git diff --stat dee87bb40 HEAD` | exit 0；仅 `AGENTS.md`，2 insertions、2 deletions；Provider 应用代码未在其后变化 |
 | `git -C .claude/worktrees/provider-stage1-master2 status --short` | 5 个已跟踪修改、2 个未跟踪文件，均属 launcher/request-ledger WIP；未复制、未修改 |
@@ -260,7 +260,7 @@ Provider 已提交交付可用与 001 验收通过是两个状态。决定 A 与
 
 - **T002 已完成**：Provider 与 launcher 均进入共同基线 `85855f3a3`，合入后复验见 §9.3；不再等待来源 7 文件 WIP。来源 worktree 原样保留，不删除。
 - T004–T010 尚未开始；T011 交付基础已具备、完整 PID 身份/路径与后续 harness 合同仍待核验。T033–T035 真实 App/重启/capture not-run，产品 A-* 保持原状。
-- 当前 checkout 已有依赖；§8 的产品 Vitest 缺依赖失败是历史事实，本次没有安装依赖或重跑产品 Vitest。后续在最新 Master-2 的独立工作树中只补合同差额，不以 launcher 单测替代产品验收。
+- 当前 checkout 已有依赖；§8 的产品 Vitest 缺依赖失败是历史事实，本次没有安装依赖或重跑产品 Vitest。后续在最新 Master 的独立工作树中只补合同差额，不以 launcher 单测替代产品验收。
 - T019 必须证明连接 ID 冲突/已有绑定/同批写失败/恢复不丢 key；未知协议连接删除风险仍待补差。fixture 仍未提交，006 T009 等待共同交付，不能绑定本地 WIP。
 - 本次用户授权仅覆盖 launcher 九文件提交和合入；既有 001 规格/fixture、其他会话文档未提交，无推送或发布，006 仍仅只读评估。
 
@@ -283,7 +283,7 @@ Provider 已提交交付可用与 001 验收通过是两个状态。决定 A 与
 
 > 下文保留接管前的来源状态、失败复现及当时待授权事实；用户随后明确选择“接管并交付（推荐）”，授权和已完成交付见 §9.3。
 
-用户本轮要求先解决 T002。集成仍为 `Master-2@01e9093478ebdda5f04c244419788899e24b9e2e`；来源仍为 `worktree-provider-stage1-master2@7dfde6a959b8f7c934e8b7a5565c40f394d66404`。以下是本会话实际核验，不采用其他会话的测试转述。
+用户本轮要求先解决 T002。集成仍为 `Master@01e9093478ebdda5f04c244419788899e24b9e2e`；来源仍为 `worktree-provider-stage1-master2@7dfde6a959b8f7c934e8b7a5565c40f394d66404`。以下是本会话实际核验，不采用其他会话的测试转述。
 
 **交付对象**：`apps/screenpipe-app-tauri/e2e/` 下 7 文件：`helpers/app-launcher.ts`、`helpers/app-launcher.test.ts`、`helpers/gateway-request-ledger.ts`、`wdio.conf.ts`、`specs/chat-local-ai-gateway.spec.ts`、`specs/first-run-ai-summary.spec.ts`、`specs/pipe-local-ai-gateway.spec.ts`。`git log --all --oneline --` 两个新 helper 没有输出；它们未出现在本地可见提交历史。5 tracked diff 为 `+337/-166`，另有两个 untracked helper。不能将来源分支已合入视为未提交文件也已交付。
 
@@ -296,20 +296,20 @@ Provider 已提交交付可用与 001 验收通过是两个状态。决定 A 与
 | 在来源 app 目录用已安装 TypeScript compiler API、相同 E2E 配置、7 文件为 root、显式 `types: ["node", "mocha", "@wdio/globals/types", "bun"]`、`noEmit=true/incremental=false` | 7 root files / 0 diagnostics；仅证明显式 Bun 类型下的有限依赖图，不等于默认 E2E 配置或全量 typecheck 通过。第一次 compiler API 调用未切正确 cwd，类型查找失败；修正工作目录后取得此结果，未修改任何 tsconfig |
 | 检查两 checkout 的本地依赖 | 当前均有 node_modules/TypeScript/WDIO，早前“缺依赖”只描述 §8 当时状态；本轮没有安装或升级依赖，也没有重跑产品 Vitest |
 
-**修复范围与验收门槛**：接管后在从最新 Master-2 建立的 `fix/local-ai-launcher-delivery` 独立 worktree 中承接这 7 个文件，保留来源原样；先认领测试根和执行端口前置，再启动网关/写账本，后续 App 启动只复验归属并复用已认领根，不重复 fresh 清理账本。固定同一 run 身份传到 worker，失败清理仅覆盖本次资源；增加初次运行无预置 marker、固定 runId、新鲜账本和 preserve 重启哨兵的回归。使用已有 Bun 类型声明收敛定向 E2E 类型检查，不靠 App typecheck（其 tsconfig 排除了 e2e）代替。
+**修复范围与验收门槛**：接管后在从最新 Master 建立的 `fix/local-ai-launcher-delivery` 独立 worktree 中承接这 7 个文件，保留来源原样；先认领测试根和执行端口前置，再启动网关/写账本，后续 App 启动只复验归属并复用已认领根，不重复 fresh 清理账本。固定同一 run 身份传到 worker，失败清理仅覆盖本次资源；增加初次运行无预置 marker、固定 runId、新鲜账本和 preserve 重启哨兵的回归。使用已有 Bun 类型声明收敛定向 E2E 类型检查，不靠 App typecheck（其 tsconfig 排除了 e2e）代替。
 
-**尚未授权的交付动作**：此前明确“不复制其他 worktree WIP、不提交/合并”，本次尚未将“解决阻塞”解释为对这 7 个归属不明文件的接管和 Git 写入许可。已联系清理评估会话确认继续保留来源 worktree；对方明确不是维护者，没有授予接管。当前未改来源文件、未新建工作树、未提交/推送/合并。需要用户对上述具体接管范围及验证通过后的 commit/`--no-ff` 合入 Master-2 作一次明确授权；不包含推送、发布、其他文档 WIP、T004 或 006 实施。
+**尚未授权的交付动作**：此前明确“不复制其他 worktree WIP、不提交/合并”，本次尚未将“解决阻塞”解释为对这 7 个归属不明文件的接管和 Git 写入许可。已联系清理评估会话确认继续保留来源 worktree；对方明确不是维护者，没有授予接管。当前未改来源文件、未新建工作树、未提交/推送/合并。需要用户对上述具体接管范围及验证通过后的 commit/`--no-ff` 合入 Master 作一次明确授权；不包含推送、发布、其他文档 WIP、T004 或 006 实施。
 
 T002 保持 `[ ]`，不能用通过的 9 个 helper 测试覆盖已复现的首次启动缺陷。正式交付后在共同基线复验并记录 SHA，才可勾选；完整 T011 与真实重启/录制验收仍保留各自任务。
 
 ### 9.3 T002 已交付并在共同基线复验（2026-11-19）
 
-**明确授权**：用户在本会话选择“接管并交付（推荐）”，允许从最新 Master-2 建立 `fix/local-ai-launcher-delivery`，承接来源 7 文件、保留来源原样，修复和验证后只提交该切片并 `--no-ff` 合入 Master-2；不推送、不发布。两份类型配置为避免 Bun 声明污染 WDIO 必需的最小配套，共 9 个 E2E 文件，不包含主 checkout 既有规格/fixture 或其他会话 WIP。
+**明确授权**：用户在本会话选择“接管并交付（推荐）”，允许从最新 Master 建立 `fix/local-ai-launcher-delivery`，承接来源 7 文件、保留来源原样，修复和验证后只提交该切片并 `--no-ff` 合入 Master；不推送、不发布。两份类型配置为避免 Bun 声明污染 WDIO 必需的最小配套，共 9 个 E2E 文件，不包含主 checkout 既有规格/fixture 或其他会话 WIP。
 
 | 交付项 | 实际值 |
 |---|---|
 | 新 worktree | `/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/local-ai-launcher-delivery` |
-| 起点 | `Master-2@01e9093478ebdda5f04c244419788899e24b9e2e` |
+| 起点 | `Master@01e9093478ebdda5f04c244419788899e24b9e2e` |
 | 切片提交 | `822fbded2e3dd6be67fe6920f4c6fac0b742632b`，`fix(e2e): 交付隔离 launcher 并修复首次启动账本顺序` |
 | `--no-ff` 合并 / 共同基线 | `85855f3a34b48409532c4575decf88975a91f69e`，父提交 `01e909347` + `822fbded2` |
 | 提交边界 | 9 files `+771/-180`：来源 7 文件 + `e2e/tsconfig.json`、`e2e/tsconfig.bun-tests.json`；无产品 Rust/React、lockfile、006 或其他文档 |
@@ -322,10 +322,10 @@ T002 保持 `[ ]`，不能用通过的 9 个 helper 测试覆盖已复现的首�
 | 精确命令/方法 | 结果 |
 |---|---|
 | 新 worktree：`bun test /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe-worktrees/local-ai-launcher-delivery/apps/screenpipe-app-tauri/e2e/helpers/app-launcher.test.ts` | exit 0；16 pass / 0 fail / 39 expect；临时根/临时监听器、子进程和受控 hook mock，无真实 App/网关服务 |
-| 合入后：`bun test ./apps/screenpipe-app-tauri/e2e/helpers/app-launcher.test.ts` | exit 0；16 pass / 0 fail / 39 expect，直接验证 Master-2 共同基线 |
+| 合入后：`bun test ./apps/screenpipe-app-tauri/e2e/helpers/app-launcher.test.ts` | exit 0；16 pass / 0 fail / 39 expect，直接验证 Master 共同基线 |
 | 合入后：`bun apps/screenpipe-app-tauri/node_modules/typescript/bin/tsc --project apps/screenpipe-app-tauri/e2e/tsconfig.bun-tests.json --noEmit --incremental false` | exit 0；0 diagnostics；Bun 测试独立图包含 launcher/ledger |
 | TypeScript compiler API：读取 `e2e/tsconfig.json` 原选项、rootFiles 为 launcher/ledger/wdio 与 Chat/first-run/Pipe 三个 specs，`noEmit=true/incremental=false` | 合入后 6 root files / 0 diagnostics；未注入 Bun globals 到 WDIO；不以 App typecheck（排除 e2e）代替 |
-| 原 Master-2 与切片分别：`bun <app>/node_modules/typescript/bin/tsc --project <app>/e2e/tsconfig.json --noEmit --incremental false` | 两边均 exit 2、47 行既有诊断；按文件/错误内容比较无新增。全量 E2E 类型检查**未通过**，不是 pass |
+| 原 Master 与切片分别：`bun <app>/node_modules/typescript/bin/tsc --project <app>/e2e/tsconfig.json --noEmit --incremental false` | 两边均 exit 2、47 行既有诊断；按文件/错误内容比较无新增。全量 E2E 类型检查**未通过**，不是 pass |
 | `git diff --check` / 切片 `git diff --cached --check` | exit 0 |
 | `git diff --quiet -- apps/screenpipe-app-tauri`；`git merge-base --is-ancestor 822fbded2 HEAD` | 合入后均 exit 0：App 无未提交 diff，切片在共同基线 |
 | `rg -n 'prepareE2ERun\|PRESERVE_DATA\|migrated-from-global\|killPort' apps/screenpipe-app-tauri/e2e/helpers/app-launcher.ts` | 有 prepare/preserve/marker，无 killPort |

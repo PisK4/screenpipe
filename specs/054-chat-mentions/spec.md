@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`d6fde452d23f91460fd79c8cc72d38beabcc1ec1`（本地 Master-2，053 集成后），从该提交建独立 worktree；开始时 clean。
+- **代码基线**：`d6fde452d23f91460fd79c8cc72d38beabcc1ec1`（本地 Master，053 集成后），从该提交建独立 worktree；开始时 clean。
 - **所属阶段**：本地全开放版前端的行为保持结构重构，不增加采集或外发能力。
 - **覆盖模块**：`apps/screenpipe-app-tauri/lib/chat-utils.ts`（1256 行）。该文件现有四个并列职责：
   1. 注入内容/标题过滤（`isInjectedTitleSourcePrompt` 等，39–121）；

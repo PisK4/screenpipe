@@ -4,7 +4,7 @@
 
 # Acceptance: S09 记忆外部同步收紧默认
 
-**实施基线**：`Master-2@9ebd13235` → 分支 `feature/retire-s09-sync-default`
+**实施基线**：`Master@9ebd13235` → 分支 `feature/retire-s09-sync-default`
 **实施提交**：plan `55a4a0b6a`、T1 `d87cc7592`（+71/−13）。
 
 ## 需求对应检查

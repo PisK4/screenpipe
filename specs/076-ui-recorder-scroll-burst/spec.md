@@ -3,7 +3,7 @@
 **Feature Branch**: `feature/refactor-076-ui-recorder-scroll-burst`
 **Created**: 2026-11-27
 **Status**: Ready for implementation
-**Baseline**: `0dd243dc67a9151651997874afb87bfb064ea37b`（本地 `Master-2`）
+**Baseline**: `0dd243dc67a9151651997874afb87bfb064ea37b`（本地 `Master`）
 **Candidate**: C187 `crates/screenpipe-engine/src/ui_recorder.rs`（局部切片）
 
 ## Context

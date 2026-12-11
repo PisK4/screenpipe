@@ -16,7 +16,7 @@
 
 ## Phase 1: 范围与前置条件
 
-- [x] T001 核对最新 `Master-2`、实际 `HEAD`、worktree 状态和本轮实施授权，读取 `apps/screenpipe-app-tauri/scripts/dev-web.ts`、`lib/dev/{browser-engine-mock,browser-tauri-mock}.ts`、生产 Connections/凭据消费者及精确 key 构造器；查清全部调用方和测试仍与本方案一致。把代码 SHA、相关 diff、实际分支、模式门控和 fixture 来源记入 `specs/022-browser-development-loop-hardening/acceptance.md`；漂移时先同步本规格。按 `plan.md#validation-plan` 在任何源码修改前采集 Connections 与场景的改前浏览器证据，记录端口问题的日志/ASCII；固定与 T009 相同的场景、语言、视口和主题，停止自己的改前服务。只读重查 `git ls-tree HEAD -- specs/001-local-ai-provider-defaults/fixtures/local-ai-provider-cases.json`，不复制 WIP、不改变 006 T009 状态。（FR-001–FR-006；SC-001–SC-004）
+- [x] T001 核对最新 `Master`、实际 `HEAD`、worktree 状态和本轮实施授权，读取 `apps/screenpipe-app-tauri/scripts/dev-web.ts`、`lib/dev/{browser-engine-mock,browser-tauri-mock}.ts`、生产 Connections/凭据消费者及精确 key 构造器；查清全部调用方和测试仍与本方案一致。把代码 SHA、相关 diff、实际分支、模式门控和 fixture 来源记入 `specs/022-browser-development-loop-hardening/acceptance.md`；漂移时先同步本规格。按 `plan.md#validation-plan` 在任何源码修改前采集 Connections 与场景的改前浏览器证据，记录端口问题的日志/ASCII；固定与 T009 相同的场景、语言、视口和主题，停止自己的改前服务。只读重查 `git ls-tree HEAD -- specs/001-local-ai-provider-defaults/fixtures/local-ai-provider-cases.json`，不复制 WIP、不改变 006 T009 状态。（FR-001–FR-006；SC-001–SC-004）
 
 ## Phase 2: US1 — 独立页面端口（Priority: P1）
 

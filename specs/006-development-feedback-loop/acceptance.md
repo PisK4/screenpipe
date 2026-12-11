@@ -18,7 +18,7 @@
 | 依赖 | `apps/screenpipe-app-tauri` 下 `bun install --frozen-lockfile` 退出 0 |
 | 提交（rebase 后） | `8b2e4985a`（`feature/dev-feedback-browser-mock`，父提交 `b8eb8d0bf`） |
 
-实施与浏览器验收在 `85855f3a3` 基线上完成；代码与规格已提交为 `8b2e4985a`，并 rebase 到 `Master-2`（`b8eb8d0bf`）。rebase 后复跑定向 Vitest 6 files / **91 tests passed**（1.85s）与 `bun run typecheck`（退出 0）。
+实施与浏览器验收在 `85855f3a3` 基线上完成；代码与规格已提交为 `8b2e4985a`，并 rebase 到 `Master`（`b8eb8d0bf`）。rebase 后复跑定向 Vitest 6 files / **91 tests passed**（1.85s）与 `bun run typecheck`（退出 0）。
 
 ## A-DOC
 
@@ -99,7 +99,7 @@ bun x vitest run --config vitest.config.ts \
   lib/hooks/__tests__/settings-collection-normalization.test.ts
 ```
 
-结果：6 files / **91 tests passed**，退出 0，实测 **2.42s**（其中 `browser-tauri-mock.test.ts` 25 tests 720ms，`browser-runtime.test.ts` 22 tests 51ms）。rebase 到 `Master-2`（`b8eb8d0bf`）后用同一命令复跑：6 files / **91 tests passed**，1.85s，退出 0。
+结果：6 files / **91 tests passed**，退出 0，实测 **2.42s**（其中 `browser-tauri-mock.test.ts` 25 tests 720ms，`browser-runtime.test.ts` 22 tests 51ms）。rebase 到 `Master`（`b8eb8d0bf`）后用同一命令复跑：6 files / **91 tests passed**，1.85s，退出 0。
 
 覆盖：
 
@@ -169,7 +169,7 @@ bun x vitest run --config vitest.config.ts \
 | 001 产品断言 | — | — | — | 旧 Cloud 修复（T014）、失效选择/Chat 选择（T014/T015）、每日总结 consent/cancel/retry（T024）、隔离 launcher/重启/capture（T011、T033–T035） |
 | 原生构建/签名/Pi/录制 | — | — | — | 均属 001，本次未运行 |
 
-该切片经用户授权提交（`8b2e4985a`）并以 `--no-ff` 合入 `Master-2`；推送与发布仍未执行。
+该切片经用户授权提交（`8b2e4985a`）并以 `--no-ff` 合入 `Master`；推送与发布仍未执行。
 
 ## 证据文件
 
@@ -190,7 +190,7 @@ bun x vitest run --config vitest.config.ts \
 
 本节追加本次修复证据，前文保留为原交付版本的历史记录。
 
-- 基线：`14ea890dc43d45e0c4fb915ac1de60944f239783`（本次开始时的 `Master-2`，包含原合并 `08286a58e81548af019f8ffd01b9696dba984cc2`）。
+- 基线：`14ea890dc43d45e0c4fb915ac1de60944f239783`（本次开始时的 `Master`，包含原合并 `08286a58e81548af019f8ffd01b9696dba984cc2`）。
 - 工作区：`fix/sdd006-convergence`，位于独立的 `screenpipe-worktrees/sdd006-convergence`；带入本次 converge 追加的任务，不导入其他 worktree 的未提交实现。本节验收时修复尚未提交，实际文件与指纹见本节收尾记录。
 - 前置检查：显式设置 `SPECIFY_FEATURE_DIRECTORY=specs/006-development-feedback-loop`、`SPECIFY_FEATURE_NO_PERSIST=1` 运行 `check-prerequisites.sh --json --require-tasks --include-tasks`，退出 0；006 无 `checklists/`，无 `.specify/extensions.yml`。
 - 环境：复用主 checkout 已安装的 Bun/前端依赖；测试由本 worktree 的 Vitest 配置和源码执行。浏览器存储均为 jsdom 合成数据，不读取用户原生设置、Pi 配置或录制数据。
@@ -288,7 +288,7 @@ bun run typecheck
 
 ### 提交前复验（2026-11-19）
 
-用户随后授权将本轮四个文件提交并合入 `Master-2`。提交前核对本地 `Master-2` 仍为 `14ea890dc43d45e0c4fb915ac1de60944f239783`，与修复分支基线一致；源码及测试指纹未变。再次从同一 App 目录执行“最终定向回归与收尾”中的三条完整命令：
+用户随后授权将本轮四个文件提交并合入 `Master`。提交前核对本地 `Master` 仍为 `14ea890dc43d45e0c4fb915ac1de60944f239783`，与修复分支基线一致；源码及测试指纹未变。再次从同一 App 目录执行“最终定向回归与收尾”中的三条完整命令：
 
 | 检查 | 本次结果 |
 |---|---|

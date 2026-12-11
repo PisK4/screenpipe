@@ -1,7 +1,7 @@
 # Tasks: 搜索查询参数类型簇职责归位
 
 **Input**: `specs/112-search-query-types/spec.md`、`plan.md`、`evidence/investigation.md`
-**Baseline**: `6c181c37a`（本地 `Master-2`，111 登记后）
+**Baseline**: `6c181c37a`（本地 `Master`，111 登记后）
 **规则**: 两 Task 串行；每个 Task 完成即单独 commit，不攒批。
 
 ## Phase 1: User Story 1 - 既有 `GET /search` 与 `GET /search/keyword` 查询参数语义兼容

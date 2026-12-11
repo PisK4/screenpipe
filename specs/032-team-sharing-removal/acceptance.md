@@ -4,7 +4,7 @@
 
 # Acceptance: C07 团队分享与托管摘要删除
 
-**实施基线**：`Master-2@27ca93c21` → 分支 `feature/retire-c07-team-sharing`
+**实施基线**：`Master@27ca93c21` → 分支 `feature/retire-c07-team-sharing`
 **实施提交**：plan `d19caf2ce`、T1+T2 `901837232`（20 文件 +73/−1901）。
 
 ## 需求对应检查

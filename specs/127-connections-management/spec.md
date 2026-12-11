@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`f1e5b81c052977d53b0252209e8bb44f26bb3eb7`（126 登记后的本地 `Master-2`）；隔离 worktree `.claude/worktrees/feature+connections-management` 初始干净。主 checkout 既有 9 条 `docs/features` WIP 不属于本片。
+- **代码基线**：`f1e5b81c052977d53b0252209e8bb44f26bb3eb7`（126 登记后的本地 `Master`）；隔离 worktree `.claude/worktrees/feature+connections-management` 初始干净。主 checkout 既有 9 条 `docs/features` WIP 不属于本片。
 - **所属阶段**：工程结构重构，不改变本地全开放版产品能力。
 - **覆盖模块**：`crates/screenpipe-engine/src/connections_api.rs` 371–689 共 319 行连续块，目标为唯一新增产品源码、私有 `connections_api/management.rs`。
 - **来源与前序规格**：SDD 039 / R10、本轮当前源码和调用方调查、114–126 的私有子模块形状；复用 126 已核隔离 profile 与精确 99 项测试名单。

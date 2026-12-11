@@ -38,7 +38,7 @@ actor identity CRUD 与投影存取是可辨认的两个子职责，但目前由
 
 ## 本次窄合成运行
 
-原始输出：[`c141-storage-checks-02.log`](c141-storage-checks-02.log)。固定环境事实记录于日志开头：worktree 根、HEAD、分支、semantic.rs blob、与 Master-2 无漂移、Rust/Cargo 版本、显式环境和隔离策略。既有 `block v0.1.6` future-incompatibility warning 原样保留。
+原始输出：[`c141-storage-checks-02.log`](c141-storage-checks-02.log)。固定环境事实记录于日志开头：worktree 根、HEAD、分支、semantic.rs blob、与 Master 无漂移、Rust/Cargo 版本、显式环境和隔离策略。既有 `block v0.1.6` future-incompatibility warning 原样保留。
 
 | 命令 | 结果 |
 |---|---|

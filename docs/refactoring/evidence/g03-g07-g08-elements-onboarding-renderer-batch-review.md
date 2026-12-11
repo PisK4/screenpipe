@@ -3,7 +3,7 @@
 
 # G03/G07/G08 批次八：元素查询、onboarding 引擎启动与 Windows 覆盖层渲染职责复核
 
-基线：当前计划分支 HEAD `6a2acfebd`；产品树 `Master-2@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对，blob 均等于 queue 的 `current.blob`，`drift` 均为 `unchanged`。结论为 **C134 reviewed + refactor（仅有界切片计划，本批不建 spec/branch/worktree、不改产品代码）**，**C019 / C193 reviewed + keep**。本次是静态结构复核，未运行 Cargo、TypeScript、React、Vitest、Tauri、Windows、Direct2D/DirectWrite/WIC、真实 SQLite、App 或平台流程；三个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `6a2acfebd`；产品树 `Master@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对，blob 均等于 queue 的 `current.blob`，`drift` 均为 `unchanged`。结论为 **C134 reviewed + refactor（仅有界切片计划，本批不建 spec/branch/worktree、不改产品代码）**，**C019 / C193 reviewed + keep**。本次是静态结构复核，未运行 Cargo、TypeScript、React、Vitest、Tauri、Windows、Direct2D/DirectWrite/WIC、真实 SQLite、App 或平台流程；三个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 
@@ -72,7 +72,7 @@
 - 真实 SQLite/Hybrid、FTS、分页、episode 分组、迁移与并发读取均未验证；5 项文件内测试与 5 个集成文件为静态核对，acceptance 仍 not-run。
 - 纯搬运仍可能漏 helper/import 或改变测试模块路径；新模块必须保持方法可见性与固有 impl 路径不变。
 - 本批不建 spec/branch/worktree，不证明切分后可用；真实搜索与元素 API 行为 not-run。
-- 下一步：接手 Agent 从最新 `Master-2` 建独立 worktree，按上述边界实施并写 spec/验收；若出现反向依赖或非纯搬运，退回 keep。
+- 下一步：接手 Agent 从最新 `Master` 建独立 worktree，按上述边界实施并写 spec/验收；若出现反向依赖或非纯搬运，退回 keep。
 
 ## C019 `apps/screenpipe-app-tauri/components/onboarding/engine-startup.tsx` — reviewed + keep
 

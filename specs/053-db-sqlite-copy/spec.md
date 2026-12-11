@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`579ac9a1dcdc21740ab28a1a08996cde10ded1ca`，从当时最新本地Master-2创建独立worktree；开始时clean。主checkout其他会话的`docs/features/*` WIP不在本片。
+- **代码基线**：`579ac9a1dcdc21740ab28a1a08996cde10ded1ca`，从当时最新本地Master创建独立worktree；开始时clean。主checkout其他会话的`docs/features/*` WIP不在本片。
 - **所属阶段**：本地全开放版的行为保持结构重构，不增加采集或外发能力。
 - **覆盖模块**：`crates/screenpipe-db/src/storage/lifecycle.rs`中连续的两个块——`compact_candidate`与`live_index_bytes`（:1395-1459，含doc）以及`copy_sqlite`（:1687-1761，含doc）；目标为同一个私有`storage/sqlite_copy.rs`。`storage/mod.rs`只增加`mod sqlite_copy;`；`storage/maintenance.rs`只在import中增加`sqlite_copy`并把三处调用前缀由`lifecycle::`改为`sqlite_copy::`。
 - **来源与前序规格**：039研究`14b02b63481333ee5e86ba80f3468052b4eec810`；C145调查证据`docs/refactoring/evidence/g03-search-lifecycle-batch-review.md`；051/052已产品集成并各自登记，本片不重跑它们的证据。

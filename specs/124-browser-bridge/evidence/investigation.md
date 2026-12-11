@@ -1,7 +1,7 @@
 # R10 Browser extension bridge wrappers 局部调查
 
 - **日期**：2026-11-28
-- **基线**：`da0d9cf85`（本地 `Master-2`，123 登记后）
+- **基线**：`da0d9cf85`（本地 `Master`，123 登记后）
 - **文件**：`crates/screenpipe-engine/src/connections_api.rs`，3511 行。
 - **候选**：R10。本片处理 Browser extension bridge wrappers，不关闭 R10 或 039。
 

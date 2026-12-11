@@ -2,12 +2,12 @@
 
 **Feature Branch**: `feature/refactor-131-connections-store`
 **Created**: 2026-11-28
-**Status**: Implemented locally; pending Master-2 integration and independent ledger registration
+**Status**: Implemented locally; pending Master integration and independent ledger registration
 **Input**: 接续 SDD 039 的实际代码重构；仅集中连接存储与实例 key 规则，保持调用方、持久化、恢复与隐私合同。
 
 ## Baseline & Scope
 
-- **代码基线**：`4492fda0e5843d35d3439d11a218af69a917d572`，从本地 `Master-2` 创建的独立 worktree；父 `crates/screenpipe-connect/src/connections/mod.rs` 为 1415 行 / 49813 字节，blob `bf11d5efcebffe4c49a963f279ccbb9cbfffb930`，SHA-256 `74e6f07b3b2c1050f166e77e75700c599b0ae63dc337bbf05c83bb8889bec13e`。主 checkout 原九条 `docs/features` WIP 不属于本片，不读取其为已提交事实、不修改或暂存。
+- **代码基线**：`4492fda0e5843d35d3439d11a218af69a917d572`，从本地 `Master` 创建的独立 worktree；父 `crates/screenpipe-connect/src/connections/mod.rs` 为 1415 行 / 49813 字节，blob `bf11d5efcebffe4c49a963f279ccbb9cbfffb930`，SHA-256 `74e6f07b3b2c1050f166e77e75700c599b0ae63dc337bbf05c83bb8889bec13e`。主 checkout 原九条 `docs/features` WIP 不属于本片，不读取其为已提交事实、不修改或暂存。
 - **所属阶段**：本地全开放版的内部职责重构，不改变产品功能。
 - **覆盖模块**：仅上述父文件与新增私有 `connections/store.rs`。三原文块为 381–456（76 行）、488–529（42 行）、830–901（72 行），共 190 行，保持顺序。父新增 6 行接线后为 1231 行；子标准 header 4 行、父级导入 2 行、190 行正文减 1 个尾空行，共 195 行。只有五个原私有函数增加最小 `pub(super)`；其余原文保持，可逆恢复完整基线。
 - **来源与前序规格**：用户要求落地 SDD 039 及持续“继续”；129/130 已集成的局部、`docs/refactoring/evidence/c114-remaining-review.md` 是历史证据和本片职责依据，不是新的真人批准。此次在既有实施目标内推进已核实的最小切片。

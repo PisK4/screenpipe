@@ -1,7 +1,7 @@
 # Tasks: 搜索关键词端点 handler 职责归位
 
 **Input**: `specs/110-search-keyword-handler/spec.md`、`plan.md`、`evidence/investigation.md`
-**Baseline**: `26ab77b23`（本地 `Master-2`，109 登记后）
+**Baseline**: `26ab77b23`（本地 `Master`，109 登记后）
 **规则**: 两 Task 串行；每个 Task 完成即单独 commit，不攒批。
 
 ## Phase 1: User Story 1 - 既有 `/search/keyword` 分组与平铺结果兼容

@@ -4,7 +4,7 @@
 
 ## 1. 前置与安全环境
 
-1. 同步独立 worktree 到最新 Master-2，确认本轮编号仍唯一，记录实际 SHA/diff。当前同步曾被自动审批拒绝，没有成功；不能据此计划假定已同步。
+1. 同步独立 worktree 到最新 Master，确认本轮编号仍唯一，记录实际 SHA/diff。当前同步曾被自动审批拒绝，没有成功；不能据此计划假定已同步。
 2. 使用同一 native queue/sccache。缺失时报告 blocked，不运行裸 Cargo/Tauri 或覆盖 target/profile/cache。
 3. 实机使用合成桌面、独立签名身份与独立数据。原生 screen recording / Accessibility 权限要真实有效，不自动授予或清 TCC。
 4. 端口预检冲突即停止，不调用会终止占用者的 launcher，不影响现有用户录制。仅管理本次 fixture 和测试 App。

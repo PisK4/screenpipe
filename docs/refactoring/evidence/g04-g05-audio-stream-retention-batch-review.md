@@ -3,7 +3,7 @@
 
 # G04/G05 批次三十四：音频流抽象与本地保留策略职责复核
 
-基线：当前计划分支 HEAD `e0bf61bfadb913f86c091df04eb0b0a401680d6d`；产品树 `Master-2@8b303bf5f29833ea83ccabded2f23e56f2344635`（仅比 `e81e5e300` 多 048 docs/queue 勘误，产品代码不变）。两个路径由 `git hash-object` 与 `git rev-parse Master-2:<path>` 核对：C106/C169 的 queue `current.blob` 均等于工作树与 `Master-2`（C106 `dc86971f0cf634f2e0cf181356ab91b9d51e91ed`，C169 `3f15c9a161d16a5abdb11e275ad14a0068de4d60`），`drift` 均为 `unchanged`。结论为 **C106 / C169 reviewed + keep**。本次是静态结构复核，未运行 Cargo、音频设备、PulseAudio、CoreAudio/SCK、WASAPI、SQLite、后台保留任务或 App；两个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `e0bf61bfadb913f86c091df04eb0b0a401680d6d`；产品树 `Master@8b303bf5f29833ea83ccabded2f23e56f2344635`（仅比 `e81e5e300` 多 048 docs/queue 勘误，产品代码不变）。两个路径由 `git hash-object` 与 `git rev-parse Master:<path>` 核对：C106/C169 的 queue `current.blob` 均等于工作树与 `Master`（C106 `dc86971f0cf634f2e0cf181356ab91b9d51e91ed`，C169 `3f15c9a161d16a5abdb11e275ad14a0068de4d60`），`drift` 均为 `unchanged`。结论为 **C106 / C169 reviewed + keep**。本次是静态结构复核，未运行 Cargo、音频设备、PulseAudio、CoreAudio/SCK、WASAPI、SQLite、后台保留任务或 App；两个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

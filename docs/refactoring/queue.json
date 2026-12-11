@@ -6924,7 +6924,7 @@
         "baseline": "e7203685b6f933116be7a5f9f825b653c775f163",
         "blob": "f0266289a589bf955aeea2952fa25974b14ae7a1",
         "drift": "modified",
-        "drift_note": "blob按README口径保留比较时点e720值；129集成后connections/mod.rs实际为83f5207aaa61211f20369fa5de930d3aef2028be（1590行），新增私有connections/client.rs为a31a5280b79f2e2644d12a89d289e5a6fddab0f8（96行）。129仅归位客户端五函数。130再归位上下文渲染的151+27两块后，父实际为bf11d5efcebffe4c49a963f279ccbb9cbfffb930（1415行），新私有connections/context.rs为0747c52f530d710c8aeb4bc5553c32f01086d132（183行）；三行接线、零可见性变化，原imports/provider/trait/类型/注册/存储/manager/其余helper/tests/caller与129 client不动。2026-11-28在b5f5c7fcd基线完成全1415行静态职责复核，报告docs/refactoring/evidence/c114-remaining-review.md；存储/SecretStore组合是唯一建议再评估的独立职责簇。131已在4492fda0e基线完成存储/实例规则局部迁移，Master-2集成为eb0c7917a63655e13cb28e7d08821fd306de2d2b，当前父1231行、私有store.rs 195行；顶层状态仍pending/undecided/not-started/not-run/not-integrated，不按行数强拆。"
+        "drift_note": "blob按README口径保留比较时点e720值；129集成后connections/mod.rs实际为83f5207aaa61211f20369fa5de930d3aef2028be（1590行），新增私有connections/client.rs为a31a5280b79f2e2644d12a89d289e5a6fddab0f8（96行）。129仅归位客户端五函数。130再归位上下文渲染的151+27两块后，父实际为bf11d5efcebffe4c49a963f279ccbb9cbfffb930（1415行），新私有connections/context.rs为0747c52f530d710c8aeb4bc5553c32f01086d132（183行）；三行接线、零可见性变化，原imports/provider/trait/类型/注册/存储/manager/其余helper/tests/caller与129 client不动。2026-11-28在b5f5c7fcd基线完成全1415行静态职责复核，报告docs/refactoring/evidence/c114-remaining-review.md；存储/SecretStore组合是唯一建议再评估的独立职责簇。131已在4492fda0e基线完成存储/实例规则局部迁移，Master集成为eb0c7917a63655e13cb28e7d08821fd306de2d2b，当前父1231行、私有store.rs 195行；顶层状态仍pending/undecided/not-started/not-run/not-integrated，不按行数强拆。"
       },
       "investigation": {
         "status": "pending",
@@ -7690,7 +7690,7 @@
         "C119完整职责reviewed；045事件转换和046 catalog均局部passed并集成，但不能替代完整候选验收，顶层not-started/not-run/not-integrated保守保留",
         "真实ACP/模型/凭据/Keychain、完整terminal/故障/资源/PII链、OS权限、App native、Windows/Linux、pin1.94与负载性能未执行；PATH查询可启动login shell，install_status只编译未运行；043 native前置仍blocked",
         "046新增cloud_provider_base_url unused-import warning来自按合同保留的父public re-export，未删入口或抑制warning，不宣称warning-free或-D warnings通过；既有block future-incompat warning保留",
-        "045于d253008a0fd9a1093f73189294b41c08653c64ac、046于fb7a26968965b02418866329c01608cdba88f2ed分别合入Master-2；045来源与完整调查版本不覆盖，046产品blob另记additional_slices；13既有pointer保持，登记worktree新增后集合14。不push/install/delete worktree"
+        "045于d253008a0fd9a1093f73189294b41c08653c64ac、046于fb7a26968965b02418866329c01608cdba88f2ed分别合入Master；045来源与完整调查版本不覆盖，046产品blob另记additional_slices；13既有pointer保持，登记worktree新增后集合14。不push/install/delete worktree"
       ],
       "next": "046已完成两Task独立提交、同组80→80与verify/review，并no-ff集成；本次仅补独立docs总控登记，之后从最新总账选择下一可执行独立候选调查。保留其他生命周期owner与C119-B1..6；整体候选not-run及043 blocked不变，不再创建重复catalog SDD"
     },
@@ -8097,7 +8097,7 @@
       "risks": [
         "App原生caller编译与通知持久化故障测试仍blocked；不得将core/engine/connect通过外推为整片passed",
         "三个App文件整文件rustfmt对基线也失败，本次调用行无新格式差异；Windows/Linux、网络盘、真实I/O故障与掉电未运行",
-        "未集成到Master-2；不push/安装/删除worktree"
+        "未集成到Master；不push/安装/删除worktree"
       ],
       "next": "T002原生App编译/指定通知故障测试仍必需；官方机器级sccache按完整worktree bases可用后只通过bun run test:tauri重试，阻塞期间继续独立职责候选"
     },
@@ -9014,7 +9014,7 @@
         "sqlite_architecture_invariants_test.rs:75-97 按文件路径断言 maintenance.rs/setup.rs 文本；边界必须避开它（repair 拒绝语留在 maintenance，RESTART 只在 setup 一次），否则测试会红。",
         "本批未建 spec/branch/worktree，implementation 仍 not-started；切分后可用性未证明。"
       ],
-      "next": "056删除/保留组已局部交付，不重做或重跑历史runner。后续从最新Master-2独立评估剩余raw SQL、云上传死面与健康维护职责；B1..B12不在结构片修复，云上传死面不擅删，顶层状态不提升。"
+      "next": "056删除/保留组已局部交付，不重做或重跑历史runner。后续从最新Master独立评估剩余raw SQL、云上传死面与健康维护职责；B1..B12不在结构片修复，云上传死面不擅删，顶层状态不提升。"
     },
     {
       "id": "C137",
@@ -9126,7 +9126,7 @@
         "切分可能漏 import 或改变遗留 note 顺序；切片要求纯搬移，公开面与 caller 零变化。",
         "055与132已各自局部验收/集成，不能累加为C137完整验收；历史调查中的直接测试数为静态计数，完整候选仍not-run/not-integrated，剩余生命周期/日历身份待独立复核。"
       ],
-      "next": "055转录桥与132结束上下文均已局部交付，不重做或重跑历史runner。后续从最新Master-2独立复核剩余876行会议行生命周期/日历身份的caller、helper、测试与结构收益；大而内聚可keep，不为行数拆分，不因两个局部提升C137顶层验收/集成状态。",
+      "next": "055转录桥与132结束上下文均已局部交付，不重做或重跑历史runner。后续从最新Master独立复核剩余876行会议行生命周期/日历身份的caller、helper、测试与结构收益；大而内聚可keep，不为行数拆分，不因两个局部提升C137顶层验收/集成状态。",
       "additional_slices": [
         {
           "spec": "specs/132-meeting-end-context",
@@ -15935,7 +15935,7 @@
         "未运行 Cargo/SCK/CG/DB/App；27 项测试为静态计数，acceptance 仍 not-run；切片 implementation 仍 not-started。",
         "纯搬运可能漏 #[cfg(test)] 包装、monitor_backstop cfg_attr、debug 加速档或 e2e/ui_recorder 路径，产生 dead_code/unused 或行为差异。",
         "验收 cargo test -p screenpipe-engine vision_manager 可能受平台采集/DB 前置影响；若不可用记 blocked，不得写成通过。",
-        "本批未建 spec/branch/worktree；切片由接手 Agent 从最新 Master-2 建独立 worktree 实施，公开接口零变化。"
+        "本批未建 spec/branch/worktree；切片由接手 Agent 从最新 Master 建独立 worktree 实施，公开接口零变化。"
       ],
       "next": "057 clock-free watchdog纯策略已局部交付，不重做或重跑历史runner；剩余I/O编排须独立复核，不按行数拆分。043/C125必需native保持blocked、不重试，不以局部通过提升完整候选状态。"
     },
@@ -17249,7 +17249,7 @@
       "integration": {
         "status": "integrated",
         "commit": "66e3ad351aded157f4e97241fcfe5f9654cb54fe",
-        "branch": "Master-2",
+        "branch": "Master",
         "verified_tree": "3aca427eb674f80977525af4fd2bce9ffcd223aa",
         "evidence": [
           "docs/refactoring/evidence/semantic-six-review.md",
@@ -17260,7 +17260,7 @@
         "结构结论与窄合成不是完整功能/安全/真实平台验收",
         "行为线索只登记，不在结构片修复；详细保留代价及未覆盖分支见semantic-six-review"
       ],
-      "next": "044分类seam已本地合入Master-2；保留解析owner及行为线索，继续其它pending；一个切片承接两候选，不新增候选"
+      "next": "044分类seam已本地合入Master；保留解析owner及行为线索，继续其它pending；一个切片承接两候选，不新增候选"
     },
     {
       "id": "C211",
@@ -17567,7 +17567,7 @@
       "integration": {
         "status": "integrated",
         "commit": "66e3ad351aded157f4e97241fcfe5f9654cb54fe",
-        "branch": "Master-2",
+        "branch": "Master",
         "verified_tree": "3aca427eb674f80977525af4fd2bce9ffcd223aa",
         "evidence": [
           "docs/refactoring/evidence/semantic-six-review.md",
@@ -17578,7 +17578,7 @@
         "结构结论与窄合成不是完整功能/安全/真实平台验收",
         "行为线索只登记，不在结构片修复；详细保留代价及未覆盖分支见semantic-six-review"
       ],
-      "next": "044分类seam已本地合入Master-2；保留解析owner及行为线索，继续其它pending；一个切片承接两候选，不新增候选"
+      "next": "044分类seam已本地合入Master；保留解析owner及行为线索，继续其它pending；一个切片承接两候选，不新增候选"
     },
     {
       "id": "C215",
@@ -17750,7 +17750,7 @@
           "b2711599cfbbdcc69a6e2291426248e0395b7920:specs/041-mcp-client-responsibilities/acceptance.md",
           "b2711599cfbbdcc69a6e2291426248e0395b7920:specs/041-mcp-client-responsibilities/evidence/t003-regression.log",
           "19文件118条、typecheck/build/verify:pack/原块assert exit0；合成隔离、非真实平台认证",
-          "docs/refactoring/integration-2026-11-26.md：合成集成树0af12dfe实跑通过；Master-2 09be497d2cb41beea665017f0088b677ca5da096 tree一致"
+          "docs/refactoring/integration-2026-11-26.md：合成集成树0af12dfe实跑通过；Master 09be497d2cb41beea665017f0088b677ca5da096 tree一致"
         ]
       },
       "task_commits": [
@@ -17770,18 +17770,18 @@
       "integration": {
         "status": "integrated",
         "commit": "09be497d2cb41beea665017f0088b677ca5da096",
-        "branch": "Master-2",
+        "branch": "Master",
         "verified_tree": "d0adf7f9f5c3943da646839293c6db0cb6fe3f74",
         "evidence": [
           "docs/refactoring/integration-2026-11-26.md",
-          "Master-2合并后clean；完整tree与隔离实测树一致；不是主checkout依赖/运行验收"
+          "Master合并后clean；完整tree与隔离实测树一致；不是主checkout依赖/运行验收"
         ]
       },
       "risks": [
         "真实CLI/keychain/Windows/Linux认证未运行；平台候选仅mock",
         "B06保留；已本地集成但未push/安装；pack仍依既有规则包含源码"
       ],
-      "next": "已本地合入Master-2；保留合成验收边界与B06，不重做已通过实现，继续其他候选"
+      "next": "已本地合入Master；保留合成验收边界与B06，不重做已通过实现，继续其他候选"
     },
     {
       "id": "R20",
@@ -18067,8 +18067,8 @@
         "evidence": [
           "feature/workflow-ui-responsibilities:5a38e9c2b350b271f7356bcea108903e80b27fb1:specs/040-workflow-ui-responsibilities/acceptance.md",
           "T001-T003回归139条、两宿主type/build、Desktop Browser Mock与结构审查通过；042 F01工具对040实际HEAD完成22项editor双基线验收",
-          "历史040片内验收时R16/042尚未集成；2026-11-26二者经同一集成树复验后合入Master-2，保留原始片内证据",
-          "docs/refactoring/integration-2026-11-26.md：合成集成树0af12dfe实跑通过；Master-2 09be497d2cb41beea665017f0088b677ca5da096 tree一致"
+          "历史040片内验收时R16/042尚未集成；2026-11-26二者经同一集成树复验后合入Master，保留原始片内证据",
+          "docs/refactoring/integration-2026-11-26.md：合成集成树0af12dfe实跑通过；Master 09be497d2cb41beea665017f0088b677ca5da096 tree一致"
         ]
       },
       "task_commits": [
@@ -18096,11 +18096,11 @@
       "integration": {
         "status": "integrated",
         "commit": "09be497d2cb41beea665017f0088b677ca5da096",
-        "branch": "Master-2",
+        "branch": "Master",
         "verified_tree": "d0adf7f9f5c3943da646839293c6db0cb6fe3f74",
         "evidence": [
           "docs/refactoring/integration-2026-11-26.md",
-          "Master-2合并后clean；完整tree与隔离实测树一致；不是主checkout依赖/运行验收"
+          "Master合并后clean；完整tree与隔离实测树一致；不是主checkout依赖/运行验收"
         ]
       },
       "risks": [
@@ -18108,7 +18108,7 @@
         "042工具未接入CI，未来UI变化需重跑",
         "已本地集成不代表用户App已安装更新；主checkout依赖副本需单独刷新后才能运行"
       ],
-      "next": "040与042已本地合入Master-2；保留B07独立线索及工具未接CI风险，继续其他独立候选"
+      "next": "040与042已本地合入Master；保留B07独立线索及工具未接CI风险，继续其他独立候选"
     },
     {
       "id": "C220",
@@ -18186,13 +18186,13 @@
         "fix/workflow-editor-eval:ff262ad360b8d0c1f98565bf323438f9f79df93d:specs/042-workflow-editor-eval/acceptance.md",
         "最终工具SHA256：eval-workflow-editor.cjs=1432795582a3a8e1bc9f42c46cc912d8ca5077cc80094935f533f2f9ce1d5841；editor-eval-isolation.cjs=d4924e56797805e3f24e974cacfa76c6221ca12b1553b37248ee328c8dd95080",
         "e720基线1431与040 HEAD 8217f9b0 1432均exit0；22项editor检查、主/legacy/touch异常与网络审计通过；产品/fixture/manifest/lock无差异",
-        "docs/refactoring/integration-2026-11-26.md：最终集成树22项editor与隔离2项重跑exit0，Master-2已合入"
+        "docs/refactoring/integration-2026-11-26.md：最终集成树22项editor与隔离2项重跑exit0，Master已合入"
       ],
-      "next": "040:T004已独立完成并于2026-11-26随042工具合入Master-2；保留原test:editor caller、更新其同路径工具内容，无需改package.json；工具未接CI，未来UI变化需重跑",
+      "next": "040:T004已独立完成并于2026-11-26随042工具合入Master；保留原test:editor caller、更新其同路径工具内容，无需改package.json；工具未接CI，未来UI变化需重跑",
       "integration": {
         "status": "integrated",
         "commit": "09be497d2cb41beea665017f0088b677ca5da096",
-        "branch": "Master-2",
+        "branch": "Master",
         "evidence": [
           "docs/refactoring/integration-2026-11-26.md"
         ]

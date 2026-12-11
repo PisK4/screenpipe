@@ -3,7 +3,7 @@
 
 # G06 批次二十六：原生 skills 与 AI 工具自动连接职责复核
 
-基线：当前计划分支 HEAD `2c7597cdcc3024b960622f5594930e293a3c4bc0`；产品树 `Master-2@8b303bf5f29833ea83ccabded2f23e56f2344635`（仅比 `e81e5e300` 多 048 docs/queue 勘误，产品代码不变）。C073 路径由 `git hash-object` 与 `git ls-tree Master-2` 核对：queue `current.blob` 等于工作树与 `Master-2`，`drift` 为 `unchanged`。结论为 **C073 reviewed + refactor**，已写出有界切片计划。本次是静态结构复核，未运行 Cargo、Tauri、App、绑定生成、文件系统或任何真实 AI 工具配置；候选 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `2c7597cdcc3024b960622f5594930e293a3c4bc0`；产品树 `Master@8b303bf5f29833ea83ccabded2f23e56f2344635`（仅比 `e81e5e300` 多 048 docs/queue 勘误，产品代码不变）。C073 路径由 `git hash-object` 与 `git ls-tree Master` 核对：queue `current.blob` 等于工作树与 `Master`，`drift` 为 `unchanged`。结论为 **C073 reviewed + refactor**，已写出有界切片计划。本次是静态结构复核，未运行 Cargo、Tauri、App、绑定生成、文件系统或任何真实 AI 工具配置；候选 acceptance 仍 not-run。
 
 ## 范围与证据级别
 
@@ -66,4 +66,4 @@
 **风险与下一步**
 
 - 未运行 Cargo/Tauri/绑定生成/真实 agent 配置写入；命令收集机制只通过依赖源码与既有嵌套模块先例核对，`bindings:check` 与两簇测试筛选必须由实施者实跑。14 项测试为静态计数，acceptance 仍 not-run。
-- 搬移可能漏 import、改变测试模块路径或触碰 `src-tauri/gen/schemas/` 生成噪声；`skills::tests` 与 `skills::auto_connect::tests` 必须分别计数。B1..B12 不在本项顺手修；接收 Agent 从最新 `Master-2` 建独立 worktree，若出现非纯搬运 diff 或需要改公开面即退回 keep。
+- 搬移可能漏 import、改变测试模块路径或触碰 `src-tauri/gen/schemas/` 生成噪声；`skills::tests` 与 `skills::auto_connect::tests` 必须分别计数。B1..B12 不在本项顺手修；接收 Agent 从最新 `Master` 建独立 worktree，若出现非纯搬运 diff 或需要改公开面即退回 keep。

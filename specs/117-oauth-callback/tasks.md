@@ -6,7 +6,7 @@
 
 ## Phase 2: 机械迁移与验收（T002）
 
-- [ ] T002 [US1] 运行 `write`（父 5579→5434 行、子 158 行）、`after`（99 passed）、`verify`；写 acceptance.md 并提交；`--no-ff` 合入 `Master-2`。
+- [ ] T002 [US1] 运行 `write`（父 5579→5434 行、子 158 行）、`after`（99 passed）、`verify`；写 acceptance.md 并提交；`--no-ff` 合入 `Master`。
 
 ## Dependencies
 

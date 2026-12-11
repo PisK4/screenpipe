@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`7cce46262d8c50968446ffca3e4640a762dd7288`，包含截至 F6b 的 UI 切片和最新 `Master-2`。
+- **代码基线**：`7cce46262d8c50968446ffca3e4640a762dd7288`，包含截至 F6b 的 UI 切片和最新 `Master`。
 - **覆盖页面**：Ask/聊天（F3）、活动/回看（F4）、会议（F5）、Pipes（F6a）、连接（F6b）。
 - **覆盖入口和测试**：聊天 `ChatInspectorPanel`；活动 `ActivityLedger`；会议 `MeetingContextToggle`、`MeetingChatPanel`；自动化 `PipeDetailViewport`；连接 `ConnectionDetailViewport`；对应现有组件测试与 README 的 `dev:web` 浏览器 mock。
 - **目标合同**：桌面显示/隐藏保留当前对象、详情内容和输入草稿；窄窗起始时详情关闭，可由当前页面入口打开；适用的浮层可由关闭按钮或 Escape 关闭并归还焦点。各页面继续遵循自身既有呈现模式，不强行统一成同一种 Dialog。

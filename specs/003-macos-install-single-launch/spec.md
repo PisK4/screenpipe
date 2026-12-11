@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`9bd43b6d5d86c74d7fad4e824b6722838153dfda`（Master-2）。独立 worktree 开始时干净；主 checkout 的视觉指南和 Provider 计划改动不属于本轮。
+- **代码基线**：`9bd43b6d5d86c74d7fad4e824b6722838153dfda`（Master）。独立 worktree 开始时干净；主 checkout 的视觉指南和 Provider 计划改动不属于本轮。
 - **所属阶段**：本地全开放版的开发安装可靠性。
 - **覆盖模块**：`apps/screenpipe-app-tauri/scripts/install-local-macos.ts` 及测试、`src-tauri/src/process_exit.rs` 中共用 macOS 更新交接 helper、`docs/macos-dev-builds.md`。
 - **来源与前序规格**：本次用户反馈；基线中的安装、manual_handoff 和 updater 调用链。独立于 001 Provider 与 002 AX 规格。

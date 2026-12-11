@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`fdd98163598ebec3daca98b91fa546d3e6127df9`（本地 `Master-2`，092 登记后）；`crates/screenpipe-engine/src/routes/frames.rs` 为 292 行、blob `385eb5b9ab692387b7402dbcb89c314978421cef`；四个既有子模块保持基线字节。
+- **代码基线**：`fdd98163598ebec3daca98b91fa546d3e6127df9`（本地 `Master`，092 登记后）；`crates/screenpipe-engine/src/routes/frames.rs` 为 292 行、blob `385eb5b9ab692387b7402dbcb89c314978421cef`；四个既有子模块保持基线字节。
 - **所属阶段**：本地全开放版的工程结构整理；候选 C174 的第六个局部切片（075/088/091/092）。
 - **覆盖模块**：`screenpipe-engine` 非图片帧端点——next-valid、metadata、OCR 文本响应/查询类型与两个默认值辅助。
 - **来源与前序规格**：039 历史研究 `14b02b63481333ee5e86ba80f3468052b4eec810`、总控 C174；沿用私有子模块布局。

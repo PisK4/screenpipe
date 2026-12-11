@@ -2,7 +2,7 @@
 
 ## 基线、授权与当前状态
 
-- 实施基线：`e7203685b6f933116be7a5f9f825b653c775f163`，本地Master-2；index blob `ed040b067a5071f076905a70786fa50112f7149e`。
+- 实施基线：`e7203685b6f933116be7a5f9f825b653c775f163`，本地Master；index blob `ed040b067a5071f076905a70786fa50112f7149e`。
 - 分支/worktree：`feature/mcp-client-responsibilities` / `.claude/worktrees/feature+mcp-client-responsibilities`。
 - 平台：macOS arm64，Node24.19.0/Bun1.4.4，Vitest4.0.18/TS5.9.3。
 - 只有合成temp HOME/fixture key/loopback；不运行真实认证CLI、真实引擎/录制、模型/外部业务，不安装/push/merge/清理worktree。
@@ -126,4 +126,4 @@ git diff --exit-code -- src/generated/bundled-skills.ts package.json bun.lock
 
 ## 任务提交与集成
 
-T001=`fa47ddb35ea55dae39badd077ac3fe1272b238a3`；T002=`6616d5688df39334e6327735c58d4846733ab92c`；T003与本记录同行提交，其SHA由总控下一提交记录，不虚构自身SHA。全部not-integrated，没有修改Master-2或运行App。日志仅去除ANSI颜色与末尾空行，结果内容不变。
+T001=`fa47ddb35ea55dae39badd077ac3fe1272b238a3`；T002=`6616d5688df39334e6327735c58d4846733ab92c`；T003与本记录同行提交，其SHA由总控下一提交记录，不虚构自身SHA。全部not-integrated，没有修改Master或运行App。日志仅去除ANSI颜色与末尾空行，结果内容不变。

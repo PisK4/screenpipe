@@ -1,7 +1,7 @@
 # Feature Specification: UI 录制配置职责归位
 
 **Feature Branch**: `feature/refactor-084-ui-config`
-**Baseline**: `f8f9d8e3f6e720cf69f01c163a27c9193f52e099`（本地 `Master-2`）
+**Baseline**: `f8f9d8e3f6e720cf69f01c163a27c9193f52e099`（本地 `Master`）
 **Candidate**: C187 `crates/screenpipe-engine/src/ui_recorder.rs`（局部切片）
 
 ## 背景

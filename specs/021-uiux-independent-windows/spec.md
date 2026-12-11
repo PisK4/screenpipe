@@ -14,7 +14,7 @@ description: "SDD 008 F9 独立窗口、浏览器侧栏与快捷键收尾核对"
 
 ## Baseline & Scope
 
-- **当前实施基线**：`a372d9e79674da78712b9a6127280017608b80ee`（`Master-2`，已合入 SDD 007/022）；适用范围见 [Master-2 收敛计划](../008-uiux-design-system-refresh/implementation-master2.md)。
+- **当前实施基线**：`a372d9e79674da78712b9a6127280017608b80ee`（`Master`，已合入 SDD 007/022）；适用范围见 [Master 收敛计划](../008-uiux-design-system-refresh/implementation-master2.md)。
 - **核对入口**：`apps/screenpipe-app-tauri/app/notification-panel/layout.tsx`、`app/shortcut-reminder/layout.tsx`、`components/browser-sidebar.tsx` 及其调用方和现存测试。SDD 007 在 `f49a8e070` 删除了主界面 `ShortcutGuide` 和对应测试；不恢复该入口，快捷提醒独立窗口仍在范围内。
 - **相关 UI 改动**：F1 根布局/字体类与 BrowserSidebar 通用图标焦点样式。不能将 Chromium/jsdom 结果说成真实原生验证。
 - **目标**：核对透明背景、字体覆盖、窗口布局/快捷键状态所有权和焦点样式；只有发现本切片实际必要的代码缺陷才改源码，并使用指定的原生流程验证触及的 WebView 边界。

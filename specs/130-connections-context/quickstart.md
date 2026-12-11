@@ -55,6 +55,6 @@ cargo test --offline --locked -p screenpipe-connect -p screenpipe-engine --lib -
 
 ## 集成及限制
 
-本地no-ff后核双父/tree/精确路径/产品/WIP，干净且已合并才非force移除源worktree，保留branch；独立登记不回填历史spec。集成后历史runner绑定已失效，不在Master-2重跑。
+本地no-ff后核双父/tree/精确路径/产品/WIP，干净且已合并才非force移除源worktree，保留branch；独立登记不回填历史spec。集成后历史runner绑定已失效，不在Master重跑。
 
 不push/PR/发布/安装、不真实服务/TLS/凭据/Keychain/活动/录制、不App/native/多平台/性能；043blocked不重试。空配置/失败/全部编码和ICS分支非全面直接覆盖；本局部passed不关闭完整C114或039。

@@ -9,7 +9,7 @@
 
 **reviewed + keep**。这是嵌入并单文件部署的可执行产物，不是仅供仓库内import的普通源码。当前内部有工具定义、连接富化、HTTP parity和transport等可分离职责；keep并不否认这些seam，而是文件化将同时改变staging/启动/cwd/旧副本兼容合同，不能只拆JS而遗漏运行时。未见当前caller必须重复这些状态/transport逻辑的证据，本轮不为1394行另立源码切片。宽工具面与移植规则维护成本明确保留，候选整体acceptance仍not-run。
 
-调查cwd为044干净`a1331d045786c303c4f43dbcf0a8fa6515ee6281`；实际JS测试在已有隔离依赖的integration worktree，HEAD=`d0adf7f9f5c3943da646839293c6db0cb6fe3f74`，运行前后clean。脚本、测试、fixed-date、Vitest config/setup、Bun测试分类器、App manifest/lock共8文件逐字匹配当时`Master-2@3ce6e0e4847296881680dbcc5ab8e5a5491ddb37`。跨树静态匹配不等同主checkout或真实ACP运行验收。
+调查cwd为044干净`a1331d045786c303c4f43dbcf0a8fa6515ee6281`；实际JS测试在已有隔离依赖的integration worktree，HEAD=`d0adf7f9f5c3943da646839293c6db0cb6fe3f74`，运行前后clean。脚本、测试、fixed-date、Vitest config/setup、Bun测试分类器、App manifest/lock共8文件逐字匹配当时`Master@3ce6e0e4847296881680dbcc5ab8e5a5491ddb37`。跨树静态匹配不等同主checkout或真实ACP运行验收。
 
 ## 单文件部署Interface与caller
 

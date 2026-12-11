@@ -11,7 +11,7 @@
 [fork-audit/REMAINING-WORK.md](fork-audit/REMAINING-WORK.md) §0 的定案，翻译成可直接执行的删除/改造步骤。
 方向已裁决，本文只解决"怎么动、先动哪个、哪些不能动"。
 
-基线 `Master-2@201291bc4`。**动码前必须按当时 HEAD 重新定位行号**——本文行号全部对应上述基线。
+基线 `Master@201291bc4`。**动码前必须按当时 HEAD 重新定位行号**——本文行号全部对应上述基线。
 
 ---
 
@@ -311,8 +311,8 @@ actionlint .github/workflows/release-app.yml .github/workflows/linux-appimage-sm
 
 1. **绝不 `git reset`、force push、改写他人提交。**
 2. 每完成一个 Task 立即单独 commit（仓库规矩，见 `AGENTS.md`）。
-3. 每个切片独立 worktree：`feature/retirement-<切片>` 或 `fix/retirement-<切片>`，从最新 `Master-2` 起。
-4. 合回 `Master-2` 用 `--no-ff`。
+3. 每个切片独立 worktree：`feature/retirement-<切片>` 或 `fix/retirement-<切片>`，从最新 `Master` 起。
+4. 合回 `Master` 用 `--no-ff`。
 5. 新增注释用中文；不翻译既有英文注释。
 6. **不 push**（用户未要求）。
 7. 原生构建/测试前置 `PATH="$HOME/.rustup/toolchains/stable-<arch>/bin:$PATH"`；`src-tauri` 不在 workspace，只用封装脚本。

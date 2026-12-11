@@ -4,7 +4,7 @@
 
 ## 环境与基线
 
-- 基线：`b159f590631d72ba1ba8820f490dd35e833139b9`（本地 `Master-2`），源 blob `d13b73a0309eb5c12f3ea8e5dce15ae8e99e50cd`。
+- 基线：`b159f590631d72ba1ba8820f490dd35e833139b9`（本地 `Master`），源 blob `d13b73a0309eb5c12f3ea8e5dce15ae8e99e50cd`。
 - 分支/worktree：`feature/refactor-079-ui-recorder-trigger` / `.claude/worktrees/feature+ui-recorder-trigger`。
 - 工具链：stable rustc/cargo 1.98。
 - 测试命令：`cargo test --offline --locked -p screenpipe-engine --lib ui_recorder:: -- --test-threads=1`。

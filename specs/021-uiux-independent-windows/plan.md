@@ -2,7 +2,7 @@
 
 **Branch**: `feature/sdd008-master2` | **Date**: 2026-11-21 | **Spec**: [spec.md](spec.md)
 
-**代码基线**：`a372d9e79674da78712b9a6127280017608b80ee`（`Master-2`）。 [历史验收](acceptance.md) 保留旧分支及基线。
+**代码基线**：`a372d9e79674da78712b9a6127280017608b80ee`（`Master`）。 [历史验收](acceptance.md) 保留旧分支及基线。
 
 ## Callers and Ownership
 

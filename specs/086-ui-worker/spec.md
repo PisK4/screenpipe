@@ -1,7 +1,7 @@
 # Feature Specification: UI 录制 worker 职责归位
 
 **Feature Branch**: `feature/refactor-086-ui-worker`
-**Baseline**: `fa6b8fe406a6a6f87d1a0d52933e43834fd8e487`（本地 `Master-2`）
+**Baseline**: `fa6b8fe406a6a6f87d1a0d52933e43834fd8e487`（本地 `Master`）
 **Candidate**: C187 `crates/screenpipe-engine/src/ui_recorder.rs`（局部切片）
 
 ## 背景

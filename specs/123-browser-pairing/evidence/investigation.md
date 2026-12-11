@@ -1,7 +1,7 @@
 # R10 Browser extension pairing 路由局部调查
 
 - **日期**：2026-11-28
-- **基线**：`4d63a1000`（本地 `Master-2`，122 登记后）
+- **基线**：`4d63a1000`（本地 `Master`，122 登记后）
 - **文件**：`crates/screenpipe-engine/src/connections_api.rs`，3614 行。
 - **候选**：R10。本片处理 Browser extension pairing 路由，不关闭 R10 或 039。
 

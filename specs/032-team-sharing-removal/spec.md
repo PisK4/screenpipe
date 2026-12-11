@@ -11,7 +11,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`Master-2@38c5fe337`。
+- **代码基线**：`Master@38c5fe337`。
 - **所属阶段**：本地全开放版（切片④；前置：026–031 合并）。
 - **覆盖模块**（实施时按当时 HEAD 重新定位）：
   - `apps/screenpipe-app-tauri/lib/hooks/use-team.ts`、`lib/team-pipes.ts`

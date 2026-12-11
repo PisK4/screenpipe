@@ -84,4 +84,4 @@
 
 ## Post-Integration
 
-局部通过后按既有授权 `--no-ff` 合入 Master-2，移除 worktree、保留分支；另做独立总账登记。C071 顶层状态不提升。
+局部通过后按既有授权 `--no-ff` 合入 Master，移除 worktree、保留分支；另做独立总账登记。C071 顶层状态不提升。

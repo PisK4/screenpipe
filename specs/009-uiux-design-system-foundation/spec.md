@@ -10,7 +10,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`3ce2c16a2d0ab7ba23238283e2e1105698ad9a13`，本次 WorkTree 起点；与 SDD 008 的规划基线 `ae90fc63d19ea45a1c247cd04be1079a7f78d400` 不同，实施判断以当前基线源码为准。集成分支在本地可用，远端没有 `Master-2` 引用。
+- **代码基线**：`3ce2c16a2d0ab7ba23238283e2e1105698ad9a13`，本次 WorkTree 起点；与 SDD 008 的规划基线 `ae90fc63d19ea45a1c247cd04be1079a7f78d400` 不同，实施判断以当前基线源码为准。集成分支在本地可用，远端没有 `Master` 引用。
 - **所属阶段**：本地个人版桌面 App 的前端视觉基础；不改变运行行为。
 - **覆盖模块**：`docs/DESIGN.md`、`docs/VISION.md`、`apps/screenpipe-app-tauri/app/`、`components/ui/`、开发用控件陈列和相关测试。
 - **来源与前序规格**：`specs/008-uiux-design-system-refresh/{spec.md,plan.md,roadmap.md,contracts/design-system.md,quickstart.md}`；该轮约定 F1 先建立共享规则和控件合同。

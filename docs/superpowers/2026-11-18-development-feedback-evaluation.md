@@ -3,7 +3,7 @@
 
 # 开发反馈效率评估
 
-日期：2026-11-18。调查与运行基线：`Master-2@ef68cc116e842bf1513685231f5ffdcc05c2d0a7`。独立评估分支：`feature/dev-feedback-evaluation`。本报告是建议与局部实测，不是 SDD001 的产品验收，也不改变其范围。
+日期：2026-11-18。调查与运行基线：`Master@ef68cc116e842bf1513685231f5ffdcc05c2d0a7`。独立评估分支：`feature/dev-feedback-evaluation`。本报告是建议与局部实测，不是 SDD001 的产品验收，也不改变其范围。
 
 结论：日常 UI 与配置逻辑可以立即绕开 macOS App 打包。仓库已有浏览器 mock、浏览器连接真实引擎、Tauri live dev、原生定向测试和不打包的 E2E 二进制入口。首先应让每次修改进入能证明该行为的最窄验证路径，并补齐 001 已规划的隔离 E2E。真实录制、系统权限与安装交接仍保留实机验收。
 
@@ -92,7 +92,7 @@ SCREENPIPE_LOCAL_EDITION=1 SCREENPIPE_I18N_MODE=cached bun run dev:web
 
 现有 E2E launcher 每次 `startApp` 都 kill 指定端口占用者并清空 E2E data root，不适合直接验证 SDD001 的保存与重启；这正是 T011 已规划要修的路径。本轮没有运行它。要求保留“端口忙就失败、只管理本轮拥有且核验身份的 PID、重启不删目录、Pi config 不导入全局 auth”。这是可重复快速集成的前置，而不是可因提速省略的检查。来源：`e2e/helpers/app-launcher.ts:293`，001 `quickstart.md:7`、`tasks.md:43`。
 
-旧入口 `scripts/dev/sp-dev-app` 会先停止生产 App，并默认调用 `sp-update-src`；后者会 pull `origin main` 并含裸 `git stash pop`。与当前 `Master-2`、并行 worktree、保护生产 recorder 的规则不一致，不把它们作为推荐快捷入口。源码依据：`scripts/dev/sp-dev-app:122`，`scripts/dev/sp-update-src:73`、`:91`。本轮只读，没有执行。
+旧入口 `scripts/dev/sp-dev-app` 会先停止生产 App，并默认调用 `sp-update-src`；后者会 pull `origin main` 并含裸 `git stash pop`。与当前 `Master`、并行 worktree、保护生产 recorder 的规则不一致，不把它们作为推荐快捷入口。源码依据：`scripts/dev/sp-dev-app:122`，`scripts/dev/sp-update-src:73`、`:91`。本轮只读，没有执行。
 
 **4. SDD001 应怎样使用这些路径**
 

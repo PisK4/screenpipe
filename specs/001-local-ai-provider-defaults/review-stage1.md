@@ -14,11 +14,11 @@
 |---|---|
 | 本工作树 | `fix/local-edition-pipes-e2e`，`7fba33e410c485832a846d5c37bd9a4234b1d9c1`；开始评审时干净 |
 | SDD 原始研究 | 应用源码基线 `3adbad2b958e74407e0b5bd8ec4604877180246d`；原始行号仍绑定该版本 |
-| Master-2 | 初查 `b9b7d69ddfb6906ce275df4968be29d36b691aab`；期间推进到 `bcba0b325587f70df4d6dbf73cb431a7ea52c4df`，新增 fork-audit 文档，没有本轮相关应用源码变更 |
-| Provider Stage 1 | `worktree-provider-stage1-master2`，`90f16c8361b6363ab46b0b21093f412bead80592`；五个提交尚未合入上述 Master-2 |
+| Master | 初查 `b9b7d69ddfb6906ce275df4968be29d36b691aab`；期间推进到 `bcba0b325587f70df4d6dbf73cb431a7ea52c4df`，新增 fork-audit 文档，没有本轮相关应用源码变更 |
+| Provider Stage 1 | `worktree-provider-stage1-master2`，`90f16c8361b6363ab46b0b21093f412bead80592`；五个提交尚未合入上述 Master |
 | Stage 1 merge-base | `09db6086a45b557ec410dc78a176ca821d278fa3`；五提交共改 10 个文件 |
 
-**后续漂移观察（同日）**：文档修订时 Master-2 已推进到 `e1c5249f3598670aa93dff0d2c6f6f683a6c1e78`。对照上表 `bcba0b325`，仅新增 `specs/002-macos-sharing-control-ax/` 的 8 份文档，无应用源码变更；本工作树和 Stage 1 tip 均未变化。这是 Git 差异核对，不是对新集成版本的运行验收。
+**后续漂移观察（同日）**：文档修订时 Master 已推进到 `e1c5249f3598670aa93dff0d2c6f6f683a6c1e78`。对照上表 `bcba0b325`，仅新增 `specs/002-macos-sharing-control-ax/` 的 8 份文档，无应用源码变更；本工作树和 Stage 1 tip 均未变化。这是 Git 差异核对，不是对新集成版本的运行验收。
 
 交接文件、Stage 1 实施计划和早期 connections/schema 评审稿作为输入；实际行为通过固定提交的 diff 和调用方核对。Stage 1 实施计划仍在主 checkout 的 `docs/superpowers/plans/2026-11-17-provider-stage1-implementation.md`，不是本工作树已提交资产。另一会话的测试结果均标为转述，不能算本次重跑。
 
@@ -105,7 +105,7 @@
 
 **设计已具备任务拆解条件。** 用户已经确认所有构建移除桌面 Cloud，范围冲突、登录数据保留、检查副作用顺序、后台未配置/hosted E2E/登出空参三个交界场景均已写回设计合同。下一步是 `/speckit-tasks` → `/speckit-analyze` → 按授权实施；任务阶段需用户明确启动，本轮仅完成评审与修订，没有生成 tasks/acceptance。
 
-Stage 1 的实现在未通过 001 验收前仍是候选；后续任务必须保留上表的修正、未实现和未验收项目。无需为拆任务先做连接迁移，也无需先把 Stage 1 整支合入 Master-2。进入任务阶段与宣称产品可用是两道不同的门槛。
+Stage 1 的实现在未通过 001 验收前仍是候选；后续任务必须保留上表的修正、未实现和未验收项目。无需为拆任务先做连接迁移，也无需先把 Stage 1 整支合入 Master。进入任务阶段与宣称产品可用是两道不同的门槛。
 
 **历史范围（已由决定 A 替代）**：handoff 的 Stage 2 是新增 aiConnections 与存储迁移，属于另一项功能。001 的 FR-006 和非目标明确排除。早期 schema-review.md:24–25 把组织模式当作纯编译标记、普通构建不调用原生命令，与当前 `use-is-enterprise-build.ts:65`、`app_mode.rs` 不符；团队/企业移除也不能由评估稿当作已落地。进入该迁移前需另立规格并更新前提。
 
@@ -113,8 +113,8 @@ AGENTS.md 与通用 SDD 指针已由 `b9b7d69dd` 更新；本轮不重复修改�
 
 ## 本次验证与限制
 
-- 核对 Git merge-base、五提交、10 文件 diff、Master-2 期间更新、共享原生调用方与前端消费方。
-- `git diff --check Master-2...worktree-provider-stage1-master2`：exit 0。
+- 核对 Git merge-base、五提交、10 文件 diff、Master 期间更新、共享原生调用方与前端消费方。
+- `git diff --check Master...worktree-provider-stage1-master2`：exit 0。
 - 用 Bun 读取固定 tip 的两个实际纯函数，内存转译后以合成设置运行，复现登录重播种字段丢失与非 Pro marker 保存条件缺口；没有读取真实设置/凭据，没有网络请求。
 - 未重跑 handoff 转述的 331 个前端测试或 6 个原生测试；未运行产品 Vitest/native suites、bindings、浏览器、E2E、真实模型、录制或重启。代码路径推断不冒充运行验收。
 - 初次评审仅新增本记录；用户范围决定后已同步修订本规格的 9 份既有 Markdown。没有修改应用代码或 AGENTS.md，没有生成 tasks/acceptance，没有提交、合并、推送或发布。
@@ -157,6 +157,6 @@ SPECIFY_FEATURE_DIRECTORY=specs/001-local-ai-provider-defaults SPECIFY_FEATURE_N
 
 ### 下一步评估与集成限制
 
-- 用户于 2026-11-18 授权将本次 11 份规格文档提交并以 `--no-ff` 合入 `Master-2`，未授权本轮实施应用任务、合入 Provider、推送或发布。检查时本地 `Master-2` 仍为 `ae436cf36`，`git merge-base --is-ancestor Master-2 HEAD` 为 exit 0。本会话的隔离规则已拒绝对其他 checkout 的 Git 访问；`Master-2` 检出在主 checkout，合并必须由有权访问该 checkout 的环境完成，不能绕过。此前主 checkout 存在同路径旧 43 项未跟踪清单，集成前必须重新检查并保留它及其他 WIP，不能覆盖。
+- 用户于 2026-11-18 授权将本次 11 份规格文档提交并以 `--no-ff` 合入 `Master`，未授权本轮实施应用任务、合入 Provider、推送或发布。检查时本地 `Master` 仍为 `ae436cf36`，`git merge-base --is-ancestor Master HEAD` 为 exit 0。本会话的隔离规则已拒绝对其他 checkout 的 Git 访问；`Master` 检出在主 checkout，合并必须由有权访问该 checkout 的环境完成，不能绕过。此前主 checkout 存在同路径旧 43 项未跟踪清单，集成前必须重新检查并保留它及其他 WIP，不能覆盖。
 - **历史观察（2026-11-18，已被后续交付核验取代）**：当时 Provider 已提交观察点为 `d57236221846cb890e6c350de2ba7d3aa6fbf53d`，选择/隔离/每日总结仍按计划推进。该轮静态观察到 resolver `default/first`、每日总结 `pickPipePreset`、产品 token/建议开关及 `homeDir` 依赖；不得据此推断后续交付状态。当前代码状态以 `acceptance.md` §3 的本轮核验为准。
-- 下一轮先从最新 `Master-2` 建立实施切片：T001 记录实际版本与交付差异，随后 T003 合成 fixture 可与 T002 只读接收核对并行；Provider 最终交付已接入后再进入 T004–T010 原生类型、派发边界、绑定与 TS 适配，首个评审增量止于 T017。本轮不创建实施证据骨架或 fixture。来源 worktree 的同批未提交文档后续接入时须与本版对齐，不能覆盖其 WIP。
+- 下一轮先从最新 `Master` 建立实施切片：T001 记录实际版本与交付差异，随后 T003 合成 fixture 可与 T002 只读接收核对并行；Provider 最终交付已接入后再进入 T004–T010 原生类型、派发边界、绑定与 TS 适配，首个评审增量止于 T017。本轮不创建实施证据骨架或 fixture。来源 worktree 的同批未提交文档后续接入时须与本版对齐，不能覆盖其 WIP。

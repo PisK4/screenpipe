@@ -3,7 +3,7 @@
 
 # G03/G05 批次十八：隐私释放收据 owner 与录制配置转换边界职责复核
 
-基线：当前计划分支 HEAD `277a06c5e131a9eabaaa34d00eef36669ec443fe`；产品树 `Master-2@e81e5e300`。两个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对：C139/C168 的 queue `current.blob` 均等于工作树与 `Master-2`，`drift` 均为 `unchanged`。结论为 **C139 / C168 reviewed + keep**。本次是静态结构复核，未运行 Cargo、SQLite、Axum、serde、redact worker、React、Tauri 或真实隐私处理；两个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `277a06c5e131a9eabaaa34d00eef36669ec443fe`；产品树 `Master@e81e5e300`。两个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对：C139/C168 的 queue `current.blob` 均等于工作树与 `Master`，`drift` 均为 `unchanged`。结论为 **C139 / C168 reviewed + keep**。本次是静态结构复核，未运行 Cargo、SQLite、Axum、serde、redact worker、React、Tauri 或真实隐私处理；两个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

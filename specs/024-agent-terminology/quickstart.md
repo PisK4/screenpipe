@@ -98,4 +98,4 @@ cargo test --workspace --exclude screenpipe-rfdetr-mlx
 ## 完成后
 
 - 结果写入 `specs/024-agent-terminology/acceptance.md`，passed / failed / blocked / not-run 分开记录。
-- 023 只能在本规格合入 `Master-2` 后开工。
+- 023 只能在本规格合入 `Master` 后开工。

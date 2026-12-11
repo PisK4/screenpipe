@@ -55,7 +55,7 @@ specs/024-agent-terminology/
 ## Implementation & Dependencies
 
 0. **U0 基线证据**（所有改名的前提）
-   - 在干净 worktree（`Master-2`，未改名）运行并记录：`bun run test:vitest`、`bun run typecheck`、`bun run bindings:check`、`cargo test -p screenpipe-core`、`cargo test -p screenpipe-engine`、`bun run test:tauri`（若队列可用）。
+   - 在干净 worktree（`Master`，未改名）运行并记录：`bun run test:vitest`、`bun run typecheck`、`bun run bindings:check`、`cargo test -p screenpipe-core`、`cargo test -p screenpipe-engine`、`bun run test:tauri`（若队列可用）。
    - 记录失败清单与耗时；结果写入 `acceptance.md` 的「基线」段。没有基线，SC-005「行为零变化」无法证明。
 1. **U1 升级边界测试先行**（FR-004、FR-009、FR-013、FR-014）
    - 在动持久化键之前先写升级 fixture 与断言：旧 `store.bin`（含 `aiPresets`、`defaultPreset`、`activitiesAiPresetId`、`chatHistory`、`aiConnections`、录制/快捷键/语言字段）、旧会话目录、旧 `pipe.md`、旧 `ai_preset_fallback.json`、旧 `workflows-model.json`。

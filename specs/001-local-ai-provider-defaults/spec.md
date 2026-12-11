@@ -22,9 +22,9 @@
 - **2026-11-18 范围修订**：用户明确选择“扩大为所有构建删 Cloud”。桌面应用内所有构建的 raw Pi 配置与派发链不再注册或使用 Screenpipe 托管推理，包括交互 Chat、每日总结、Activity/首启总结/Workflow 经 `run_background_pi_with_config` 的共用后台入口，以及定时 Pipe 投递到 Chat 的路径。独立 CLI、core PiExecutor（桌面 Pipes 的独立执行路径）、ACP、建议、STT/TTS、同步等仍按各自合同运行。组织策略保留，但其桌面 raw Pi Cloud 预设不再可执行；评审依据见 [review-stage1.md](review-stage1.md)。
 
 - **2026-11-18 并行实施确认**：用户再次确认按 Pi 范围统一移除 Cloud，并要求将 Provider 工作线程的已确认方案视为会持续推进直至完成、落地的前置工作。本轮在其交付上核验并补齐 001，不从旧基线重复实现同一能力。预期落地不等于已完成或已验收；交付版本、重叠文件和证据由 [plan.md](plan.md) 与 [tasks.md](tasks.md) 逐项追踪。
-- **本次文档位置**：`fix/local-ai-spec-analysis` 基于 `Master-2@ae436cf3635b295ff687e28e0595b09641a5f9da`，接入 `fix/local-edition-pipes-e2e@7fba33e410c485832a846d5c37bd9a4234b1d9c1` 的 2026-11-18 未提交规格修订后继续修正。该来源的原始基线与历史评审保留；本次未改动来源 worktree 或 Provider 实现。
+- **本次文档位置**：`fix/local-ai-spec-analysis` 基于 `Master@ae436cf3635b295ff687e28e0595b09641a5f9da`，接入 `fix/local-edition-pipes-e2e@7fba33e410c485832a846d5c37bd9a4234b1d9c1` 的 2026-11-18 未提交规格修订后继续修正。该来源的原始基线与历史评审保留；本次未改动来源 worktree 或 Provider 实现。
 
-- **2026-11-18 决定 A：采用当前连接模型**：Provider stages 2–5 已由 `dee87bb405f9e14409c6613a8901bc33d33904e9` 合入；本次修订观察点为 `Master-2@01e9093478ebdda5f04c244419788899e24b9e2e`。`Settings.aiPresets` 保留角色与选择，`AIPreset.connectionId` 引用 `Settings.aiConnections`，连接保存协议、endpoint、凭据和模型目录。接受 `migrateAiConnections()` 作为唯一既有迁移入口，并保留幂等、凭据不丢失、已有连接不覆盖和身份不变的要求；接受模型不等于其全部实现或边界已验收。本决定替代旧的“不新增连接实体/不迁移凭据位置”限制，未授权应用源码修改或 006 实施。
+- **2026-11-18 决定 A：采用当前连接模型**：Provider stages 2–5 已由 `dee87bb405f9e14409c6613a8901bc33d33904e9` 合入；本次修订观察点为 `Master@01e9093478ebdda5f04c244419788899e24b9e2e`。`Settings.aiPresets` 保留角色与选择，`AIPreset.connectionId` 引用 `Settings.aiConnections`，连接保存协议、endpoint、凭据和模型目录。接受 `migrateAiConnections()` 作为唯一既有迁移入口，并保留幂等、凭据不丢失、已有连接不覆盖和身份不变的要求；接受模型不等于其全部实现或边界已验收。本决定替代旧的“不新增连接实体/不迁移凭据位置”限制，未授权应用源码修改或 006 实施。
 
 - **连接与旧 provider 的优先级**：有效 ACP 先按 adapter 分流，显式旧 Cloud/已识别 hosted alias 仍须修复且不可执行。其余项若已有绑定，protocol/endpoint/key 由连接决定；旧 provider 缺失/null/未知字符串原样保留，不单独阻断完整有效图，也不能改变连接目标。未绑定的旧项才按 provider 识别兼容/迁移能力，缺失/未知时待修复。后文“缺失/未知 Provider”拒绝场景均指未绑定旧项，失效绑定不得因此走 legacy fallback。
 

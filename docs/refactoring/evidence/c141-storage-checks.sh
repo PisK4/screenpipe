@@ -42,7 +42,7 @@ with log_path.open("x", encoding="utf-8") as log:
         assert git("rev-parse", "HEAD") == base
         assert git("branch", "--show-current") == "feature/refactor-c141-review"
         assert git("hash-object", source) == "91528824db5234ac67a8d18706a4135c123a581c"
-        assert not git("diff", "--name-only", base, "Master-2")
+        assert not git("diff", "--name-only", base, "Master")
         assert not git("diff", "--name-only", "--", "crates", "apps", "Cargo.toml", "Cargo.lock", ".cargo", "rust-toolchain.toml")
         tc = Path(subprocess.check_output(["rustup", "which", "--toolchain", "stable", "rustc"], text=True).strip()).parent
         version = subprocess.check_output([str(tc / "rustc"), "--version"], text=True).strip()

@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：本地Master-2=`e7203685b6f933116be7a5f9f825b653c775f163`，新worktree干净；`packages/screenpipe-mcp/src/index.ts` blob=`ed040b067a5071f076905a70786fa50112f7149e`。
+- **代码基线**：本地Master=`e7203685b6f933116be7a5f9f825b653c775f163`，新worktree干净；`packages/screenpipe-mcp/src/index.ts` blob=`ed040b067a5071f076905a70786fa50112f7149e`。
 - **所属阶段**：本地全开放版的工程结构整理；不改变MCP能力或产品边界。
 - **覆盖模块**：`packages/screenpipe-mcp` 的stdio后端客户端、入口接线及相应离线测试；内部归属留plan设计。
 - **来源与前序规格**：用户整轮授权；不可改写039=`14b02b63481333ee5e86ba80f3468052b4eec810`，其研究代码`c8f42f664c8faf112195da96a0ffc2f297475315`不作为源码搬移来源。总控分支`72a6daa11c6ce34d4b3940bcd7499e8071c973a6`的MCP调查仅供当前证据；040的T004仍blocked，不依赖或集成040。

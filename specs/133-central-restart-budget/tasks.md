@@ -21,7 +21,7 @@
 
 ## 收尾与交付约束
 
-T002包含需求/实现/证据一致性和最小代码审查，不另设只勾文档的产品任务。只有其实际passed后，另行总控登记局部实施/验收/集成，再no-ff合入Master-2、核双父/tree/路径/WIP，确认源worktree干净且已合并才非force移除并保留branch。不push、不PR、不安装、不发布。
+T002包含需求/实现/证据一致性和最小代码审查，不另设只勾文档的产品任务。只有其实际passed后，另行总控登记局部实施/验收/集成，再no-ff合入Master、核双父/tree/路径/WIP，确认源worktree干净且已合并才非force移除并保留branch。不push、不PR、不安装、不发布。
 
 ## Dependencies & Execution Order
 

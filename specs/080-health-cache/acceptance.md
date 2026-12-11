@@ -4,7 +4,7 @@
 
 ## 环境与基线
 
-- 基线：`84b605c265cda60603863c65fbcf3200b9cc9759`（本地 `Master-2`），源 blob `de162d11a8a8ac84d32e897d9f2a2af8e25a65c0`。
+- 基线：`84b605c265cda60603863c65fbcf3200b9cc9759`（本地 `Master`），源 blob `de162d11a8a8ac84d32e897d9f2a2af8e25a65c0`。
 - 分支/worktree：`feature/refactor-080-health-cache` / `.claude/worktrees/feature+health-cache`。
 - 工具链：stable rustc/cargo 1.98。
 - 测试命令：`cargo test --offline --locked -p screenpipe-engine --lib routes::health:: -- --test-threads=1`。

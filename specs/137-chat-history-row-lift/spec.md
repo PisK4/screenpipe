@@ -2,12 +2,12 @@
 
 **Feature Branch**: `feature/chat-history-row-lift`
 **Created**: 2026-11-30
-**Status**: Implemented — 2026-12-01 已完成逐任务实施、本地验收，并按追加授权合入 Master-2、完成集成复验；未推送。下文阶段决定保留规格创建时记录，最终证据见 [acceptance.md](acceptance.md)。
+**Status**: Implemented — 2026-12-01 已完成逐任务实施、本地验收，并按追加授权合入 Master、完成集成复验；未推送。下文阶段决定保留规格创建时记录，最终证据见 [acceptance.md](acceptance.md)。
 **Input**: 承接 SDD039 重构规划交接与“落地实现 SDD039 slice 中已确认部分”的目标；先将推荐候选 C009 收敛为可审阅的有界规格，不跳过分阶段审阅。
 
 ## Baseline & Scope
 
-- **代码基线**：`15687042cac103807721a52546581aa06b491ec3`（`Master-2`）。目标源码 blob 为 `c1d6584b90922711d3a6eb7b388c18189cab6be1`，与 C009 调查身份一致。主 checkout 中他人未提交的 `docs/rebrand/2026-11-29/assessment.md` 不在本 worktree，也不属于本轮范围。
+- **代码基线**：`15687042cac103807721a52546581aa06b491ec3`（`Master`）。目标源码 blob 为 `c1d6584b90922711d3a6eb7b388c18189cab6be1`，与 C009 调查身份一致。主 checkout 中他人未提交的 `docs/rebrand/2026-11-29/assessment.md` 不在本 worktree，也不属于本轮范围。
 - **所属阶段**：本地全开放版的有界内部重构；不改变功能去留、登录、商业门禁或外部接口。
 - **覆盖模块**：`apps/screenpipe-app-tauri/components/chat/chat-history-view.tsx` 中的历史行 Module，以及将来新增的直接回归测试 `apps/screenpipe-app-tauri/components/chat/chat-history-view.test.tsx`。`ChatHistoryView` 的公共 Interface 不变；不修改唯一产品 caller `apps/screenpipe-app-tauri/app/(main)/home/page.tsx`。
 - **来源与前序规格**：`specs/039-large-file-navigation/` 提供静态研究背景，不是全仓实施许可。候选及独立证据以调查提交 `d03ff8824d71d80a248dffa01de30a05916f322c` 的 `docs/refactoring/queue.json` 和 `docs/refactoring/evidence/c009-chat-history-view-review.md` 为准；这些文档未必在本分支树中可见，需从该固定提交读取。

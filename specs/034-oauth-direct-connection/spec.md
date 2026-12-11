@@ -11,7 +11,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`Master-2@38c5fe337`。
+- **代码基线**：`Master@38c5fe337`。
 - **所属阶段**：本地全开放版（切片④；前置：026–033 合并）。本规格是 A/C 系列中唯一的"改造"而非纯删除。
 - **覆盖模块**（实施时按当时 HEAD 重新定位；审计 F-003 补编后的完整面）：
   - `crates/screenpipe-connect/src/oauth.rs`：`EXCHANGE_PROXY_URL = https://screenpi.pe/api/oauth/exchange`（token 交换经官方 broker）

@@ -4,7 +4,7 @@
 
 ## 环境与基线
 
-- 基线：`18d125954b0c7969acaaad0840c60732fd426334`（本地 `Master-2`），源 blob `a6d7d8481bbf094cabdd6c953718b7664c985b6f`。
+- 基线：`18d125954b0c7969acaaad0840c60732fd426334`（本地 `Master`），源 blob `a6d7d8481bbf094cabdd6c953718b7664c985b6f`。
 - 分支/worktree：`feature/refactor-083-ui-tree-walker` / `.claude/worktrees/feature+ui-tree-walker`。
 - 工具链：stable rustc/cargo 1.98。
 - 测试命令：`cargo test --offline --locked -p screenpipe-engine --lib ui_recorder:: -- --test-threads=1`。

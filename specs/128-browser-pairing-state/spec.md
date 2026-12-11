@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`49a5b621da3c209a898d53cb866d0c5e83feb863`，最新本地 Master-2 的 127 登记提交。独立 worktree 起点干净；主 checkout 原有 9 条 docs/features WIP 不属于本轮，保持不动。
+- **代码基线**：`49a5b621da3c209a898d53cb866d0c5e83feb863`，最新本地 Master 的 127 登记提交。独立 worktree 起点干净；主 checkout 原有 9 条 docs/features WIP 不属于本轮，保持不动。
 - **所属阶段**：本地全开放版的工程重构，不裁剪内置 AI。
 - **覆盖模块**：R10 `crates/screenpipe-engine/src/connections_api.rs` 中 Browser pairing 内存状态职责；结构、路径和机械变换详见 `plan.md`、`evidence/investigation.md`。
 - **来源与前序规格**：用户要求落地 039、每 Task 即时独立提交、局部验收后本地 no-ff 集成并移除干净 worktree/保留分支；前序 `specs/114-connection-instances/` 至 `specs/127-connections-management/` 为历史切片。Advisor 的评估仅作建议，不当作新增授权。

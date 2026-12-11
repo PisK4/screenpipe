@@ -4,7 +4,7 @@
 
 # Acceptance: A06 训练贡献与轨迹上传删除
 
-**实施基线**：`Master-2@c9c8cbdcf` → 分支 `feature/retire-a06-trajectory-contribution`
+**实施基线**：`Master@c9c8cbdcf` → 分支 `feature/retire-a06-trajectory-contribution`
 **实施提交**：T1 `b3a5e2deb`（前端轨迹链）、T2 `407efda0b`（enclave 脱敏职责）、T3（本文件）。
 
 ## 需求对应检查

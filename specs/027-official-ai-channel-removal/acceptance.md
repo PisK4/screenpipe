@@ -4,7 +4,7 @@
 
 # Acceptance: A11 官方 AI 通道四件删除
 
-**实施基线**：`Master-2@5c804085f` → 分支 `feature/retire-a11-official-ai-channels`
+**实施基线**：`Master@5c804085f` → 分支 `feature/retire-a11-official-ai-channels`
 **实施提交**：T1 `168cf6f18`（云建议）、T2 `bdf26e727`（web_search + hosted provider 面）、T3 `b0f14a7ff`（cloud_agents/cloud_proxy/web_search 路由）、T4 `90c751b06`（残留清扫）、T5（本文件）。
 
 ## 需求对应检查
@@ -16,9 +16,9 @@
 | FR-003 路由删除 | `rg "cloud_proxy\|cloud_agents" apps/ crates/ packages/` | **passed** | 0 命中 |
 | FR-004 官方默认 URL 删除 | `rg "SCREENPIPE_API_URL" apps/ crates/` | **passed** | 仅余 ACP/本地 MCP 接线（env 指向 localhost 或由消费方注入，spec 明示不在删除范围）与 eval 夹具 |
 | FR-005 BYOK 保留面回归 | `cargo test -p screenpipe-core` 全量 | **passed** | 703 passed / 0 failed |
-| SC-003 engine | `cargo test -p screenpipe-engine` | **passed**（含基线既有失败） | 1691 passed；`compaction_encoder_test::extracts_fractional_compaction_frame_by_decoded_index` 在 Master-2 基线同样失败（视频解码测试，与本改动无交集） |
+| SC-003 engine | `cargo test -p screenpipe-engine` | **passed**（含基线既有失败） | 1691 passed；`compaction_encoder_test::extracts_fractional_compaction_frame_by_decoded_index` 在 Master 基线同样失败（视频解码测试，与本改动无交集） |
 | SC-003 桌面原生 | `bun run test:tauri workflows_runtime` / `store::tests` / `extension` / `resolve_pi_model` | **passed** | 35 / 99 / 6 / 1，全 0 failed |
-| SC-003 前端 | `bun run typecheck`；`bun run test:vitest`；`bun run test:bun` | **passed**（vitest 含基线既有失败） | typecheck 0 error；vitest 6400 passed / 1 failed（`workflow-run-progress`，Master-2 基线同样失败）；bun 447 passed / 0 failed |
+| SC-003 前端 | `bun run typecheck`；`bun run test:vitest`；`bun run test:bun` | **passed**（vitest 含基线既有失败） | typecheck 0 error；vitest 6400 passed / 1 failed（`workflow-run-progress`，Master 基线同样失败）；bun 447 passed / 0 failed |
 | ACP 特性面回归 | `cargo test -p screenpipe-core --features acp --lib first_turn_context_always` | **passed** | 1 passed（工具契约文本改动后锚点更新） |
 | SC-001 运行时出网为 0 | 本地实例出网观测 | **not-run（blocked）** | 本环境无 app 构建产物与录制授权。代码层证明：`{gateway}/chat/completions` 请求构造点、`/v1/web-search` 引擎代理路由、sp_web_search 工具实现均已删除（rg 0 命中）；剩余请求面只有用户 Provider 与本地 loopback |
 | US1 enhancedAI 旧键宽读忽略 | store.rs 旧键宽读 + daily-summary 行为 | **passed** | Rust `enhanced_ai` 字段已删；daily-summary 免确认快路径随字段失效一并删除，每次生成走显式确认对话框（自动从严） |
@@ -43,7 +43,7 @@
 
 ## 2026-11-25 退役复核修复（T5）
 
-- **复核基线**：`Master-2@c8f42f664`；分支 `fix/retirement-review-bugs`。
+- **复核基线**：`Master@c8f42f664`；分支 `fix/retirement-review-bugs`。
 - **根因**：官方 AI resolver 按退役约定拒绝默认构建，但 `ensure_pi_config` 在写入 BYOK 配置前仍无条件解析该 URL 并用 `?` 返回错误；解析结果不参与 Provider 生成。先前原生测试只验证拒绝路径和纯配置构造，没有执行完整初始化。
 - **修复**：删除这次无用解析及构造函数的 URL 参数；生产与测试共用 `build_models_json`，删除仅为旧参数服务的 mock gateway、两个 URL 兼容测试及一个失去观测对象的零请求测试。Provider 构造不再接收官方网关 URL；保留 token 不生成 Cloud Provider、hosted 准入拒绝等负向检查，未恢复官方通道。
 - **新增回归**：`ensure_pi_config_byok_succeeds_without_official_gateway` 在独立子进程中隔离 `HOME` / `USERPROFILE`、数据目录和 Pi 配置目录，清除 E2E 网关 override 并阻止全局迁移。官方 resolver 仍返回 `official cloud AI channel removed` 时，验证 fresh raw Pi 初始化及 raw Pi / pi-acp 两种合并模式：写入所选 BYOK route、保留已有 Provider；tagged auth 内容原样保留，legacy auth 升级为 tagged 形状且 key 值不变；不创建 fresh Cloud auth、models.json 中密钥只引用独立环境变量并保持 0600。

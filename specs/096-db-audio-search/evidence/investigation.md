@@ -4,7 +4,7 @@
 
 ## 基线事实
 
-- `Master-2@4d84f0635918b2e44e0c25a5b26827a46ea87d63`（095 登记后）；`crates/screenpipe-db/src/db/search.rs` 2228 行，blob `6d0422e981ddcb638090a6f7753b0f917a043c32`，SHA256 `c4ed75314786da38be9d55d83dfa7f871f8abd33b261b9287fbe7a7332f6949d`。
+- `Master@4d84f0635918b2e44e0c25a5b26827a46ea87d63`（095 登记后）；`crates/screenpipe-db/src/db/search.rs` 2228 行，blob `6d0422e981ddcb638090a6f7753b0f917a043c32`，SHA256 `c4ed75314786da38be9d55d83dfa7f871f8abd33b261b9287fbe7a7332f6949d`。
 - 050 已把帧媒体定位 8 方法迁入私有 `db/frame_media.rs`；本片处理父文件剩余的音频搜索簇。
 
 ## 本次边界

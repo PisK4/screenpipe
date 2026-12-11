@@ -3,7 +3,7 @@
 
 # G03/G06/G07 批次九：隐私导出投影、会议实时笔记通知与 onboarding Live View 职责复核
 
-基线：当前计划分支 HEAD `5aef7e1d8`；产品树 `Master-2@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对，blob 均等于 queue 的 `current.blob`，`drift` 均为 `unchanged`。结论为 **C138 / C059 / C044 reviewed + keep**。本次是静态结构复核，未运行 Cargo、TypeScript、React、Vitest、Tauri、SQLite/Hybrid、隐私导出 worker、真实会议/日历/通知或 App；三个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `5aef7e1d8`；产品树 `Master@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对，blob 均等于 queue 的 `current.blob`，`drift` 均为 `unchanged`。结论为 **C138 / C059 / C044 reviewed + keep**。本次是静态结构复核，未运行 Cargo、TypeScript、React、Vitest、Tauri、SQLite/Hybrid、隐私导出 worker、真实会议/日历/通知或 App；三个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

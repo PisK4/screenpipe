@@ -1,7 +1,7 @@
 # Tasks: 搜索路由 Pipe 权限边界职责归位
 
 **Input**: `specs/103-search-pipe-permissions/spec.md`、`plan.md`、`evidence/investigation.md`
-**Baseline**: `409bbe74e`（本地 `Master-2`，102 登记后）
+**Baseline**: `409bbe74e`（本地 `Master`，102 登记后）
 **规则**: 两 Task 串行；每个 Task 完成即单独 commit，不攒批。
 
 ## Phase 1: User Story 1 - 既有 Pipe 权限行为与调用路径兼容

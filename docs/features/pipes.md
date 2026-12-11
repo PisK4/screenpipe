@@ -10,7 +10,7 @@
 |---|---|
 | 状态 | partial；任务定义、调度、权限、通知、手动运行、可视新建、双路径创建（直接创建 / 交给 AI 完善）、Optimize 与内置任务中文化已实现；中文内置任务尚未实际运行验证，AI 路径的真实引擎验收见 `acceptance.md` 的未执行项 |
 | 最近核对 | 2026-12-02（显式来源安装与官方 Store 退出；原有功能验收边界保留） |
-| 规格 | [specs/038-agent-automation-create](../specs/038-agent-automation-create/spec.md)（切片 ①②③ 已实现并合入 `Master-2`；验收证据见同目录 `acceptance.md`） |
+| 规格 | [specs/038-agent-automation-create](../specs/038-agent-automation-create/spec.md)（切片 ①②③ 已实现并合入 `Master`；验收证据见同目录 `acceptance.md`） |
 | 主要入口 | 左栏 → Agent 自动化；任务列表 `NEW` → 新建模态框；任务详情 → Optimize；Chat 消息 → 定时操作 |
 
 ## 一句话理解
@@ -241,7 +241,7 @@ Chat 界面用 `displayLabel` 显示摘要；完整 `context` 不保证逐字可
 
 ## 实现切片（已完成）
 
-一个 feature spec，三个切片，各自独立 worktree；每个 Task 单独 commit，合并进 `Master-2` 用 `--no-ff`。验收证据见 `specs/038-agent-automation-create/acceptance.md`。
+一个 feature spec，三个切片，各自独立 worktree；每个 Task 单独 commit，合并进 `Master` 用 `--no-ff`。验收证据见 `specs/038-agent-automation-create/acceptance.md`。
 
 | 切片 | 内容 | 验收状态 |
 |---|---|---|

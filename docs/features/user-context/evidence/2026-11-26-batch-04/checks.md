@@ -42,4 +42,4 @@ docs/features/pipes.md: missing link target: ../specs/038-agent-automation-creat
 
 ## 后续复跑（2026-11-29）
 
-Master-2 已推进到 `2e03e62f5`，相关源码经重构后行数变化；复用同一个脚本复跑会报多处 `source range out of bounds`，包括本批证据与既有批次。本批证据仍固定在 `e81e5e300`，上面的检查结果保留为当时基线记录；引用行号应按 `e81e5e300` 取回。合并本批文档不代表已在当前 Master-2 上重新核对源码行号或运行行为验证。
+Master 已推进到 `2e03e62f5`，相关源码经重构后行数变化；复用同一个脚本复跑会报多处 `source range out of bounds`，包括本批证据与既有批次。本批证据仍固定在 `e81e5e300`，上面的检查结果保留为当时基线记录；引用行号应按 `e81e5e300` 取回。合并本批文档不代表已在当前 Master 上重新核对源码行号或运行行为验证。

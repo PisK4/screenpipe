@@ -4,7 +4,7 @@
 
 ## 环境与基线
 
-- 基线：`8b3156a5d098367d897e9fa8bceb6a5e24437694`（本地 `Master-2`），源 blob `fa9359df2cee796f2bf31d37d2cecabb802f68e0`。
+- 基线：`8b3156a5d098367d897e9fa8bceb6a5e24437694`（本地 `Master`），源 blob `fa9359df2cee796f2bf31d37d2cecabb802f68e0`。
 - 分支/worktree：`feature/refactor-082-ui-flush` / `.claude/worktrees/feature+ui-flush`。
 - 工具链：stable rustc/cargo 1.98。
 - 测试命令：`cargo test --offline --locked -p screenpipe-engine --lib ui_recorder:: -- --test-threads=1`。

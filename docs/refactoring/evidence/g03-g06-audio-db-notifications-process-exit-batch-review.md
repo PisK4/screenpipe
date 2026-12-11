@@ -3,7 +3,7 @@
 
 # G03/G06 批次十五：音频持久化、通知路由与进程退出职责复核
 
-基线：当前计划分支 HEAD `311d8485faf66de7c124609a10b10274f7e3cd49`；产品树 `Master-2@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对：C133/C061/C068 的 queue `current.blob` 均等于工作树与 `Master-2`，`drift` 均为 `unchanged`。结论为 **C133 / C061 / C068 reviewed + keep**。本次是静态结构复核，未运行 Cargo、SQLite、Tauri、Axum、macOS AppKit/objc、子进程或真实音频；三个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `311d8485faf66de7c124609a10b10274f7e3cd49`；产品树 `Master@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对：C133/C061/C068 的 queue `current.blob` 均等于工作树与 `Master`，`drift` 均为 `unchanged`。结论为 **C133 / C061 / C068 reviewed + keep**。本次是静态结构复核，未运行 Cargo、SQLite、Tauri、Axum、macOS AppKit/objc、子进程或真实音频；三个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

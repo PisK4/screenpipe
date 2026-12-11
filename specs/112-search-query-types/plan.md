@@ -1,7 +1,7 @@
 # Implementation Plan: 搜索查询参数类型簇职责归位
 
 **Spec**: `specs/112-search-query-types/spec.md`
-**Baseline**: `6c181c37a`（本地 `Master-2`，111 登记后）
+**Baseline**: `6c181c37a`（本地 `Master`，111 登记后）
 
 ## Technical Context
 

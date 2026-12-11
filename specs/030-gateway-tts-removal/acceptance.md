@@ -4,7 +4,7 @@
 
 # Acceptance: A10 托管 TTS 删除
 
-**实施基线**：`Master-2@2644e627b` → 分支 `feature/retire-a10-gateway-tts`
+**实施基线**：`Master@2644e627b` → 分支 `feature/retire-a10-gateway-tts`
 **实施提交**：T1 `2a8c82f1f`（TTS 链删除与字幕-only 渲染）、T2（本文件）。
 
 ## 需求对应检查

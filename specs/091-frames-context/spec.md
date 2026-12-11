@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`0fb676fd20ccb5ea027058e04ee837d7f0198ec9`（本地 `Master-2`）；`crates/screenpipe-engine/src/routes/frames.rs` 为 858 行、blob `5731f8fa6cbcd1f3a7db428ac9906a175c61a1512bebb7e973a6f6c94dfecc08`；`routes/frames/ocr.rs` 与 `routes/frames/frame_media.rs` 保持基线字节。
+- **代码基线**：`0fb676fd20ccb5ea027058e04ee837d7f0198ec9`（本地 `Master`）；`crates/screenpipe-engine/src/routes/frames.rs` 为 858 行、blob `5731f8fa6cbcd1f3a7db428ac9906a175c61a1512bebb7e973a6f6c94dfecc08`；`routes/frames/ocr.rs` 与 `routes/frames/frame_media.rs` 保持基线字节。
 - **所属阶段**：本地全开放版的工程结构整理；候选 C174 的第二个局部切片（088 已迁帧 OCR）。
 - **覆盖模块**：`screenpipe-engine` 帧上下文 HTTP 读取职责——四个响应/查询/节点类型、`get_frame_context` handler 与两个 URL 提取纯辅助。
 - **来源与前序规格**：039 历史研究 `14b02b63481333ee5e86ba80f3468052b4eec810`、总控 C174；088 已迁帧 OCR 到私有子模块，本片沿用同一子模块布局。

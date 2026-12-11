@@ -15,7 +15,7 @@
 
 | 项 | 值 |
 |---|---|
-| 审计基线 | `Master-2@99a4f3ea7e4550a66a7540f8f0e2525fcfac5828`，工作区干净 |
+| 审计基线 | `Master@99a4f3ea7e4550a66a7540f8f0e2525fcfac5828`，工作区干净 |
 | 交付时 HEAD | `1f46891c7`（期间合入 023 智能体身份 / 024 Preset→Agent 改名 / 025 执行可见性，447 文件，主要在前端） |
 | 基线漂移复核 | 交付时对关键发现抽查（CI 三处、`analytics.rs` 壳、恒 true 桩、`/api/team`、`cloud_subscribed` 分支、失效 e2e）在当前 HEAD 全部仍成立；2026-11-22 复审时 HEAD 为 `3508fbf7a`（相对 `1f46891c7` 仅 `specs/025-agent-execution-visibility/acceptance.md` 一处文档改动），逐条复核仍成立，并实跑复现了 F-001b 的 ENOENT |
 | 对照记录 | 007 acceptance（70/71，T063 blocked）、`docs/fork-audit/`（README + REMAINING-WORK）、T066 审查（F1–F6 / O1–O5） |

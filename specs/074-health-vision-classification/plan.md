@@ -74,7 +74,7 @@
 
 1. T001：写 runner/规格 → `self-check` → `preflight`（临时写出后还原的预编译探针已另行完成，仅用于提前暴露编译错误）→ `freeze` → `before` → `audit-log before` → 记录 acceptance → 独立 commit。
 2. T002：`write`（从 manifest 机械写出）→ `verify` → `after` → `audit-log before/after` → `git diff --check` 与状态范围 → 记录 acceptance → 独立 commit。
-3. 本地 `--no-ff` 合入 `Master-2`；核双父/tree/`merge-tree`/精确路径/主 checkout WIP。
+3. 本地 `--no-ff` 合入 `Master`；核双父/tree/`merge-tree`/精确路径/主 checkout WIP。
 4. 移除 worktree、保留分支；独立登记 `queue.json`/README/HANDOFF 与 `docs/refactoring/074-integration-2026-11-27.md`，C175 顶层状态不提升。
 
 ## Stop Conditions

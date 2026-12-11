@@ -16,7 +16,7 @@
 
 ## Phase 1: 范围与前置条件
 
-- [x] T001 在干净 worktree（`Master-2`，未改名）运行并记录基线：`cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest`、`bun run typecheck`、`bun run bindings:check`，以及根目录 `cargo test -p screenpipe-core`、`cargo test -p screenpipe-engine`。把退出码、通过/失败数量、失败清单写入 `specs/024-agent-terminology/acceptance.md` 的「基线」段，对应 SC-004、SC-005。Rust 三项为事后在 `b9126e4` 复测（非当时采集），并补跑 workspace 全量。
+- [x] T001 在干净 worktree（`Master`，未改名）运行并记录基线：`cd apps/screenpipe-app-tauri && TZ=UTC bun run test:vitest`、`bun run typecheck`、`bun run bindings:check`，以及根目录 `cargo test -p screenpipe-core`、`cargo test -p screenpipe-engine`。把退出码、通过/失败数量、失败清单写入 `specs/024-agent-terminology/acceptance.md` 的「基线」段，对应 SC-004、SC-005。Rust 三项为事后在 `b9126e4` 复测（非当时采集），并补跑 workspace 全量。
   - 状态：JS/TS 与 bindings 基线已采集；**Rust 基线未在改名前采集**，无法补测。按未完成保留，详见 acceptance「基线」与「Blocked & Not Run」。
 - [x] T002 [P] 在 `apps/screenpipe-app-tauri/src-tauri/src/store.rs` 的测试模块新增前提测试：反序列化一份含 `aiPresets`、`aiConnections`、`recording*`、`uiLanguage` 的旧 JSON，断言 `aiConnections` 与录制/语言字段逐字保留、`aiAgents` 为空、反序列化不报错。这是「只丢智能体、不重置整份设置」成立的前提，对应 FR-009、SC-002。
 - [x] T002a 在 `store.rs` 测试模块新增完整升级 fixture 与断言（先于 T011 改持久化键）：旧明文/加密 `store.bin`、旧 `chats/`、旧 `pipe.md`、旧 `ai_preset_fallback.json`、旧 `workflows-model.json`；断言「必须丢失」与「必须保留」两类清单逐条命中，`pipe.md` 字节不变。此任务只加测试，不改生产代码；只保证测试可被 `cd apps/screenpipe-app-tauri && bun run test:tauri agent_upgrade -- --nocapture` 选中并编译通过（T011 完成前断言预期为红），对应 FR-009、FR-013、SC-002、SC-006。
@@ -61,7 +61,7 @@
 
 - T001 → T002 → T002a（升级 fixture 先行）→ T003/T004/T005（三处 Rust 标识符改名可并行，均不改持久化键）→ T006 → T007/T008/T009（前端非序列化改名、文案、文档可并行）→ T011 → T010。
 - Phase 3 的 T011 依赖 T003–T007（T007 先完成文件与类型改名），T012 可与 T011 并行（文件不重叠）；T013 依赖 T011 与 T012；T010 依赖 T007–T009 与 T011。
-- 024 合入 `Master-2` 后，023 才能开工。
+- 024 合入 `Master` 后，023 才能开工。
 
 ## Requirement Coverage
 
@@ -92,6 +92,6 @@
 
 - T001：改名前 Rust 基线未当时采集；已在 `b9126e4` 事后复测并完成 T016 比对，限制是事后重跑而非当时采集。
 - T017：未获提交/推送授权，本轮未准备 PR。
-- 023/025：已随同一 feature 分支合入 `Master-2`（合并提交 `97f34fa36`），依赖已解除。
+- 023/025：已随同一 feature 分支合入 `Master`（合并提交 `97f34fa36`），依赖已解除。
 
 原生测试若遇队列不可用，记录 `blocked` 并说明原因，不以裸 Cargo/Tauri 绕过。

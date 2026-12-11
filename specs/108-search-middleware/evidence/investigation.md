@@ -1,7 +1,7 @@
 # R11 搜索读快照 middleware 局部调查
 
 - **日期**：2026-11-27
-- **基线**：`688694539`（本地 `Master-2`，107 admission 切片登记后）
+- **基线**：`688694539`（本地 `Master`，107 admission 切片登记后）
 - **文件**：`crates/screenpipe-engine/src/routes/search.rs`，blob `8f7af2cb18cd8b4d64fbf492ffa87fb1d4e9d672`，2234 行。
 - **候选**：R11。本片只处理“读请求共享 DB 快照”的 middleware 职责，不关闭 R11 或 039。
 

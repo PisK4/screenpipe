@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`b928b80432ec2b838dcb92aeffdb9befc8c14e44`（本地 `Master-2`，094 登记后）；`crates/screenpipe-engine/src/routes/elements.rs` 为 255 行、blob `9120ae91a9d8e1cdf512e151f38547091fe8fa02`；`elements/element_views.rs` 保持基线字节。
+- **代码基线**：`b928b80432ec2b838dcb92aeffdb9befc8c14e44`（本地 `Master`，094 登记后）；`crates/screenpipe-engine/src/routes/elements.rs` 为 255 行、blob `9120ae91a9d8e1cdf512e151f38547091fe8fa02`；`elements/element_views.rs` 保持基线字节。
 - **所属阶段**：本地全开放版的工程结构整理；候选 C173 的第二个局部切片（077 之后）。
 - **覆盖模块**：`screenpipe-engine` 元素查询 HTTP handler——`ElementsQuery`/`FrameElementsQuery`、`search_elements`、`get_frame_elements` 与 `default_limit`。
 - **来源与前序规格**：039 历史研究 `14b02b63481333ee5e86ba80f3468052b4eec810`、总控 C173；沿用私有子模块布局。

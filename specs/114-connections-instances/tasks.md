@@ -9,7 +9,7 @@
 
 ## Phase 2: 机械迁移与验收（T002）
 
-- [ ] T002 [US1] 运行 `write` 生成父 `crates/screenpipe-engine/src/connections_api.rs`（5880→5759 行，删 623–746、加 3 行接线）与子 `crates/screenpipe-engine/src/connections_api/instances.rs`（129 行）；运行 `after specs/114-connections-instances/evidence/after.log`（99 passed / 0 ignored）与 `verify`（父/子逐字节、固定/保护哈希、仅两产品路径、可逆性、空白）；写 `evidence/acceptance.md` 并提交，然后 `--no-ff` 合入 `Master-2`。
+- [ ] T002 [US1] 运行 `write` 生成父 `crates/screenpipe-engine/src/connections_api.rs`（5880→5759 行，删 623–746、加 3 行接线）与子 `crates/screenpipe-engine/src/connections_api/instances.rs`（129 行）；运行 `after specs/114-connections-instances/evidence/after.log`（99 passed / 0 ignored）与 `verify`（父/子逐字节、固定/保护哈希、仅两产品路径、可逆性、空白）；写 `evidence/acceptance.md` 并提交，然后 `--no-ff` 合入 `Master`。
 
 ## Dependencies
 

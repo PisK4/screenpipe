@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`9d13d0a896f3deedbc4dad38b0737af982104b5b`（023 未合入 Master-2 的补丁尖端；集成分支 `b9126e439`）。
+- **代码基线**：`9d13d0a896f3deedbc4dad38b0737af982104b5b`（023 未合入 Master 的补丁尖端；集成分支 `b9126e439`）。
 - **前序规格**：`specs/023-uiux-motion-feedback/`（已交付 Toast/Progress/详情/文件查看器/chevron/命令面板）与其 `gap-audit-next.md` 采用评估。本切片不重写 023 的 `acceptance.md`，只在其上新增行为。
 - **本切片范围**（第一批采用，全部是“控件内部状态切换”与 reduced-motion 保障）：
   1. `components/chat/standalone/turn-status.tsx` 的 `ScanGlyph`：减少动态效果时停止装饰性 ticker，保留静态图形与阶段文字。

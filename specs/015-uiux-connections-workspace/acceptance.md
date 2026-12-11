@@ -4,7 +4,7 @@
 
 - 当前状态：T001–T005 完成
 - 初始代码基线：`a652a8a2bf0f70a9f9ed38b16d106d295a6fb838`
-- 验收前同步：合入 `Master-2` 的 `62ea361b6`；合并提交 `7d7826e5b1e86c309ad4fdc25b85398b0a7eb78c`
+- 验收前同步：合入 `Master` 的 `62ea361b6`；合并提交 `7d7826e5b1e86c309ad4fdc25b85398b0a7eb78c`
 - WorkTree：`feature/uiux-connections`
 - 实际实施、命令、结果与视觉证据：按 T001–T005 记录于本文件。
 
@@ -40,7 +40,7 @@
 
 - 调用方核对：Home 通过 `focusConnectionId`、分类、scope variant、递增请求号和消费回调传递深链；连接区仍在一个 effect 中应用完整请求。`IntegratedWorkflows` 继续传入 `panelOnly`，并依赖原 Dialog 的关闭回调。连接卡片的授权、断开和错误恢复仍由既有卡片与服务逻辑处理，没有移入视口容器。
 - `openConnection` 核对：当前前端只有连接页读取并清除这个 sessionStorage 项，没有找到写入者；保留读取兼容。它设置目录当前选择，普通页面显示对应详情面板，不再强制弹出“设置连接”Dialog。这符合该页面新的普通详情呈现；显式 Home 请求与 `panelOnly` 仍使用 Dialog。
-- 合入当前 `Master-2` 后复跑：`bun x vitest run --config vitest.config.ts components/settings/__tests__/connection-detail-viewport.test.tsx components/settings/__tests__/connection-credential-forms.test.tsx components/settings/__tests__/connection-descriptions.test.tsx components/settings/__tests__/integration-icon-keys.test.ts components/workflows/integrated-workflows.test.tsx`，5 个文件、36 项通过，退出码 0。
-- 合入当前 `Master-2` 后复跑：`bun run typecheck`，通过，退出码 0。
+- 合入当前 `Master` 后复跑：`bun x vitest run --config vitest.config.ts components/settings/__tests__/connection-detail-viewport.test.tsx components/settings/__tests__/connection-credential-forms.test.tsx components/settings/__tests__/connection-descriptions.test.tsx components/settings/__tests__/integration-icon-keys.test.ts components/workflows/integrated-workflows.test.tsx`，5 个文件、36 项通过，退出码 0。
+- 合入当前 `Master` 后复跑：`bun run typecheck`，通过，退出码 0。
 - `git diff --check`：通过，退出码 0。
 - 限制：Home 深链保持由代码路径复核，没有单独的 Home 组件级请求测试；真实第三方授权、连接/断开、副作用恢复及 Tauri/WebKit 仍为 `not-run`。浏览器 mock 和 jsdom 不证明这些行为。

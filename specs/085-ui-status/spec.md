@@ -1,7 +1,7 @@
 # Feature Specification: UI 录制状态职责归位
 
 **Feature Branch**: `feature/refactor-085-ui-status`
-**Baseline**: `9b1d0ef69d68250365961fc86c36302d24024178`（本地 `Master-2`）
+**Baseline**: `9b1d0ef69d68250365961fc86c36302d24024178`（本地 `Master`）
 **Candidate**: C187 `crates/screenpipe-engine/src/ui_recorder.rs`（局部切片）
 
 ## 背景

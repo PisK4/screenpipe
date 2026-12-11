@@ -1,7 +1,7 @@
 # Tasks: 搜索缓存编码与键职责归位
 
 **Input**: `specs/104-search-cache/spec.md`、`plan.md`、`evidence/investigation.md`
-**Baseline**: `3cd59847d`（本地 `Master-2`，103 登记后）
+**Baseline**: `3cd59847d`（本地 `Master`，103 登记后）
 **规则**: 两 Task 串行；每个 Task 完成即单独 commit，不攒批。
 
 ## Phase 1: User Story 1 - 既有搜索缓存行为与 crate 内路径兼容

@@ -3,7 +3,7 @@
 
 # G06 批次二十七：App 控制服务器边界职责复核
 
-基线：当前计划分支 HEAD `79d00cc57`；产品树 `Master-2@8b303bf5f29833ea83ccabded2f23e56f2344635`（仅比 `e81e5e300` 多 048 docs/queue 勘误，产品代码不变）。C071 路径由 `git hash-object` 与 `git ls-tree Master-2` 核对：queue `current.blob` 等于工作树与 `Master-2`，`drift` 为 `unchanged`。结论为 **C071 reviewed + refactor**，已写出有界切片计划。本次是静态结构复核，未运行 Cargo、Tauri、Axum、真实 HTTP、图标查询或端口冲突路径；候选 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `79d00cc57`；产品树 `Master@8b303bf5f29833ea83ccabded2f23e56f2344635`（仅比 `e81e5e300` 多 048 docs/queue 勘误，产品代码不变）。C071 路径由 `git hash-object` 与 `git ls-tree Master` 核对：queue `current.blob` 等于工作树与 `Master`，`drift` 为 `unchanged`。结论为 **C071 reviewed + refactor**，已写出有界切片计划。本次是静态结构复核，未运行 Cargo、Tauri、Axum、真实 HTTP、图标查询或端口冲突路径；候选 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

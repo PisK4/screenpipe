@@ -4,12 +4,12 @@
 
 # Acceptance: 服务端 5 包整体删除（切片④收尾）
 
-**实施基线**：`Master-2@768da9c64` → 分支 `feature/retire-server-packages`
+**实施基线**：`Master@768da9c64` → 分支 `feature/retire-server-packages`
 **实施提交**：plan `00f3aac44`、T1 `57fc73a1b`（551 文件 +95/−92227）。
 
 ## 前置门禁证据（spec Assumptions）
 
-026–036 全部已 `--no-ff` 合并进 Master-2（cb39a261d → 768da9c64 十二个合并提交），分支均保留、worktree 已清。本规格实施时基线 HEAD `768da9c64` 即 036 合并提交。
+026–036 全部已 `--no-ff` 合并进 Master（cb39a261d → 768da9c64 十二个合并提交），分支均保留、worktree 已清。本规格实施时基线 HEAD `768da9c64` 即 036 合并提交。
 
 ## 需求对应检查
 

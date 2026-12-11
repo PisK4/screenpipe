@@ -11,7 +11,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`Master-2@38c5fe337`（退役切片①②③合并后）。
+- **代码基线**：`Master@38c5fe337`（退役切片①②③合并后）。
 - **所属阶段**：本地全开放版（切片④云面删除，A/C/S/U 系列的第一个规格——A11/A08 依赖本层退出）。
 - **覆盖模块**（实施时按当时 HEAD 用 rg 重新定位）：
   - `crates/screenpipe-engine/src/workflow_classifier.rs`（托管识别层）

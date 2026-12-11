@@ -1,7 +1,7 @@
 # Data Model: 本地 AI 配置状态
 
 **原始研究基线**: `3adbad2b958e74407e0b5bd8ec4604877180246d`
-**连接基线**: Provider merge `dee87bb405f9e14409c6613a8901bc33d33904e9`；决定 A 修订观察点 `Master-2@01e9093478ebdda5f04c244419788899e24b9e2e`（2026-11-18）。
+**连接基线**: Provider merge `dee87bb405f9e14409c6613a8901bc33d33904e9`；决定 A 修订观察点 `Master@01e9093478ebdda5f04c244419788899e24b9e2e`（2026-11-18）。
 **对应**: [spec.md](spec.md) FR-001–FR-010；技术依据见 [research.md](research.md) R11。采用既有模型不表示实现已验收。
 
 沿用 `Settings.aiPresets` 与 `Settings.aiConnections`；preset 经 `connectionId` 引用连接，以 `model` 选择连接内模型。不新建第二套 schema、密钥仓库或迁移版本。配置状态与调用用途在运行时派生。

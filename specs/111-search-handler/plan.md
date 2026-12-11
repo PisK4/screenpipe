@@ -1,7 +1,7 @@
 # Implementation Plan: 搜索主 handler 职责归位
 
 **Spec**: `specs/111-search-handler/spec.md`
-**Baseline**: `40d2a4a1e`（本地 `Master-2`，110 登记后）
+**Baseline**: `40d2a4a1e`（本地 `Master`，110 登记后）
 
 ## Technical Context
 

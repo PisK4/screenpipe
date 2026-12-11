@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`5c1f06e25c071491dcb9612809f85432446445cf`（最新本地 `Master-2`）。新建隔离 worktree 时 clean，无产品未提交改动。候选源码 blob `f406860e2b38c1f2a8860e6d10ec40647c1a9810`。
+- **代码基线**：`5c1f06e25c071491dcb9612809f85432446445cf`（最新本地 `Master`）。新建隔离 worktree 时 clean，无产品未提交改动。候选源码 blob `f406860e2b38c1f2a8860e6d10ec40647c1a9810`。
 - **所属阶段**：本地全开放版的工程重构，保留内置 AI 与用户自选 Provider。
 - **覆盖模块**：core Pi 的配置根、global seed、settings/package 设置、provider compat 与 credential 格式维护；外部依赖包括 App、Pipe、ACP extensions、engine 的目录消费者及设置迁移 example。
 - **来源与前序规格**：长期目标“完整落地 sdd 039, 完成仓库重构, 完整验收并合并到 master 分支”；039 保留固定研究。C122 调查来自 `23d68e9e41c954233698a5f6dc6f68d0ca8edd88`，已由上述基线合入。持续账本为 `docs/refactoring/queue.json`，本规格仅承接 C122 的配置局部切片。

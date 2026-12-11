@@ -3,7 +3,7 @@
 
 # G05 批次二十二：DRM 检测与快照压实职责复核
 
-基线：当前计划分支 HEAD `d38936213ebc188410e9321316c5322b7db272b7`；产品树 `Master-2@8b303bf5f`（仅比 `e81e5e300` 多 048 docs/queue 勘误，产品代码不变）。两个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对：C156/C185 的 queue `current.blob` 均等于工作树与 `Master-2`，`drift` 均为 `unchanged`。结论为 **C156 / C185 reviewed + keep**。本次是静态结构复核，未运行 Cargo、AX/CGWindowList、ScreenCaptureKit、ffmpeg、SQLite、Tauri 或真实 Netflix/锁定/电池/热状态；两个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `d38936213ebc188410e9321316c5322b7db272b7`；产品树 `Master@8b303bf5f`（仅比 `e81e5e300` 多 048 docs/queue 勘误，产品代码不变）。两个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对：C156/C185 的 queue `current.blob` 均等于工作树与 `Master`，`drift` 均为 `unchanged`。结论为 **C156 / C185 reviewed + keep**。本次是静态结构复核，未运行 Cargo、AX/CGWindowList、ScreenCaptureKit、ffmpeg、SQLite、Tauri 或真实 Netflix/锁定/电池/热状态；两个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

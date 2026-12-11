@@ -18,7 +18,7 @@
 ## 基线与顺序
 
 - 代码基线：`d57236221846cb890e6c350de2ba7d3aa6fbf53d`，分支 `worktree-provider-stage1-master2`。
-- 本次读取的集成分支 `Master-2`：`9bd43b6d5d86c74d7fad4e824b6722838153dfda`。没有合并、rebase 或更新此 worktree。
+- 本次读取的集成分支 `Master`：`9bd43b6d5d86c74d7fad4e824b6722838153dfda`。没有合并、rebase 或更新此 worktree。
 - 该版本 `specs/001-local-ai-provider-defaults/spec.md` 仍写个人模式限定及组织 Cloud 保留，与用户确认的“所有构建的桌面 Pi 移除 Cloud”不一致。用户另一线程正在纠正，本线程不覆盖该规格；后续实施先核对更正内容与实际代码基线。
 - 后续 SDD 按集成分支 `docs/sdd.md` 保存到 `specs/`；每次 Spec Kit 脚本显式指定该切片的 `SPECIFY_FEATURE_DIRECTORY` 与 `SPECIFY_FEATURE_NO_PERSIST=1`，不抢占其他会话的 feature pointer。
 

@@ -292,7 +292,7 @@ P="$R/packages/screenpipe-mcp"
 
 | 命令 | 实际退出状态与观察 |
 |---|---|
-| `git -C "$R" rev-parse HEAD Master-2` | 0；开始为e720/e720，后为e55dc9576335d44226bd9ab2efc12c751c53f7b4/e720，见第1节 |
+| `git -C "$R" rev-parse HEAD Master` | 0；开始为e720/e720，后为e55dc9576335d44226bd9ab2efc12c751c53f7b4/e720，见第1节 |
 | `git -C "$R" rev-parse e7203685b6f933116be7a5f9f825b653c775f163:packages/screenpipe-mcp/src/index.ts` | 0；ed040b067a5071f076905a70786fa50112f7149e |
 | `git -C "$R" hash-object "$P/src/index.ts"` | 0；同一blob |
 | `git -C "$R" diff --exit-code e7203685b6f933116be7a5f9f825b653c775f163 -- packages/screenpipe-mcp` | 0；无差异 |
@@ -335,7 +335,7 @@ python3 -I -c 'import pathlib,re,sys; p=pathlib.Path(sys.argv[1]); s=p.read_text
 ## 10. 交接与剩余限制
 
 - **可实施结论**：client职责有明确状态owner和窄interface；B06、HTTP差异、剩余大文件尺寸不构成本片自动阻塞。
-- **实施前置**：从届时最新本地Master-2建独立worktree，复核本报告的blob与caller；走完整SDD，补最小合成合同测试；每Task单独本地commit。该授权属于主会话，本调查不执行。
+- **实施前置**：从届时最新本地Master建独立worktree，复核本报告的blob与caller；走完整SDD，补最小合成合同测试；每Task单独本地commit。该授权属于主会话，本调查不执行。
 - **已知阻塞**：本调查范围不允许运行验证；当前依赖缺失；完整startup缺key用例尚需隔离真实CLI。这些阻塞必须显式记录，不以旧研究或静态推断替代运行证据。
 - **未验证**：新增factory实际编译/打包结果、所有协议行为、预算/并发压力、跨平台native discovery行为。没有远端连接、真实凭据、真实数据、装机或发布验收。
 - **本报告不代表R15重构完成**，更不代表039全仓队列完成；catalog/resources/dispatcher的进一步职责整理应独立评估，不为降行数连带施工。

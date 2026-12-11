@@ -4,7 +4,7 @@
 
 # Acceptance: C01/C02 连接器直连改造
 
-**实施基线**：`Master-2@3f9dbd369` → 分支 `feature/retire-c01-c02-direct-connect`
+**实施基线**：`Master@3f9dbd369` → 分支 `feature/retire-c01-c02-direct-connect`
 **实施提交**：plan `380bf3d48`（逐 provider 可行性清单）。
 
 ## 需求对应检查

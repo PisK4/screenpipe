@@ -1,7 +1,7 @@
 # Implementation Plan: 搜索关键词端点 handler 职责归位
 
 **Spec**: `specs/110-search-keyword-handler/spec.md`
-**Baseline**: `26ab77b23`（本地 `Master-2`，109 登记后）
+**Baseline**: `26ab77b23`（本地 `Master`，109 登记后）
 
 ## Technical Context
 

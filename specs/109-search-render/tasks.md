@@ -1,7 +1,7 @@
 # Tasks: 搜索渲染簇职责归位
 
 **Input**: `specs/109-search-render/spec.md`、`plan.md`、`evidence/investigation.md`
-**Baseline**: `0f85297ef`（本地 `Master-2`，108 登记后）
+**Baseline**: `0f85297ef`（本地 `Master`，108 登记后）
 **规则**: 两 Task 串行；每个 Task 完成即单独 commit，不攒批。
 
 ## Phase 1: User Story 1 - 既有搜索响应渲染与缓存命中兼容

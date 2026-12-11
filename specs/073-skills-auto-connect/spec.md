@@ -3,7 +3,7 @@
 **Feature Branch**: `feature/refactor-073-skills-auto-connect`
 **Created**: 2026-11-27
 **Status**: Specified
-**代码基线**: `8eff42d59ea516ece3050c13b1508f34141fa453`（本地 `Master-2`）
+**代码基线**: `8eff42d59ea516ece3050c13b1508f34141fa453`（本地 `Master`）
 
 ## 用户故事与目标
 

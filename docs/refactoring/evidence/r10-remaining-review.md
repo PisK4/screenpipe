@@ -1,7 +1,7 @@
 # R10 connections_api.rs 剩余职责复核
 
 - **日期**：2026-11-28。
-- **代码基线**：`3756730b43fa1bd623979cd7dd7698490cd93400`（本地 Master-2，128 独立登记后）。
+- **代码基线**：`3756730b43fa1bd623979cd7dd7698490cd93400`（本地 Master，128 独立登记后）。
 - **源码身份**：`crates/screenpipe-engine/src/connections_api.rs`，2458 行，Git blob `14525b416e5b22c8c2e23752dd0b13b9af436c07`，SHA-256 `6028abb1a52f4f7854ecf6ab9af9d244e39afc6d4c4c0e77cc96dbf2acf134ab`。
 - **范围决定**：114–128 十五个局部已交付并集成；剩余声明、router 与测试本次判 **keep**，不因物理行数继续开产品切片。R10 整体维持 **reviewed + refactor**，不是把已经发生的十五片改判 keep；顶层 implementation/acceptance/integration 仍为 not-started/not-run/not-integrated。
 - **证据强度**：当前源码、调用方、测试及 helper 静态阅读；未新增或运行产品测试，不是完整候选运行验收。

@@ -4,16 +4,16 @@
 - 固定实现分支：`feature/mit-license-followup`，HEAD `f7bbb9c83c4c140a30358d6372b64a715138e61b`。
 - 修复提交：`4edad02743246506a46fb95dd2f1cff0371eba2a`；元数据提交：`f7bbb9c83c4c140a30358d6372b64a715138e61b`。
 - 对照问题基线：`648c0902e4322c5e11f77920ebcf334a8938fcb2`。
-- 合入提交：`508af576c455d382affefe14ec6619980f86e45b`，`Master-2` 的两个父提交分别为 `64e256c3db5f4120ece7eddc2f3c5249468dbcaa` 与 `f7bbb9c83c4c140a30358d6372b64a715138e61b`；follow-up 已合入，祖先关系检查退出 0。
+- 合入提交：`508af576c455d382affefe14ec6619980f86e45b`，`Master` 的两个父提交分别为 `64e256c3db5f4120ece7eddc2f3c5249468dbcaa` 与 `f7bbb9c83c4c140a30358d6372b64a715138e61b`；follow-up 已合入，祖先关系检查退出 0。
 - 范围：固定提交的 Cargo 打包对照、npm／MCP 许可字段静态检查、独立桌面 Cargo manifest 元数据检查，并在合入后的主 checkout 对真实 `screenpipe-cpu-features` crate 归档复验。复核阶段只更新评估材料，产品切片通过上述 merge commit 合入；未 push、不发布。
 
 ## 结论
 
-`4edad0274` 的 Cargo 修复已在 follow-up 分支通过固定版本归档对照；`f7bbb9c83` 更新了 npm／MCP 许可元数据，但测试仅作静态核对；两个提交已通过 `508af576c455d382affefe14ec6619980f86e45b` 合入 `Master-2`。合入后的主线真实 Cargo 归档复验也通过；MCP schema／测试和其他未覆盖项仍未验证。
+`4edad0274` 的 Cargo 修复已在 follow-up 分支通过固定版本归档对照；`f7bbb9c83` 更新了 npm／MCP 许可元数据，但测试仅作静态核对；两个提交已通过 `508af576c455d382affefe14ec6619980f86e45b` 合入 `Master`。合入后的主线真实 Cargo 归档复验也通过；MCP schema／测试和其他未覆盖项仍未验证。
 
 1. `4edad0274` 在分支上恢复了根 workspace 的 MIT SPDX 标识与 `LICENSE.md` 文件路径，并让 22 个 workspace 成员继承两项。Cargo 1.94.0／1.98.0 对 `screenpipe-cpu-features` 与 `screenpipe-fs` 的隔离归档对照均复现：问题基线的 `.crate` 缺少 LICENSE，follow-up 包含与固定根文件逐字节一致的 `LICENSE.md`，归档文件集合只多出该许可证文件。
 2. `f7bbb9c83` 将五个 CLI npm 包和 MCP manifest 的许可元数据统一为 `MIT`，并修正 SDK README 对随包许可证的说明。固定提交全树搜索没有发现旧的 `SEE LICENSE IN LICENSE.md` 许可字段残留；唯一 `SEE LICENSE` 子串位于 OCR 基准夹具 `apps/screenpipe-app-tauri/components/__tests__/url-detection-benchmark-data.json:87238` 的屏幕文本 `MIT - see LICENSE.`，是合法测试数据，不是字符串断言。MCP manifest 的 license 保持 JSON 字符串形态，`packages/screenpipe-mcp/scripts/build-installers.mjs:17,25–35` 只读取并复制许可文件／字段，不解析许可字符串；`installers.test.ts:82–95` 调用外部 `VERSIONED_MANIFEST_SCHEMAS["0.3"].safeParse`，但本地没有 `node_modules`，未安装 schema 包，**schema 层面与测试均未运行**。不将此静态检查描述为 schema 兼容性已验证或测试通过。
-3. 两个提交已合入 `Master-2@508af576c455d382affefe14ec6619980f86e45b`。旧专项报告 `license-review-648c0902e.md` 对固定提交 `648c0902e` 的 Cargo 漏带发现仍是历史事实；合入和主线归档复验没有改写该固定提交结论，也不代表整体许可发布闭环。
+3. 两个提交已合入 `Master@508af576c455d382affefe14ec6619980f86e45b`。旧专项报告 `license-review-648c0902e.md` 对固定提交 `648c0902e` 的 Cargo 漏带发现仍是历史事实；合入和主线归档复验没有改写该固定提交结论，也不代表整体许可发布闭环。
 
 ## Cargo 打包证据
 

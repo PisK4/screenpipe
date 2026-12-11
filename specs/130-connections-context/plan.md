@@ -69,7 +69,7 @@
 
 无用户数据、配置或migration变更；仅源码文件归位，无服务启停。演练finally恢复基线、只移除本次独占创建的child；失败保留日志，未满足门槛停止，不换入口或下载。
 
-两Task提交后按既有授权本地 `--no-ff`；合并前核Master-2仍精确基线与索引空、feature干净及主九条WIP身份。合并后核分支/HEAD/双父、tree等已测feature、精确路径和产品身份/WIP；再非force移除干净已合并源worktree，保留branch。独立四路径总账记录，不回填本spec/129历史。若主分支变化先重新评估，不以autostash/reset覆盖。
+两Task提交后按既有授权本地 `--no-ff`；合并前核Master仍精确基线与索引空、feature干净及主九条WIP身份。合并后核分支/HEAD/双父、tree等已测feature、精确路径和产品身份/WIP；再非force移除干净已合并源worktree，保留branch。独立四路径总账记录，不回填本spec/129历史。若主分支变化先重新评估，不以autostash/reset覆盖。
 
 ## Validation Plan
 

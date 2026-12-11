@@ -1,7 +1,7 @@
 # Implementation Plan: 搜索 admission 与降级响应职责归位
 
 **Spec**: `specs/107-search-admission/spec.md`
-**Baseline**: `974b0bfc9`（本地 `Master-2`，106 登记后）
+**Baseline**: `974b0bfc9`（本地 `Master`，106 登记后）
 
 ## Technical Context
 

@@ -1,7 +1,7 @@
 # R10 IMAP 收件箱路由局部调查
 
 - **日期**：2026-11-27
-- **基线**：`dd2a03650`（本地 `Master-2`，115 登记后）
+- **基线**：`dd2a03650`（本地 `Master`，115 登记后）
 - **文件**：`crates/screenpipe-engine/src/connections_api.rs`，5679 行。
 - **候选**：R10。本片处理 IMAP 收件箱路由块，不关闭 R10 或 039。
 

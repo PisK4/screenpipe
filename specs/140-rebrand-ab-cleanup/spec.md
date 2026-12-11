@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`（本地 `Master-2`）。本 worktree 从该提交建立，无影响需求判断的产品未提交改动；主 checkout 的未跟踪研究文件不属于本轮。
+- **代码基线**：`8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`（本地 `Master`）。本 worktree 从该提交建立，无影响需求判断的产品未提交改动；主 checkout 的未跟踪研究文件不属于本轮。
 - **所属阶段**：唯一社区开源版本。先退出旧版本／账户／套餐形态，再由其他迭代执行最终改名。
 - **覆盖模块**：A 为根 `README.md`、`GLOSSARY.md`、桌面现行说明／默认策略／测试名称、工作流预览和 CI flavor；B 为桌面设置／登录壳／工作流宿主、Tauri／engine／CLI 产品 token 链、旧套餐错误、托管 AI 残留、Pipe Store 官方运营代理与隐式更新、更新日志／反馈等旧运营入口。涉及其直接消费者、测试、mock、绑定、离线翻译、现行功能文档及相关 eval。
 - **来源与前序规格**：用户当前任务与交接；评估权威为 `fix/rebrand-assessment-refresh@4f4af3f25` 的 `docs/rebrand/2026-11-29/assessment.md` 中「2026-12-01 更新」A／B 与完成边界、同目录 `checks.md`、`trace_scan.py`。这些材料尚未合入本分支，用 Git 对象定位，不生成缺失的相对链接。前序 007、026–038、134、135、137 的已交付行为和未验收项分别保留，不把历史证据改写为本轮通过。产品边界以 `docs/fork-audit/README.md` §3.6、`REMAINING-WORK.md` §0 定案及 U06 细分行为为准。

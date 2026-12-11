@@ -1,7 +1,7 @@
 # Tasks: 搜索历史访问策略应用职责归位
 
 **Input**: `specs/106-search-history-access/spec.md`、`plan.md`、`evidence/investigation.md`
-**Baseline**: `7ea8898b5`（本地 `Master-2`，105 登记后）
+**Baseline**: `7ea8898b5`（本地 `Master`，105 登记后）
 **规则**: 两 Task 串行；每个 Task 完成即单独 commit，不攒批。
 
 ## Phase 1: User Story 1 - 既有历史访问裁剪与 related 抑制行为兼容

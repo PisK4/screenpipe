@@ -1,7 +1,7 @@
 # Implementation Plan: 搜索历史访问策略应用职责归位
 
 **Spec**: `specs/106-search-history-access/spec.md`
-**Baseline**: `7ea8898b5`（本地 `Master-2`，105 登记后）
+**Baseline**: `7ea8898b5`（本地 `Master`，105 登记后）
 
 ## Technical Context
 

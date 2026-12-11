@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`b9126e439fb1a189e0ec2c297eef4afa602931c8`（SDD 008 已合入 Master-2，31/32 任务；T030 F9 原生焦点仍 blocked）。
+- **代码基线**：`b9126e439fb1a189e0ec2c297eef4afa602931c8`（SDD 008 已合入 Master，31/32 任务；T030 F9 原生焦点仍 blocked）。
 - **所属阶段**：SDD 008 之后的动效补足切片，不重开设计方向。
 - **覆盖模块**：`apps/screenpipe-app-tauri/components/` 的 Toast、Progress、Pipes 详情视口、连接详情视口、活动详情、文件查看器、聊天执行步骤 chevron、命令面板。
 - **来源与前序规格**：SDD 008 `specs/008-uiux-design-system-refresh/`；017 交互状态反馈；`docs/DESIGN.md:225-247`。

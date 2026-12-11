@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：本地 `Master-2@2df1bb9ba1131cdc98b0ff78fdff99139cb0d2a5`。独立 worktree `.claude/worktrees/feature+connections-context` 起始干净；主 checkout 原九条 `docs/features` WIP 不属于本轮，未修改或暂存。
+- **代码基线**：本地 `Master@2df1bb9ba1131cdc98b0ff78fdff99139cb0d2a5`。独立 worktree `.claude/worktrees/feature+connections-context` 起始干净；主 checkout 原九条 `docs/features` WIP 不属于本轮，未修改或暂存。
 - **所属阶段**：有界、保持行为的内部职责重构，不是产品能力新增。
 - **覆盖 Module**：`crates/screenpipe-connect/src/connections/mod.rs` 内的连接上下文渲染及三个独占格式化 helper；涉及的类型别名随渲染归属。不迁多实例加载、存储或 manager。
 - **来源与前序规格**：039 固定研究快照、当前 refactoring queue 的 C114、129 已集成客户端局部，以及本轮实际源码和调用方复核，见 [调查](evidence/investigation.md)。129 的日志、manifest 和验收是历史，不回填、不重跑。

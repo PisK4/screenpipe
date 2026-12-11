@@ -234,7 +234,7 @@ def main():
     folder = Path(__file__).resolve().parent / ('run-' + datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%S%fZ'))
     folder.mkdir(mode=0o700)
     try:
-        require(helper.command(['/usr/bin/git', '-C', str(ROOT), 'branch', '--show-current']) == 'Master-2', 'branch_changed')
+        require(helper.command(['/usr/bin/git', '-C', str(ROOT), 'branch', '--show-current']) == 'Master', 'branch_changed')
         require(helper.command(['/usr/bin/git', '-C', str(ROOT), 'status', '--short']) == '?? docs/research/user-context-capture-comparison.md', 'repository_changed')
         require(helper.digest(ROOT / 'docs/research/user-context-capture-comparison.md') == helper.PROTECTED_HASH, 'protected_file_changed')
         result['source_head'] = helper.command(['/usr/bin/git', '-C', str(ROOT), 'rev-parse', 'HEAD'])

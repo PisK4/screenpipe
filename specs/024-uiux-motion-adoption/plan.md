@@ -1,7 +1,7 @@
 # Implementation Plan: 动效采用（状态切换与 reduced-motion 保障）
 
 **Feature**: `specs/024-uiux-motion-adoption/`
-**Baseline**: `9d13d0a8`（023 补丁尖端，未合入 Master-2）
+**Baseline**: `9d13d0a8`（023 补丁尖端，未合入 Master）
 **Worktree**: `screenpipe-worktrees/uiux-motion-feedback`，分支 `feature/uiux-motion-feedback`
 
 ## 技术方案

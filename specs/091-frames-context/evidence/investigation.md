@@ -4,7 +4,7 @@
 
 ## 基线事实
 
-- `Master-2@0fb676fd20ccb5ea027058e04ee837d7f0198ec9`；`crates/screenpipe-engine/src/routes/frames.rs` 858 行，blob `5731f8fa6cbcd1f3a7db428ac9906a175c61a1512bebb7e973a6f6c94dfecc08`（088 集成后未再改动）。
+- `Master@0fb676fd20ccb5ea027058e04ee837d7f0198ec9`；`crates/screenpipe-engine/src/routes/frames.rs` 858 行，blob `5731f8fa6cbcd1f3a7db428ac9906a175c61a1512bebb7e973a6f6c94dfecc08`（088 集成后未再改动）。
 - 088 已把帧 OCR（生产块与 `ocr_tests`）迁入私有 `routes/frames/ocr.rs`；frame media 与 thumbnail 测试在 `routes/frames/frame_media.rs`。本片不触碰两者。
 
 ## 剩余职责与本次边界

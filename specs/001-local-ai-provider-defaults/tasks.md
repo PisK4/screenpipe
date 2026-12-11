@@ -6,8 +6,8 @@ description: "接入 Provider 交付后补齐桌面 raw Pi 去 Cloud 的任务�
 
 **Input**: 本目录 `spec.md`、`plan.md`、`research.md`、`data-model.md`、`contracts/`、`quickstart.md` 与历史 `review-stage1.md`。
 **代码研究基线**: `3adbad2b958e74407e0b5bd8ec4604877180246d`，原规划 HEAD 为 `9a2077b316bc883601b79822ec695e7cbebad354`；不以修改研究 SHA 代替重新验收。
-**文档修订位置**: `fix/local-ai-spec-analysis`，从 `Master-2@ae436cf3635b295ff687e28e0595b09641a5f9da` 建立，接入 `fix/local-edition-pipes-e2e@7fba33e410c485832a846d5c37bd9a4234b1d9c1` 的未提交修订快照。
-**执行前提**: 用户已确认所有桌面构建的 raw Pi（含共享后台入口）统一移除 Cloud，并确认 Provider 工作线程的方案会持续推进直至完成、落地。001 以其交付为前置输入，核验并补差，不平行重做相同实现。Provider stages 2–5 已由 `dee87bb405f9e14409c6613a8901bc33d33904e9` 接入当前 `Master-2`；2026-11-18 用户选择 A，接受既有 aiConnections/connectionId 与迁移，本目录同步修订合同和 fixture；schema 范围不再待裁决。2026-11-19 用户明确授权接管并交付 launcher 切片，已提交 `822fbded2e3dd6be67fe6920f4c6fac0b742632b` 并以 `--no-ff` 合入 `85855f3a34b48409532c4575decf88975a91f69e`；合入后 16 个 launcher 测试 / 39 expect、独立 Bun 类型与 6 文件 WDIO 类型检查通过。T002 已完成，T001/T003 保持已完成，T004–T038 尚未完成；T011 已具备部分隔离基础但未勾选。状态与证据见 `acceptance.md`。
+**文档修订位置**: `fix/local-ai-spec-analysis`，从 `Master@ae436cf3635b295ff687e28e0595b09641a5f9da` 建立，接入 `fix/local-edition-pipes-e2e@7fba33e410c485832a846d5c37bd9a4234b1d9c1` 的未提交修订快照。
+**执行前提**: 用户已确认所有桌面构建的 raw Pi（含共享后台入口）统一移除 Cloud，并确认 Provider 工作线程的方案会持续推进直至完成、落地。001 以其交付为前置输入，核验并补差，不平行重做相同实现。Provider stages 2–5 已由 `dee87bb405f9e14409c6613a8901bc33d33904e9` 接入当前 `Master`；2026-11-18 用户选择 A，接受既有 aiConnections/connectionId 与迁移，本目录同步修订合同和 fixture；schema 范围不再待裁决。2026-11-19 用户明确授权接管并交付 launcher 切片，已提交 `822fbded2e3dd6be67fe6920f4c6fac0b742632b` 并以 `--no-ff` 合入 `85855f3a34b48409532c4575decf88975a91f69e`；合入后 16 个 launcher 测试 / 39 expect、独立 Bun 类型与 6 文件 WDIO 类型检查通过。T002 已完成，T001/T003 保持已完成，T004–T038 尚未完成；T011 已具备部分隔离基础但未勾选。状态与证据见 `acceptance.md`。
 
 ## Format & Evidence
 
@@ -143,6 +143,6 @@ T001–T003 服务全部检查的前置与 fixture；T029 提供本地化/视觉
 ## Blocked & Remaining Work
 
 - 2026-11-19 T002 已由 launcher 交付 `822fbded2` / 合并 `85855f3a3` 解除，T001–T003 完成。T004–T010 未开始，T011 已具备 preserve/ownership/端口/marker 与 run 隔离基础，仍需完整 PID 身份、路径和后续 harness 合同核验，保持 `[ ]`；T033–T035 真实 App/重启/capture 矩阵 not-run。
-- 来源 provider-stage1-master2 的 7 文件原样保留，未删除或改写；交付在新 worktree 修复后进入共同基线，不再等待来源 WIP 提交。后续切片从最新 Master-2 开始，不能将这次接管授权扩到其他 WIP。
+- 来源 provider-stage1-master2 的 7 文件原样保留，未删除或改写；交付在新 worktree 修复后进入共同基线，不再等待来源 WIP 提交。后续切片从最新 Master 开始，不能将这次接管授权扩到其他 WIP。
 - 原生 queue/cache、Pi 安装、managed fixture、隔离二进制/目录、macOS TCC/设备或平台环境缺失时，对应任务记 blocked/not-run 并保留下一步；不以裸构建、空匹配、skip、mock、旧 Cloud 成功 lane 或静态代码位置代替。
 - 复用已有 aiConnections/凭据迁移，不新建第二套 schema/迁移；不改变独立 CLI、core PiExecutor、ACP、建议、STT/TTS、同步等合同，企业移除与其他云链按各自规格推进。2026-11-19 明确接管授权仅用于 launcher 九文件提交/合入，已执行；本目录既有规格/fixture 和其他会话 WIP 未提交，不推送、不发布，006 仍仅只读评估。

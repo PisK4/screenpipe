@@ -3,7 +3,7 @@
 
 # Research: 智能体身份与对话归属
 
-**基线**：`b9126e439`；实施基线为 [024](../024-agent-terminology/spec.md) 合入后的 `Master-2`。以下结论来自静态代码核对与用户确认；未启动应用或调用真实 Provider。
+**基线**：`b9126e439`；实施基线为 [024](../024-agent-terminology/spec.md) 合入后的 `Master`。以下结论来自静态代码核对与用户确认；未启动应用或调用真实 Provider。
 
 ## D1 载体：复用 024 改名后的 `AIAgent`
 

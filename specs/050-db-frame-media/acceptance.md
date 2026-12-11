@@ -1,6 +1,6 @@
 # 050 验收记录
 
-状态：T001=`e420fcfedc3dedcfc2ac02c16256750503b29749`、T002=`451d5230e577b18018d46fda67dc4fd366af375e` 已逐Task单独提交。本切片局部 implemented/passed/integrated，以 `fa5799a3a6fe8bc90fcc9db076f6645ccbc7eb18` no-ff合入Master-2；双父/tree/14路径及合并后冻结verify、日志审计见[集成记录](../../docs/refactoring/050-integration-2026-11-27.md)。合并后未重跑Cargo，原测试/runner/manifest/日志字节不变；C140整候选及039整轮未关闭。
+状态：T001=`e420fcfedc3dedcfc2ac02c16256750503b29749`、T002=`451d5230e577b18018d46fda67dc4fd366af375e` 已逐Task单独提交。本切片局部 implemented/passed/integrated，以 `fa5799a3a6fe8bc90fcc9db076f6645ccbc7eb18` no-ff合入Master；双父/tree/14路径及合并后冻结verify、日志审计见[集成记录](../../docs/refactoring/050-integration-2026-11-27.md)。合并后未重跑Cargo，原测试/runner/manifest/日志字节不变；C140整候选及039整轮未关闭。
 
 ## 基线、环境与范围
 

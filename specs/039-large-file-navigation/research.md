@@ -433,11 +433,11 @@ Deletion test：删除这些实现文件，复杂度会回到同一个manager/�
 
 **caller / 依赖**：`activity_history.rs:997–1013`订阅内部事件并start/prompt；`apps/screenpipe-app-tauri/src-tauri/src/chat_control.rs:110,219,237,333`构造配置和调度。前端发送路径经Tauri注册/生成绑定；内部用途不允许被交互caller伪造。App→core ACP/Pi、secret store、settings、queue；不把App状态反向塞入core。
 
-**重复 / 测试**：Provider错误分类与R01进程结果分类都理解结构化模型错误，但面向用户投影与自动化fallback合同不同，不能凭字符串相似归并。配置准入同时在start与投递路径检查是防陈旧快照，不是无意义重复。测试`apps/screenpipe-app-tauri/src-tauri/src/pi.rs:7433–10689`及`:2525–2538,2940–2970`，**已定位未运行**；queue测试仅相关使用点。**基线漂移**：最新Master-2已修改本文件的BYOK准入，地图仍描述B，后续实施必须重新核对该修复，不能回搬B的旧实现。
+**重复 / 测试**：Provider错误分类与R01进程结果分类都理解结构化模型错误，但面向用户投影与自动化fallback合同不同，不能凭字符串相似归并。配置准入同时在start与投递路径检查是防陈旧快照，不是无意义重复。测试`apps/screenpipe-app-tauri/src-tauri/src/pi.rs:7433–10689`及`:2525–2538,2940–2970`，**已定位未运行**；queue测试仅相关使用点。**基线漂移**：最新Master已修改本文件的BYOK准入，地图仍描述B，后续实施必须重新核对该修复，不能回搬B的旧实现。
 
 **结构建议**：保留现有`pi.rs`命令/再导出，拟议`pi/provider_config.rs`≈1100–1400、`pi/process_install.rs`≈1000–1400、`pi/error_projection.rs`≈650–800、`pi/extensions.rs`≈700–1000、`pi/session.rs`≈1000–1400、`pi/launch.rs`≈1400–1800、`pi/commands.rs`≈800–1100。为非测试粗估，subject测试同行。**>800例外**：Provider写配置与准入同目标；安装探测/修复同恢复链；extensions保留必需包信任规则；session/launch保留并发身份与清理；commands保留队列操作语义。代价是首轮仅改善导航，不把复杂launch拆成参数隧道。
 
-Deletion test：删除新文件会把安装、身份、协议和错误知识回填命令caller，复杂度并不消失；公共Tauri名、session和queue合同不变，caller负担不增加。阅读收益高，locality较高；热度2但近期修复敏感；验证需原生队列+并发/重启/后台准入，不宜最先切。**行为问题**：不把B与Master-2差异当新发现bug；本轮未确认其他运行缺陷。未知：所有外部Provider/ACP进程与真实凭据均未验收。
+Deletion test：删除新文件会把安装、身份、协议和错误知识回填命令caller，复杂度并不消失；公共Tauri名、session和queue合同不变，caller负担不增加。阅读收益高，locality较高；热度2但近期修复敏感；验证需原生队列+并发/重启/后台准入，不宜最先切。**行为问题**：不把B与Master差异当新发现bug；本轮未确认其他运行缺陷。未知：所有外部Provider/ACP进程与真实凭据均未验收。
 
 ### R03 — 事件驱动采集编排
 
@@ -723,7 +723,7 @@ R21–R25未分配；已覆盖全部实际20个主文件，本批无新增调查
 | 6 / S2 | R15 | catalog/client/resources/dispatch分开，工具定位好 | key/header/error集中，stdio/HTTP差异先保留 | 1 | 中高；build/pack/黑盒双transport | 中高；B06先确认，打包清单需同步 |
 | 7 / S2 | R11 | shared权限/参数/投影脱离巨型handler | 多route不再向search学extractor，CLI投影仍同规则 | 2 | 高；endpoint+权限/cache/epoch/资源限制 | 高；先冻结顺序与B03计数合同，不改结果格式 |
 | 8 / S2 | R01 | config/schedule/process-result/registry可按文件找 | 保留PipeManager/PipeStore与executor；执行分支归并另做 | 8 | 高；创建/持久化/时区/权限/并发/CLI | 高；按一个职责切，需与现有038/退役基线重新核对 |
-| 9 / S2 | R02 | installation/provider/errors/session分开 | Tauri与内部scope、queue owner保持，不把core/App强合并 | 2 | 极高；原生队列、进程、并发、准入 | 高；最新Master-2已修BYOK，必须以新切片基线复核后再动 |
+| 9 / S2 | R02 | installation/provider/errors/session分开 | Tauri与内部scope、queue owner保持，不把core/App强合并 | 2 | 极高；原生队列、进程、并发、准入 | 高；最新Master已修BYOK，必须以新切片基线复核后再动 |
 | 10 / S2 | R20 | filter/monitor/paired的定位收益明确 | public SDK interface不变，默认/trigger跨engine不自动统一 | 0 | 高；NAPI/Tauri/macOS/Windows媒体与隔离DB | 高；先确认B10过滤合同，不以拆文件扩大采集授权 |
 | 11 / S3 | R07 | durable/crypto/recovery/schema导航收益高 | 恢复入口集中，caller仍同get_store | 4 | 极高；keychain/Windows/损坏恢复/重启 | 极高；依B02默认矩阵，不能以较少import代替恢复合同 |
 | 12 / S3 | R14 | boot/cache/decision/respawn局部可读 | 不让tray/updates各自poll；字符串协议不顺改 | 0 | 极高；原生时序、通知、sleep/restart | 高；需录制/健康状态回归，纯helper测试不足 |

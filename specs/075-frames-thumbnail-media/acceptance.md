@@ -4,7 +4,7 @@
 
 ## 环境与基线
 
-- 基线：`d33fe4278123d175f1ae80d818ede6adc3cf2725`（本地 `Master-2`），源 blob `1269fe3c3171a694bffcbddd7f681fc7c5e57b92`。
+- 基线：`d33fe4278123d175f1ae80d818ede6adc3cf2725`（本地 `Master`），源 blob `1269fe3c3171a694bffcbddd7f681fc7c5e57b92`。
 - 分支/worktree：`feature/refactor-075-frames-thumbnail-media`。
 - 工具链：`rustc 1.98.0 (88d9e12ae 2026-08-18)`、`cargo 1.98.0 (797e8a9bc 2026-08-05)`。
 - 测试命令：`cargo test --offline --locked -p screenpipe-engine --lib routes::frames -- --test-threads=1`。

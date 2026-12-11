@@ -6,7 +6,7 @@ description: "Screenpipe UI/UX 现代化重构的分阶段实施任务"
 
 **Input**: `specs/008-uiux-design-system-refresh/` 的 spec、plan 与设计合同。
 **Prerequisites**: `spec.md`、`plan.md`、`contracts/`、`roadmap.md`、`quickstart.md`。
-**代码基线**: `ae90fc63d19ea45a1c247cd04be1079a7f78d400`（原规划）。SDD 007/022 后的实施基线、精简边界和本轮证据见 [Master-2 验收](acceptance.md)。下列各切片的原始验收保留为历史。
+**代码基线**: `ae90fc63d19ea45a1c247cd04be1079a7f78d400`（原规划）。SDD 007/022 后的实施基线、精简边界和本轮证据见 [Master 验收](acceptance.md)。下列各切片的原始验收保留为历史。
 
 ## Format & Evidence
 
@@ -86,7 +86,7 @@ description: "Screenpipe UI/UX 现代化重构的分阶段实施任务"
 ## Phase 7: 收尾与跨工作区验收（F8–F9）
 
 - [X] T029 在 `apps/screenpipe-app-tauri/components/workflows/`、`packages/workflows-ui/` 与 `apps/screenpipe-workflows-web/` 核对 F1 设计角色在桌面与独立 Web 消费者中的边界；需要修改共享实现时先验证所有相关消费者并记录到独立 F8 `specs/<切片>/acceptance.md`，不得借视觉改造改变执行、存储或来源协议，对应 FR-008、FR-009、FR-010。验收：`specs/020-uiux-workflows-consumer-boundary/acceptance.md`。
-- [ ] T030 核对 `apps/screenpipe-app-tauri/app/{notification-panel,shortcut-reminder}/layout.tsx` 与 `apps/screenpipe-app-tauri/components/browser-sidebar.tsx`；不恢复 SDD 007 已退役的 `ShortcutGuide`。按官方入口在隔离 macOS App 内验证真实子 WebView 挂载后的正反 Tab、AX 名称及亮暗主题焦点环，详见 [SDD 021 当前验收](../021-uiux-independent-windows/acceptance.md#master-2-续验)。对应 FR-008、FR-010、SC-005。
+- [ ] T030 核对 `apps/screenpipe-app-tauri/app/{notification-panel,shortcut-reminder}/layout.tsx` 与 `apps/screenpipe-app-tauri/components/browser-sidebar.tsx`；不恢复 SDD 007 已退役的 `ShortcutGuide`。按官方入口在隔离 macOS App 内验证真实子 WebView 挂载后的正反 Tab、AX 名称及亮暗主题焦点环，详见 [SDD 021 当前验收](../021-uiux-independent-windows/acceptance.md#master-续验)。对应 FR-008、FR-010、SC-005。
 - [X] T031 对完成的实施切片逐项核对 `specs/008-uiux-design-system-refresh/spec.md`、各切片的 `plan.md`、`tasks.md`、`acceptance.md` 和 `quickstart.md`；保留每轮基线、调用方、实际测试数、亮暗主题/视口截图、未跑平台与剩余风险，不把 mock 或静态检查描述成真实 App 证据，对应 FR-009、FR-010、SC-003、SC-005。
 - [X] T032 检查全部改动仍保留现有路由、主题/字号/侧栏设置、功能、录制与用户控制、隐私、权限、数据完整性及本地 AI 合同；确认没有新的全局布局偏好、API、数据迁移、额外依赖或虚构统计，并把发现的问题回写相关规格后再结束，对应 FR-002、FR-008、FR-009、SC-001、SC-003、SC-004、SC-006。审查记录见下文。
 
@@ -144,12 +144,12 @@ All completed slices → T031–T032
 
 ## T032 全范围合同复核
 
-- 复核基线：集成分支 `Master-2` 的 `042e4a9e9a663e1f880f6506ebb87485a9d9ba59`；实施分支 HEAD `09b1fb2f1`。复核仅查看本 WorkTree 相对 `Master-2` 的代码差异、调用方及已有切片验收记录。
-- 路由与功能：`git diff --name-status Master-2...HEAD` 未发现删除项。路由差异限于 Home、Settings 的原布局样式和仅在浏览器 mock 环境呈现的 `/dev/ui-controls`；独立通知/快捷提醒窗口与其 Rust/Swift 窗口所有者没有代码差异。聊天、会议、活动、Pipe、连接和 Workflow 调用方继续使用原组件及回调，相关切片验收记录保留了来源、执行、失败恢复和用户控制检查。
+- 复核基线：集成分支 `Master` 的 `042e4a9e9a663e1f880f6506ebb87485a9d9ba59`；实施分支 HEAD `09b1fb2f1`。复核仅查看本 WorkTree 相对 `Master` 的代码差异、调用方及已有切片验收记录。
+- 路由与功能：`git diff --name-status Master...HEAD` 未发现删除项。路由差异限于 Home、Settings 的原布局样式和仅在浏览器 mock 环境呈现的 `/dev/ui-controls`；独立通知/快捷提醒窗口与其 Rust/Swift 窗口所有者没有代码差异。聊天、会议、活动、Pipe、连接和 Workflow 调用方继续使用原组件及回调，相关切片验收记录保留了来源、执行、失败恢复和用户控制检查。
 - 隐私、权限、录制与本地 AI：代码差异未触及 `apps/screenpipe-app-tauri/src-tauri/`、`crates/`、迁移目录或 API 路由；组件差异保留现有捕获、权限、Provider、会话和本地数据调用路径。已有切片只以组件测试、静态调用方检查或合成浏览器数据证明各自覆盖的部分；真实录制、Provider/连接授权及原生权限行为仍按各验收文件标为未运行，不能由本审查推定通过。
-- 设置、数据及依赖：相对 `Master-2` 没有主题/字号/侧栏设置的数据格式变化、布局偏好持久化、API、数据库迁移、锁文件或依赖清单变更。界面排布仅使用页面与组件现有状态。`rg -n '统计|\\b[0-9]+%|\\b[0-9]+ 件|\\b[0-9]+ 条|\\b[0-9]+ 分钟'` 检查活动、会议及 Pipe/连接详情和聊天检查器，没有匹配项；未发现新增虚构统计文案。
+- 设置、数据及依赖：相对 `Master` 没有主题/字号/侧栏设置的数据格式变化、布局偏好持久化、API、数据库迁移、锁文件或依赖清单变更。界面排布仅使用页面与组件现有状态。`rg -n '统计|\\b[0-9]+%|\\b[0-9]+ 件|\\b[0-9]+ 条|\\b[0-9]+ 分钟'` 检查活动、会议及 Pipe/连接详情和聊天检查器，没有匹配项；未发现新增虚构统计文案。
 - SDD 008 的固定布局、页面局部布局及右侧面板约束仍由 `spec.md` 和对应 F3–F6 切片验收覆盖；A/B/C 未成为用户选项。T030 的原生 WebView 按键焦点尚未验证，继续单独保持 blocked，T032 不将其升级为通过。
-- 检查命令：`git diff --name-status Master-2...HEAD`；`git diff --name-only Master-2...HEAD -- '**/package.json' '**/bun.lock' '**/bun.lockb' '*Cargo.lock' '*/migrations/**' 'apps/screenpipe-app-tauri/app/api/**' 'apps/screenpipe-app-tauri/src-tauri/**' 'crates/**'`（无输出）；`rg -n '统计|\\b[0-9]+%|\\b[0-9]+ 件|\\b[0-9]+ 条|\\b[0-9]+ 分钟' apps/screenpipe-app-tauri/components/activity-ledger.tsx apps/screenpipe-app-tauri/components/meeting-notes/meeting-workspace.tsx apps/screenpipe-app-tauri/components/settings/pipe-detail-viewport.tsx apps/screenpipe-app-tauri/components/settings/connection-detail-viewport.tsx apps/screenpipe-app-tauri/components/chat/chat-inspector.tsx`（无匹配，退出码 1）；`git diff --check 09b1fb2f1..HEAD`（退出码 0）。未为本只读审查重复运行各切片已经记录的测试。
+- 检查命令：`git diff --name-status Master...HEAD`；`git diff --name-only Master...HEAD -- '**/package.json' '**/bun.lock' '**/bun.lockb' '*Cargo.lock' '*/migrations/**' 'apps/screenpipe-app-tauri/app/api/**' 'apps/screenpipe-app-tauri/src-tauri/**' 'crates/**'`（无输出）；`rg -n '统计|\\b[0-9]+%|\\b[0-9]+ 件|\\b[0-9]+ 条|\\b[0-9]+ 分钟' apps/screenpipe-app-tauri/components/activity-ledger.tsx apps/screenpipe-app-tauri/components/meeting-notes/meeting-workspace.tsx apps/screenpipe-app-tauri/components/settings/pipe-detail-viewport.tsx apps/screenpipe-app-tauri/components/settings/connection-detail-viewport.tsx apps/screenpipe-app-tauri/components/chat/chat-inspector.tsx`（无匹配，退出码 1）；`git diff --check 09b1fb2f1..HEAD`（退出码 0）。未为本只读审查重复运行各切片已经记录的测试。
 - 结果：未发现需要回写规格或修改产品代码的问题。T032 完成；原生 WebView 实机检查仍是 T030 的独立未完成项。
 
 ## Blocked & Remaining Work

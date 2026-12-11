@@ -11,7 +11,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`Master-2@38c5fe337`。
+- **代码基线**：`Master@38c5fe337`。
 - **所属阶段**：本地全开放版（切片④；前置：026–032 合并）。
 - **覆盖模块**（实施时按当时 HEAD 重新定位）：
   - C05：`apps/screenpipe-app-tauri/components/settings/pipes-section.tsx` 的 `/api/pipes/share` 调用（携带完整 `raw_content` 与作者信息）

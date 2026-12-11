@@ -32,7 +32,7 @@
 | 旧版引用漂移复跑 | `git show 42c739291:docs/rebrand/2026-11-29/assessment.md > "$OUT/old-assessment.md"`；`python3 -I "$DRIFT_SCRIPT" "$OUT/old-assessment.md" d40a77e1f 8e988da80` | 实测 `refs=115 base=d40a77e1f`，`8e988da80: 原位=93 偏移或失效=22`；其中 7 处“内容移到”、15 处内容变化或文件删除。输入必须是改前旧文档，不能拿重排后的新文档套旧行号区间 |
 | 更新后评估完整性 | Python 标准库校验相对链接、固定基线源码行号范围、A–I 两端求和，以及与基线的历史快照／受保护凭据占位行比较 | 链接与 164 处编号引用范围通过，涉及 95 个源码文件；A–I 合计 59–98 人日，加 20% 为 70.8–117.6，预算取整约 71–118 人日；历史快照和受保护行逐字节未变。范围有效不等于自动证明每条语义 |
 | 全目录提交检查 | `git diff --check`、`git diff --cached --check`；JSON 解析、行尾空白／冲突标记／个人绝对路径扫描 | 覆盖全部 18 个文件（15 个顶层文件及 evidence 下 3 个），6 个 JSON 可解析；无个人绝对路径、行尾空白或冲突标记；变更仅限本目录 |
-| 合入条件 | 在主 checkout 检查 `git status --short` 与 HEAD | `Master-2@8e988da80` 存在未跟踪的 `docs/research/beayy-capture-research.md`；不触碰该文件，不执行 `--no-ff` 合入，不 push；本轮提交留在 `fix/rebrand-assessment-refresh` |
+| 合入条件 | 在主 checkout 检查 `git status --short` 与 HEAD | `Master@8e988da80` 存在未跟踪的 `docs/research/beayy-capture-research.md`；不触碰该文件，不执行 `--no-ff` 合入，不 push；本轮提交留在 `fix/rebrand-assessment-refresh` |
 
 复跑说明：从报告 worktree 的仓库根执行；`OUT` 是 `mktemp -d` 新建的临时目录。`DRIFT_SCRIPT` 指本次一次性核验脚本，未入库，仅读取旧更新段第 5–291 行并按 Git blob 比较；这里保留输入提交、方法与实测结果，不将临时脚本伪装成受控工具。它不是更新后文档的校验器；更新后引用另按上表范围检查。N3 旧 checker 直接读取 checkout，不能仅给命令标上 revision 就声称已固定基线。修复其 revision 语义属于后续 G 包，本轮只记录失败。
 
@@ -46,8 +46,8 @@
 
 | 检查 | 命令／方法 | 结果与边界 |
 |---|---|---|
-| 主 checkout 状态 | `git status --short; git branch --show-current; git rev-parse HEAD` | License follow-up 合入后 `Master-2@508af576c455d382affefe14ec6619980f86e45b` 干净；follow-up 产品 worktree 亦干净；评估产物由本目录记录的独立 docs commit 纳入主线 |
-| 独立报告位置 | `git worktree add ../screenpipe-worktrees/feature-rebrand-assessment -b feature/rebrand-assessment ee4c766b3b37615989be8ef42a0ecc715906716a` | 成功；评估文档先在该 worktree 形成，再通过独立 docs commit 纳入 `Master-2`；未推送 |
+| 主 checkout 状态 | `git status --short; git branch --show-current; git rev-parse HEAD` | License follow-up 合入后 `Master@508af576c455d382affefe14ec6619980f86e45b` 干净；follow-up 产品 worktree 亦干净；评估产物由本目录记录的独立 docs commit 纳入主线 |
+| 独立报告位置 | `git worktree add ../screenpipe-worktrees/feature-rebrand-assessment -b feature/rebrand-assessment ee4c766b3b37615989be8ef42a0ecc715906716a` | 成功；评估文档先在该 worktree 形成，再通过独立 docs commit 纳入 `Master`；未推送 |
 | 许可历史 | `git log --follow --date=short -- LICENSE.md`；`git log --all --date=short -S 'Commercial License' -- LICENSE.md LICENSE` | 找到 2026-06-10 的 `81e412ff5`；不是从记忆推断 |
 | MIT 父版本文本 | `git show 81e412ff5^:LICENSE.md; git rev-parse 81e412ff5^` | 父为 `892199f742e46d0c5d9e8c06687b35ca7c2b6547`；当时 MIT 文本带 `ee/` 例外 |
 | 祖先关系 | `git merge-base --is-ancestor 81e412ff5 HEAD` | 退出码 0 |

@@ -313,7 +313,7 @@
 
 **当前入口需要改，历史事实不能洗掉。** 以下均描述固定调查基线，不保证未来 HEAD 仍保持相同文本：
 
-- [`README.md`](../../../README.md):1、48、50–61：**edition 构建命令已删，标题“Master-2 本地个人版”与受管模式说明仍在**；npm／npx 安装仍指上游包。后续需给出新项目真实可用的安装源，不能只替换标题。本轮不直接改根 README。
+- [`README.md`](../../../README.md):1、48、50–61：**edition 构建命令已删，标题“Master 本地个人版”与受管模式说明仍在**；npm／npx 安装仍指上游包。后续需给出新项目真实可用的安装源，不能只替换标题。本轮不直接改根 README。
 - [`GLOSSARY.md`](../../../GLOSSARY.md):13–23 仍将 local edition 与 managed 对举；[`README.md`](../../../README.md):104–118 的上游来源与九语种译本说明应保留，不能当成本项目当前能力承诺。本轮不直接改术语表。
 - [`docs/mintlify/docs-mintlify-mig-tmp/connections.mdx`](../../mintlify/docs-mintlify-mig-tmp/connections.mdx):200、219 与 [`docs/mintlify/docs-mintlify-mig-tmp/docs.json`](../../mintlify/docs-mintlify-mig-tmp/docs.json):125–127、235–239：镜像仍有 Pro／enterprise 及旧集成叙述。先确认发布入口，再区分现行页面、上游镜像和归档；不凭 `mig-tmp` 名字认定已退役，也不把旧政策当作供应商现行事实。
 - 旧 specs、固定验收证据、历史 SQL migrations、版权／来源、vendor 与第三方名字不为去旧名重写。`AGENTS.md` 的宣传头规则等现行指令产物应在后续实施中处理，本轮不越界修改。
@@ -378,8 +378,8 @@ A–I 两端分别相加为 59 和 98；统一增加 **20%** 余量后为 70.8�
 以下原始元数据和第 1–11 节保留为 `ee4c766b3` 的取证及估算记录；其中关于可选改名、旧兼容方式、产品账户／Composio／更新门禁和旧总人日的描述，不覆盖上方 2026-11-30 更新。
 
 - 评估日期：2026-11-29。
-- 固定代码基线：`Master-2@ee4c766b3b37615989be8ef42a0ecc715906716a`。
-- 后续增量：见 [e3f8e9876 合并后复核与补充任务](delta-e3f8e9876.md)、[648c0902e MIT 许可专项复核](license-review-648c0902e.md) 与 [License 后续切片复核](license-followup-f7bbb9c83.md)。本文许可与人日属于原固定快照，不是当前 HEAD 或合并后的剩余报价；许可声明切换已完成，Cargo 随包全文修复已由 `508af576c455d382affefe14ec6619980f86e45b` 合入 `Master-2` 并经主线归档复验；来源授权未独立核实，桌面／CLI 归档和第三方 notice 仍未关闭。
+- 固定代码基线：`Master@ee4c766b3b37615989be8ef42a0ecc715906716a`。
+- 后续增量：见 [e3f8e9876 合并后复核与补充任务](delta-e3f8e9876.md)、[648c0902e MIT 许可专项复核](license-review-648c0902e.md) 与 [License 后续切片复核](license-followup-f7bbb9c83.md)。本文许可与人日属于原固定快照，不是当前 HEAD 或合并后的剩余报价；许可声明切换已完成，Cargo 随包全文修复已由 `508af576c455d382affefe14ec6619980f86e45b` 合入 `Master` 并经主线归档复验；来源授权未独立核实，桌面／CLI 归档和第三方 notice 仍未关闭。
 - 性质：实施前的静态工程评估，不是实施授权、法律意见或验收通过记录。
 - 本轮产出：本文、只读统计脚本 `inventory.py`、固定基线统计 `inventory.json`。
 - 本轮没有修改产品代码、移动用户数据、读取用户凭据、启动 App、执行授权、编译、安装、提交、推送或发布。评估产物保存在独立 `feature/rebrand-assessment` worktree。
@@ -411,7 +411,7 @@ A–I 两端分别相加为 59 和 98；统一增加 **20%** 余量后为 70.8�
 
 ## 2. 必须先确认的权利基础
 
-> **时态说明：** 本节记录固定基线 `ee4c766b3b37615989be8ef42a0ecc715906716a` 的历史许可快照，不是当前 `Master-2` 的 `LICENSE.md` 状态。当前根许可文本及第一方包声明已在 `648c0902e` 切换为 MIT，Cargo 随包携带和 CLI／MCP SPDX 元数据的后续修复已由 `508af576c455d382affefe14ec6619980f86e45b` 合入。这里仍保留的关口是来源授权、第三方条件与独立分发证据，不是“MIT 文本还没有改完”。
+> **时态说明：** 本节记录固定基线 `ee4c766b3b37615989be8ef42a0ecc715906716a` 的历史许可快照，不是当前 `Master` 的 `LICENSE.md` 状态。当前根许可文本及第一方包声明已在 `648c0902e` 切换为 MIT，Cargo 随包携带和 CLI／MCP SPDX 元数据的后续修复已由 `508af576c455d382affefe14ec6619980f86e45b` 合入。这里仍保留的关口是来源授权、第三方条件与独立分发证据，不是“MIT 文本还没有改完”。
 
 ### 2.1 固定基线中的许可状态与当前权利关口
 
@@ -474,7 +474,7 @@ git merge-base --is-ancestor 81e412ff5315dd7f6e270bed1911fadb2de5dc44 HEAD
 - `docs/mintlify/` 有 125 个受控文件，其中 94 个 MDX；不是待删临时目录。九份上游 README 译文仍在主 README 导航中。
 - 数据库 migrations 目录含 120 个受控文件，**其中是 119 个 SQL + 1 个 README**；不能把目录文件数误写成 120 次 SQL 迁移。
 
-复跑：评估文档及其证据随独立 docs commit 纳入 `Master-2` 的 `docs/rebrand/2026-11-29/`；请在主 checkout 根目录运行：
+复跑：评估文档及其证据随独立 docs commit 纳入 `Master` 的 `docs/rebrand/2026-11-29/`；请在主 checkout 根目录运行：
 
 ```sh
 python3 -I docs/rebrand/2026-11-29/inventory.py --self-test

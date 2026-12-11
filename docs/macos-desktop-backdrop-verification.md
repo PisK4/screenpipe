@@ -3,7 +3,7 @@
 日期：2026-11-22
 分支：`fix/macos-desktop-backdrop`（worktree：
 `../screenpipe-worktrees/macos-desktop-backdrop`）
-基线：`3508fbf7a`（Master-2）
+基线：`3508fbf7a`（Master）
 
 ## 1. 修复的 bug
 
@@ -78,7 +78,7 @@ $ cargo clippy -p screenpipe-screen --lib -- -A clippy::while_immutable_conditio
 ```
 
 - **既有阻塞（与本改动无关）**：`crates/screenpipe-db/src/storage/in_place.rs:272`
-  `clippy::while_immutable_condition` 是 deny 级错误，来自 Master-2
+  `clippy::while_immutable_condition` 是 deny 级错误，来自 Master
   （`6102ff07e`），会让整条 clippy 在 `screenpipe-db` 处中止。放行该 lint
   后 `screenpipe-screen` 才能检查完。
 - 本次改动文件剩余 3 条 warning 均为既有代码（`chunks_exact`），不在改动区。
@@ -185,10 +185,10 @@ INFO screenpipe_screen::screenshot_privacy::macos:
 ### 5.5 合并与覆盖事故
 
 修复最初只存在于 `fix/macos-desktop-backdrop` 分支。2026-11-23 01:31 有人从主
-checkout（`Master-2`，不含修复）构建并安装了本地 App，覆盖掉 11-22 23:16 装的
+checkout（`Master`，不含修复）构建并安装了本地 App，覆盖掉 11-22 23:16 装的
 修复版，当天上午黑屏复现。这不是构建问题，是修复未合入主干。
 
-2026-11-23 12:56 以 `--no-ff` 合并进 `Master-2`（`d8ffb5f91`）后重新构建安装，
+2026-11-23 12:56 以 `--no-ff` 合并进 `Master`（`d8ffb5f91`）后重新构建安装，
 主干自此自带修复，同一路径的本地安装不会再退回 bug 状态。
 
 判断当前装的是否修复版：

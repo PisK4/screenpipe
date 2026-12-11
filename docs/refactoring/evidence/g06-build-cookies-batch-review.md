@@ -3,7 +3,7 @@
 
 # 批次四十二：C049 build.rs 与 C065 owned_browser_cookies 复核
 
-日期：2026-11-27。复核基线：`2ab58dfb171d4aeb82d2c728b086ae22b9f0418e`（批次四十一后）；产品源码 `Master-2@8b303bf5f29833ea83ccabded2f23e56f2344635`。
+日期：2026-11-27。复核基线：`2ab58dfb171d4aeb82d2c728b086ae22b9f0418e`（批次四十一后）；产品源码 `Master@8b303bf5f29833ea83ccabded2f23e56f2344635`。
 
 ## 结论
 
@@ -14,7 +14,7 @@
 
 ## 版本与限制
 
-- C049：`origin.blob`、`current.blob` 与 `git ls-tree` 的 `Master-2`/本分支 blob 均为 `8d8bf96cdab23fc91f5669aa80c857e5df4f6be7`；1357 行；无 `#[test]`。
+- C049：`origin.blob`、`current.blob` 与 `git ls-tree` 的 `Master`/本分支 blob 均为 `8d8bf96cdab23fc91f5669aa80c857e5df4f6be7`；1357 行；无 `#[test]`。
 - C065：blob 均为 `c2dd7071e5372bd0e91aca7af88bc52f150d8633`；1405 行；文件内 4 项 `#[test]`，均 `#[cfg(all(test, target_os = "macos"))]`，0 ignored；Windows 侧没有文件内测试。
 - 未读真实浏览器 Cookie 数据库、Keychain、DPAPI blob 或用户凭据；未启动 App/Tauri/WebView/native 构建；未下载软件包或 sidecar；未改 OS 授权/采集/暂停过滤/PII 合同。
 - 静态计数不是运行结果；平台行为（尤其 Windows）没有在本机验收。

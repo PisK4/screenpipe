@@ -1,7 +1,7 @@
 # R11 search.rs 剩余职责复核
 
 - **日期**：2026-11-27
-- **代码基线**：`950781a02576de9ef792434889e0d6aed07ecbcd`（本地 `Master-2`，113 登记后）
+- **代码基线**：`950781a02576de9ef792434889e0d6aed07ecbcd`（本地 `Master`，113 登记后）
 - **路径与原文**：`crates/screenpipe-engine/src/routes/search.rs`，Git blob `41716b7a1b85b7f166a65c132e4fc2c0dffc328d`，1067 行，SHA-256 `c0e0a95318870e8a2f54327b87a13ca8c4bf90374cc33c34de242ad6efe4373b`。
 - **范围决定**：102–113 十二个局部已交付并集成后，`search.rs` 余下 104 行装配层与 963 行 tests 判 **keep**，不再拆新 slice。R11 顶层 `decision` 保持 `refactor`（十二片已落地，剩余部分经复核不需要继续切分），顶层 implementation/acceptance/integration 不因此提高。
 

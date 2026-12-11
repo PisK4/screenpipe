@@ -59,7 +59,7 @@
 
 ## Migration & Recovery
 
-无数据迁移。rehearse finally恢复父基线并只移除本片临时子文件；正式失败保留日志、停止，不覆盖或回填。历史证据只核哈希，不要求旧runner在新基线可运行。测试后在授权内no-ff集成，先核Master-2/HEAD/双父/已测tree/精确路径/产品/WIP，再非force移除干净源worktree，保留feature分支；总账独立提交，不改写历史。
+无数据迁移。rehearse finally恢复父基线并只移除本片临时子文件；正式失败保留日志、停止，不覆盖或回填。历史证据只核哈希，不要求旧runner在新基线可运行。测试后在授权内no-ff集成，先核Master/HEAD/双父/已测tree/精确路径/产品/WIP，再非force移除干净源worktree，保留feature分支；总账独立提交，不改写历史。
 
 ## Validation Plan
 

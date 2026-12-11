@@ -3,7 +3,7 @@
 **Feature Branch**: `feature/refactor-078-health-audio-status`
 **Created**: 2026-11-27
 **Status**: Ready for implementation
-**Baseline**: `018edec7513176191140c98b07baa8796ed5e71e`（本地 `Master-2`）
+**Baseline**: `018edec7513176191140c98b07baa8796ed5e71e`（本地 `Master`）
 **Candidate**: C175 `crates/screenpipe-engine/src/routes/health.rs`（局部切片）
 
 ## Context

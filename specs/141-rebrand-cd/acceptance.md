@@ -3373,7 +3373,7 @@ exit 0，结果为：manifest SHA-256 `d717c98dfd517217221823c8d4eb0511cc4612c84
 
 #### 安装对象与依赖前置
 
-本次安装对象是已合入 `Master-2` 的树，HEAD 为 `21ffc120de68a3b0fca8b1fcf6c73480f9f06c7e`，不是 feature worktree 的 `c9685603a`。官方预检 `bun --no-env-file run app:install:local --check` 通过。首次官方安装在 `beforeBuildCommand` 失败，`stage-mcp-bundle` 的 `runMcpPackageBuild` 无法解析 `@modelcontextprotocol/sdk/server/index.js` 等模块；根因是主 checkout 中 `packages/screenpipe-mcp` 没有本地 `node_modules`，而该包已有的 `devDependency` `@modelcontextprotocol/sdk: ^1.27.1` 尚未安装，并非缺少依赖声明。
+本次安装对象是已合入 `Master` 的树，HEAD 为 `21ffc120de68a3b0fca8b1fcf6c73480f9f06c7e`，不是 feature worktree 的 `c9685603a`。官方预检 `bun --no-env-file run app:install:local --check` 通过。首次官方安装在 `beforeBuildCommand` 失败，`stage-mcp-bundle` 的 `runMcpPackageBuild` 无法解析 `@modelcontextprotocol/sdk/server/index.js` 等模块；根因是主 checkout 中 `packages/screenpipe-mcp` 没有本地 `node_modules`，而该包已有的 `devDependency` `@modelcontextprotocol/sdk: ^1.27.1` 尚未安装，并非缺少依赖声明。
 
 随后临时建立 `packages/screenpipe-mcp/node_modules` 符号链接，复用 feature worktree 中已有的 MCP 包依赖目录；该目录内 `@modelcontextprotocol/sdk` 为 `1.27.1`。依赖复用未执行 `bun install`、未发起包下载、未改 `package.json` 或 lockfile；这不是对整个 App 构建所有出站流量的审计。临时链接在验收记录前已删除，主 checkout 的 Git 状态不再包含该链接。后续在干净 checkout 重建前，必须按项目依赖流程自行准备 `packages/screenpipe-mcp` 的依赖；本次借用的 feature worktree 依赖目录不应视为主 checkout 的构建前置已永久满足。
 
@@ -3427,7 +3427,7 @@ bun --no-env-file --no-install \
 
 #### 状态与保留事项
 
-`T011` 与 `T025` 保持 `[ ]`，`FR-008` 保持 `blocked`，Rebrand C＋D 整体未完成。`Master-2` 合并提交 `21ffc120d` 使用 Git 默认提交信息，没有按仓库约定写明切片理由；遵守不改写提交要求，未 amend。此偏差仅记录，不回改历史。
+`T011` 与 `T025` 保持 `[ ]`，`FR-008` 保持 `blocked`，Rebrand C＋D 整体未完成。`Master` 合并提交 `21ffc120d` 使用 Git 默认提交信息，没有按仓库约定写明切片理由；遵守不改写提交要求，未 amend。此偏差仅记录，不回改历史。
 
 后续已知未修范围：`acceptance.md` 中两处近似重复的 Msty 面板边界小节仍保留；手动配置 `copyTextToClipboard` 的 `Result.status` 检查及重复 `useUiLocale` import 未处理。它们不影响本次安装身份校验，但仍应在相应任务中另行评估。
 

@@ -1,7 +1,7 @@
 # R10 native Calendar 路由局部调查
 
 - **日期**：2026-11-28
-- **基线**：`a2297f43c`（本地 `Master-2`，118 登记后）
+- **基线**：`a2297f43c`（本地 `Master`，118 登记后）
 - **文件**：`crates/screenpipe-engine/src/connections_api.rs`，5404 行。
 - **候选**：R10。本片处理 native Calendar 路由块，不关闭 R10 或 039。
 

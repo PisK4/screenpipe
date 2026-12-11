@@ -80,12 +80,12 @@ T 编号是 grilling 时为了逐件确认起的临时名，审计报告用 F/S 
 
 ### 0.3 账户清退复核（2026-11-29，134 / 135 已合并，运行验收仍有未关闭项）
 
-[完整审计](cloud-account-retirement-2026-11-29.md) 保留 `ee4c766b3` 基线问题与逐项修复记录；[134 验收](../../specs/134-composio-account-decoupling/acceptance.md) 区分本地合同通过、真实运行 blocked。2026-11-30 分项状态见[产品账户清退状态台账](account-retirement-status-ledger-2026-11-30.md)；该台账以 `Master-2@d40a77e1f` 为基线，136 仅记录在独立分支上的代码，不代表已合入。
+[完整审计](cloud-account-retirement-2026-11-29.md) 保留 `ee4c766b3` 基线问题与逐项修复记录；[134 验收](../../specs/134-composio-account-decoupling/acceptance.md) 区分本地合同通过、真实运行 blocked。2026-11-30 分项状态见[产品账户清退状态台账](account-retirement-status-ledger-2026-11-30.md)；该台账以 `Master@d40a77e1f` 为基线，136 仅记录在独立分支上的代码，不代表已合入。
 
 - **C02 Composio**：客户端已改用户 consumer MCP，保留第三方授权与旧 relay/secret；准确 endpoint/header、先探测后保存，未知不谎报逐应用 connected。新 Pipe 用实际 `mcp:<id>`；旧任务不批改。真实 OAuth、重启、只读调用、撤权仍 blocked。034 表的“暂留 relay”保留为历史，不是新实现说明。
 - **保留功能遗漏**：工作流助手已去产品 token 硬门，保留 recorder/本地 key 校验；Pipe 安装/首启/新建/starter skills 去旧套餐模型改写并排除退役 hosted/空模型。用户已有任务不批量改。
 - **产品登录面**：桌面全构建账户导航、`api_key` 摄取、loadUser 与后台验证关闭；可达 Chat 恢复转自有 Provider；原生登录命令明确拒绝。CLI login/whoami 删除，logout 仅供明确的本地旧凭据清理；不生成 hosted 默认 Agent。兼容 get/set cloud token、死组件与已有 hosted 记录仍保留，不等于全面清理。
-- **U03 部分关闭**：035 已停后台检查；[135](../../specs/135-update-account-decoupling/spec.md) 移除手动更新/指定版本回退的产品 Bearer 和 401/403 登录恢复，保留普通失败、长冷却及主动重试，已通过 `9cbecd8f8` 合并到 Master-2，未发布。官方 feed、自建源/签名管道未改；真实签名安装、跨平台和长跑仍 not-run，不能称更新服务已独立化。
+- **U03 部分关闭**：035 已停后台检查；[135](../../specs/135-update-account-decoupling/spec.md) 移除手动更新/指定版本回退的产品 Bearer 和 401/403 登录恢复，保留普通失败、长冷却及主动重试，已通过 `9cbecd8f8` 合并到 Master，未发布。官方 feed、自建源/签名管道未改；真实签名安装、跨平台和长跑仍 not-run，不能称更新服务已独立化。
 - **U06/U07/U08 保持独立**：CLI 官方默认 install/start.json、Pipe Store 发布/状态的旧账户依赖、自有源、skills registry 与运行时下载不在本轮重写；不能通过隐藏入口冒称服务已本地化。
 - **兼容残余**：CLI 显式 set-default 可继续引用已有 retired agent；已有任务运行按现有 fail-closed，未自动修用户选择。engine cloud token 死状态与未挂云函数仍为技术清理，不误当活跃云功能。
 

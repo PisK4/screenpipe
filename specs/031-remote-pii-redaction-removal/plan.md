@@ -7,7 +7,7 @@
 
 # Plan: A07 Tinfoil 远程脱敏删除
 
-**基线**：`Master-2@faa23b3c2`（030 合并后）。
+**基线**：`Master@faa23b3c2`（030 合并后）。
 
 ## 范围判定
 

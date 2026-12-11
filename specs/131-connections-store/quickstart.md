@@ -1,6 +1,6 @@
 # 131 本地验证指南
 
-只在 `feature/refactor-131-connections-store` 的独立 worktree 根执行；完成后保留为历史命令，不在 Master-2 重绑或重跑。
+只在 `feature/refactor-131-connections-store` 的独立 worktree 根执行；完成后保留为历史命令，不在 Master 重绑或重跑。
 
 ## 前提与顺序
 

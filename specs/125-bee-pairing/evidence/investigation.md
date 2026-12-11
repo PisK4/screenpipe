@@ -1,7 +1,7 @@
 # R10 Bee pairing handlers 局部调查
 
 - **日期**：2026-11-28
-- **基线**：`7d2cfef11220abdbb7deaad2baa19fb54ffee29f`（本地 `Master-2`，124 登记后）
+- **基线**：`7d2cfef11220abdbb7deaad2baa19fb54ffee29f`（本地 `Master`，124 登记后）
 - **文件**：`crates/screenpipe-engine/src/connections_api.rs`，3481 行。
 - **候选**：R10。本片仅处理 Bee pairing session state 与 start/poll handlers，不关闭 R10 或 SDD 039。
 

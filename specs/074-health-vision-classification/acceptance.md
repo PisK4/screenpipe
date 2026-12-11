@@ -4,7 +4,7 @@
 
 ## 环境与基线
 
-- 基线：`e697cd4b2c82504ccc96da8140691dae69318646`（本地 `Master-2`），源 blob `fd9bf29432bcd24708daa51216c29031b6c1abf8`。
+- 基线：`e697cd4b2c82504ccc96da8140691dae69318646`（本地 `Master`），源 blob `fd9bf29432bcd24708daa51216c29031b6c1abf8`。
 - 分支/worktree：`feature/refactor-074-health-vision-classification`。
 - 工具链：`rustc 1.98.0 (88d9e12ae 2026-08-18)`、`cargo 1.98.0 (797e8a9bc 2026-08-05)`。
 - 测试命令：`cargo test --offline --locked -p screenpipe-engine --lib routes::health -- --test-threads=1`。

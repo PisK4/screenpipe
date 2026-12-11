@@ -3,7 +3,7 @@
 
 # 批次四十三：C150 calendar_speaker_id 与 C189 video_utils 复核
 
-日期：2026-11-27。复核基线：`80f1dddda11f515ec67d168a190e9b1a513d3f15`（批次四十二后）；产品源码 `Master-2@8b303bf5f29833ea83ccabded2f23e56f2344635`。
+日期：2026-11-27。复核基线：`80f1dddda11f515ec67d168a190e9b1a513d3f15`（批次四十二后）；产品源码 `Master@8b303bf5f29833ea83ccabded2f23e56f2344635`。
 
 ## 结论
 
@@ -14,8 +14,8 @@
 
 ## 版本与限制
 
-- C150：`origin.blob`、`current.blob` 与 `git ls-tree Master-2` 均为 `139c18ee095ec92bbc3a535f3fcd023087e34084`；1397 行；文件内 41 项测试（38 项 `#[test]` + 3 项 `#[tokio::test]`），0 ignored。
-- C189：`origin.blob`、`current.blob` 与 `git ls-tree Master-2` 均为 `40262583a4e9e797d0ea30f33c84d85c9d44bdf0`；1519 行；文件内 12 项测试（11 项 `#[test]` + 1 项 `#[tokio::test]`），0 ignored。
+- C150：`origin.blob`、`current.blob` 与 `git ls-tree Master` 均为 `139c18ee095ec92bbc3a535f3fcd023087e34084`；1397 行；文件内 41 项测试（38 项 `#[test]` + 3 项 `#[tokio::test]`），0 ignored。
+- C189：`origin.blob`、`current.blob` 与 `git ls-tree Master` 均为 `40262583a4e9e797d0ea30f33c84d85c9d44bdf0`；1519 行；文件内 12 项测试（11 项 `#[test]` + 1 项 `#[tokio::test]`），0 ignored。
 - 全文阅读两个文件并静态核对公共导出、生产 caller、集成测试与错误字符串；未编译、未跑测试、未调用 ffmpeg/ffprobe。
 - 未读取真实录制、会议、日历、音频、凭据或用户数据；未改 OS 授权、采集、暂停/过滤、PII 释放或 SQLite writer 合同。
 - 静态计数不是运行结果；`sqlx::migrate!` 编译期宏、sqlite-vec、ffmpeg 可用性与真实数据依赖均未在本机验证。

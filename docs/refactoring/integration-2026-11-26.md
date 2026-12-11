@@ -5,16 +5,16 @@
 
 ## 状态与授权
 
-用户于 2026-11-26 明确要求“完整落地 sdd 039，完成仓库重构，完整验收并合并到 master 分支”。本仓库主开发分支为 **Master-2**。这增加本地集成授权，不增加 push、发布、安装、删除 worktree、真实录制/凭据访问、采集、付费模型、外部业务或 OS 授权变更的权限。
+用户于 2026-11-26 明确要求“完整落地 sdd 039，完成仓库重构，完整验收并合并到 master 分支”。本仓库主开发分支为 **Master**。这增加本地集成授权，不增加 push、发布、安装、删除 worktree、真实录制/凭据访问、采集、付费模型、外部业务或 OS 授权变更的权限。
 
 本记录只覆盖 **039 固定研究 + 040/041/042 已完成切片的首批集成**，不表示整轮 240 候选完成。043 的必需 App native 验收仍 blocked；总控当时仍有 217 pending、6 investigating。历史研究及各切片验收不回写为“整轮通过”。
 
-当前阶段：隔离集成树必需检查 passed，尚待核对并合入 Master-2。实际合入提交由后续总控记录，不能在合并前虚构。
+当前阶段：隔离集成树必需检查 passed，尚待核对并合入 Master。实际合入提交由后续总控记录，不能在合并前虚构。
 
 ## 被测版本与范围
 
-- 起点：本地 Master-2 `e7203685b6f933116be7a5f9f825b653c775f163`，clean。
-- 新 worktree：`.claude/worktrees/feature+refactor-integration`；分支 `feature/refactor-integration`，从该 Master-2 创建。
+- 起点：本地 Master `e7203685b6f933116be7a5f9f825b653c775f163`，clean。
+- 新 worktree：`.claude/worktrees/feature+refactor-integration`；分支 `feature/refactor-integration`，从该 Master 创建。
 - 四个源 worktree 开始时均 clean，tip 与交接一致。
 - 合成被测 HEAD：`0af12dfe4fc162fbde8c0de403fc16fda36af751`；运行时产品/测试未提交 diff 为空，新增仅本目录集成证据。039 验证另在原研究 worktree 执行，见下文。
 - macOS arm64，Bun 1.4.4，Node v24.19.0；App Vitest 1.6.1、MCP Vitest 4.0.18，Next 15.5.21；无新增依赖。

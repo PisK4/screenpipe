@@ -3,7 +3,7 @@
 
 # G04/G05 批次二：屏幕采集、macOS 会议扫描与语义投影职责复核
 
-基线：当前计划分支 HEAD `109400b2436869550c17b366d62f512bfdc27d1f`；产品树 `Master-2@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对，blob 均等于 queue 的 `current.blob`，`drift` 均为 `unchanged`。结论为 **C203 / C165 / C182 reviewed + keep**；C203 的旧轮询采集面在当前树内没有生产 caller，但其退役属于公共 API/产品决定，不在本批实施。本次是静态结构复核，未运行 Cargo、AX、DB、真实采集、PII 链或平台流程；候选 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `109400b2436869550c17b366d62f512bfdc27d1f`；产品树 `Master@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对，blob 均等于 queue 的 `current.blob`，`drift` 均为 `unchanged`。结论为 **C203 / C165 / C182 reviewed + keep**；C203 的旧轮询采集面在当前树内没有生产 caller，但其退役属于公共 API/产品决定，不在本批实施。本次是静态结构复核，未运行 Cargo、AX、DB、真实采集、PII 链或平台流程；候选 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

@@ -29,7 +29,7 @@ selfcheck → rehearse → freeze → preflight-01 → before（均 99 passed）
 
 ## Phase 2（T002）
 
-write → after（99 passed）→ verify → acceptance.md → T002 commit → `--no-ff` 合入 `Master-2` → 核对双父/tree/14 路径/WIP 9 → 移除 worktree、保留 branch → 写 `docs/refactoring/122-integration-2026-11-28.md`、queue/README/HANDOFF 登记。
+write → after（99 passed）→ verify → acceptance.md → T002 commit → `--no-ff` 合入 `Master` → 核对双父/tree/14 路径/WIP 9 → 移除 worktree、保留 branch → 写 `docs/refactoring/122-integration-2026-11-28.md`、queue/README/HANDOFF 登记。
 
 ## Complexity Tracking
 

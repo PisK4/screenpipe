@@ -93,7 +93,7 @@ specs/001-local-ai-provider-defaults/
 
 以下是 Provider 已提交交付接入后的补差顺序；已满足的行为复用，不重复实现。同一文件、设置状态源或 native 命令合同不拆成并行写入；完整任务依赖以 [tasks.md](tasks.md) 为准。先完成原生类型/接口组、绑定与最小 TS 类型适配，再分用户故事完善行为。US1 只执行 Q1-US1 子集，完整 Q1 在 US3 之后执行；capture lane 接线与真实设备验收分为不同任务。当前实际交付与 blocked 条件以 `acceptance.md` 的本轮核验为准。
 
-**集成安排（原规划用户补充）**：完成 SDD 文档后再考虑合入 `Master-2`；`AGENTS.md` 以另一个专门修改它的分支为准，本切片不另行改写。原规划收尾时观察到集成 HEAD `e9a54cfd8ef9d01f415d26a027dff1f0e366b1d2`，其中其他 capture/install/i18n 和 fork-audit 变更当时尚未进入来源 worktree。本次文档 worktree 从较新的 `ae436cf36` 建立，具体来源见下节；不沿用“尚未合入”的历史状态。未来集成前重新核对最新 HEAD 与相关 diff，按现有协作规则更新分支、本地校验并使用 `--no-ff`；不把本设计合并当成功能实施或验收完成。2026-11-18 用户在本轮文档收尾后授权提交并合入 `Master-2`；该授权仅覆盖本次文档切片，不包含 Provider 分支合并、应用任务实施、推送或发布。
+**集成安排（原规划用户补充）**：完成 SDD 文档后再考虑合入 `Master`；`AGENTS.md` 以另一个专门修改它的分支为准，本切片不另行改写。原规划收尾时观察到集成 HEAD `e9a54cfd8ef9d01f415d26a027dff1f0e366b1d2`，其中其他 capture/install/i18n 和 fork-audit 变更当时尚未进入来源 worktree。本次文档 worktree 从较新的 `ae436cf36` 建立，具体来源见下节；不沿用“尚未合入”的历史状态。未来集成前重新核对最新 HEAD 与相关 diff，按现有协作规则更新分支、本地校验并使用 `--no-ff`；不把本设计合并当成功能实施或验收完成。2026-11-18 用户在本轮文档收尾后授权提交并合入 `Master`；该授权仅覆盖本次文档切片，不包含 Provider 分支合并、应用任务实施、推送或发布。
 
 **决定 A 的实施约束**：以下步骤始终保留既有连接图与唯一迁移。类型适配同步覆盖 migration/resolver 及其测试；绑定配置使用同一 connection/启用模型快照，失效不回退旧字段。完整有效绑定的旧 provider 缺失/null/未知只保留原值，不单独阻断；执行 provider 由连接协议派生。有效 ACP 先分流，显式旧 Cloud/hosted alias 仍拒绝；后文缺失/未知拒绝指未绑定旧项。T019 证明 key 同批转移、二次 no-op、碰撞和恢复不丢数据；T024 从连接快照生成总结并保留 model→preset→base limits。此约束替代原规划中所有 preset-only 连接来源假设。
 
@@ -108,7 +108,7 @@ specs/001-local-ai-provider-defaults/
 
 用户已确认按桌面 raw Pi 范围统一移除 Cloud，并明确 Provider 方案会持续推进直至完成、落地。001 的实施以该交付为前置输入，不再安排一条从旧基线重复删除 Cloud、重做默认值和修复入口的实施线。预期交付与实测通过分别记录；当时未接入的工作不得预勾完成。当前接入与待交付状态见 `acceptance.md`。
 
-历史规划快照（2026-11-18，本段不描述当前交付状态）：当时文档 worktree 为 `fix/local-ai-spec-analysis`，从 `Master-2@ae436cf3635b295ff687e28e0595b09641a5f9da` 建立；接入 `fix/local-edition-pipes-e2e@7fba33e410c485832a846d5c37bd9a4234b1d9c1` 的未提交 001 修订快照。Provider 工作线程当时的观察点为 `worktree-provider-stage1-master2@d57236221846cb890e6c350de2ba7d3aa6fbf53d`，并有进行中的选择/修复 UI 改动。该 SHA 仅是当时观察，不是最终交付 SHA；当前 Provider 接入状态见 `acceptance.md` §3。本段保留历史形成过程，不作为本轮实施基线。文档准备阶段只写当前 worktree 的规格目录，不复制 Provider 未提交源码、不更新其他 worktree、不合并分支；本轮收尾的文档提交与合入授权见上方“集成安排”。
+历史规划快照（2026-11-18，本段不描述当前交付状态）：当时文档 worktree 为 `fix/local-ai-spec-analysis`，从 `Master@ae436cf3635b295ff687e28e0595b09641a5f9da` 建立；接入 `fix/local-edition-pipes-e2e@7fba33e410c485832a846d5c37bd9a4234b1d9c1` 的未提交 001 修订快照。Provider 工作线程当时的观察点为 `worktree-provider-stage1-master2@d57236221846cb890e6c350de2ba7d3aa6fbf53d`，并有进行中的选择/修复 UI 改动。该 SHA 仅是当时观察，不是最终交付 SHA；当前 Provider 接入状态见 `acceptance.md` §3。本段保留历史形成过程，不作为本轮实施基线。文档准备阶段只写当前 worktree 的规格目录，不复制 Provider 未提交源码、不更新其他 worktree、不合并分支；本轮收尾的文档提交与合入授权见上方“集成安排”。
 
 Provider 基础工作及其后续选择修复、隔离启动与每日总结切片在本规划形成时均作为在途依赖。该计划来源为 Provider worktree 中 `docs/superpowers/plans/2026-11-18-provider-stage1-next-steps.md`，当时只读取其内容；本段形成时的未提交 launcher 交付已于 2026-11-19 经用户授权接管修复并合入 `85855f3a3`，证据见 `acceptance.md` §9.3；该计划的 Stage 2 schema 建议和独立云链后续批次不因此获得本轮实施授权。
 

@@ -3,7 +3,7 @@
 
 # G07 批次三十：聊天会话 store 与 Pi 事件路由器职责复核
 
-基线：当前计划分支 HEAD `38d90b77603e278b32be1551ae375856523933c2`；产品树 `Master-2@8b303bf5f29833ea83ccabded2f23e56f2344635`（仅比 `e81e5e300` 多 048 docs/queue 勘误，产品代码不变）。两个路径由 `git hash-object` 与 `git rev-parse Master-2:<path>` 核对：C045/C046 的 queue `current.blob` 均等于工作树与 `Master-2`，`drift` 均为 `unchanged`。结论为 **C045 / C046 reviewed + keep**。本次是静态结构复核，未运行 Vitest、React、Playwright、TypeScript、Tauri 或 App；两个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `38d90b77603e278b32be1551ae375856523933c2`；产品树 `Master@8b303bf5f29833ea83ccabded2f23e56f2344635`（仅比 `e81e5e300` 多 048 docs/queue 勘误，产品代码不变）。两个路径由 `git hash-object` 与 `git rev-parse Master:<path>` 核对：C045/C046 的 queue `current.blob` 均等于工作树与 `Master`，`drift` 均为 `unchanged`。结论为 **C045 / C046 reviewed + keep**。本次是静态结构复核，未运行 Vitest、React、Playwright、TypeScript、Tauri 或 App；两个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

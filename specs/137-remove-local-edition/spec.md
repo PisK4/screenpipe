@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`15687042cac103807721a52546581aa06b491ec3`（Master-2，提交 `merge(spec): 同步 136 规格实施与集成状态`）。本规格在独立 worktree `screenpipe-worktrees/feature/remove-local-edition` 编写，分支 `feature/remove-local-edition`；该 worktree 起始时无未提交改动。主 checkout 中未提交的 `docs/rebrand/2026-11-29/assessment.md` 是调查记录，不属于本切片，不随本切片提交。
+- **代码基线**：`15687042cac103807721a52546581aa06b491ec3`（Master，提交 `merge(spec): 同步 136 规格实施与集成状态`）。本规格在独立 worktree `screenpipe-worktrees/feature/remove-local-edition` 编写，分支 `feature/remove-local-edition`；该 worktree 起始时无未提交改动。主 checkout 中未提交的 `docs/rebrand/2026-11-29/assessment.md` 是调查记录，不属于本切片，不随本切片提交。
 - **所属阶段**：取消产品登录与商业分级后的本地全开放版收敛；本切片只处理「构建/运行不再区分本地个人版与通用版」，并清掉已退役遥测留下的设置项。
 - **覆盖模块**：
   - `apps/screenpipe-app-tauri`：Next.js 前端默认值、设置校验与本地化 provider、Tauri Rust 设置存储与本地化状态、构建脚本与前端缓存、安装脚本、E2E 夹具与规格、mock 模式说明。

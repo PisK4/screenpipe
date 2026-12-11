@@ -45,7 +45,7 @@
 
 - `git diff --name-only 3a7f3410f3e97691462db8b107eab3242e28e5d3..HEAD` 确认仅修改活动历史组件、组件测试及 F4 规格/验收/截图；未触及 Activity API、查询参数、数据模型、权限、设置、时间线/画布源码或原生窗口。
 - Home 中 `ActivityLedger` 的唯一调用方及原有 `onOpenArtifact` 回调保持不变；详情消费当前已加载的活动、摘要和证据。
-- WorkTree 从完整基线 `3a7f3410f3e97691462db8b107eab3242e28e5d3` 延伸，包含 SDD 008 当前 `Master-2` 提交；本轮改动限于 F4 切片。
+- WorkTree 从完整基线 `3a7f3410f3e97691462db8b107eab3242e28e5d3` 延伸，包含 SDD 008 当前 `Master` 提交；本轮改动限于 F4 切片。
 - 已将总任务 `specs/008-uiux-design-system-refresh/tasks.md` 的 T011 标记完成，并在该任务及总清单状态中链接本验收记录。
 - 原生 Tauri/WebKit、Windows/Linux、真实时间线子窗口与真实录制为 not-run；React mock 和静态范围核对不覆盖平台行为。
 - T006 关闭切片与更新总任务提交：`99e463319`。

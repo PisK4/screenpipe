@@ -4,7 +4,7 @@
 # Spec: 后台资源只读诊断计数
 
 **分支**：`feature/performance-diagnostics`  
-**源码基线**：`ef68cc116e842bf1513685231f5ffdcc05c2d0a7`（`Master-2`）  
+**源码基线**：`ef68cc116e842bf1513685231f5ffdcc05c2d0a7`（`Master`）  
 **日期**：2026-11-18  
 **状态**：已批准实施（仅观测切片）
 

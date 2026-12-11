@@ -9,7 +9,7 @@
 
 - 本轮初始化基线：`e7203685b6f933116be7a5f9f825b653c775f163`。
 - 主线程阅读位置：`.claude/worktrees/feature+refactor-control`，开始 HEAD=`823a1a064`；当前主分支=`b4441966f207b19f77b257aa4ac741efa242bbae`。
-- 实际 `git hash-object crates/screenpipe-screen/src/screenshot_privacy/macos.rs` 与 `git rev-parse Master-2:crates/screenpipe-screen/src/screenshot_privacy/macos.rs` 均为 `95c22e46434647016f2709ce1dc954a4bc94c468`。这是内容一致证据，**不是调查本身**。
+- 实际 `git hash-object crates/screenpipe-screen/src/screenshot_privacy/macos.rs` 与 `git rev-parse Master:crates/screenpipe-screen/src/screenshot_privacy/macos.rs` 均为 `95c22e46434647016f2709ce1dc954a4bc94c468`。这是内容一致证据，**不是调查本身**。
 - 已亲读 macos.rs 全部生产主体 `1–1743`、全部 tests `1745–3154`、screenshot_privacy.rs 全文；跟踪 stream.rs 的 Slot/SourceOwner/释放/取帧合同、sampling.rs 的决策入口、cg_window native 入口，以及下列 caller。既有交接抽查不代替这次阅读。
 
 ## Module 与完整 Interface

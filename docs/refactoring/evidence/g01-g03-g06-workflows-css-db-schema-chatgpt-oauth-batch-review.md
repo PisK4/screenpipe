@@ -3,7 +3,7 @@
 
 # G01/G03/G06 批次十二：Workflows 外壳样式、Hybrid schema owner 与 ChatGPT OAuth 职责复核
 
-基线：当前计划分支 HEAD `6eab88b6c`；产品树 `Master-2@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对：C219/C147/C053 的 queue `current.blob` 均等于工作树与 `Master-2`，`drift` 均为 `unchanged`。结论为 **C219 / C147 / C053 reviewed + keep**。本次是静态结构复核，未运行 Cargo、SQLite、Vitest、React、构建、Tauri、OAuth 网络、secret store 或真实登录；三个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `6eab88b6c`；产品树 `Master@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对：C219/C147/C053 的 queue `current.blob` 均等于工作树与 `Master`，`drift` 均为 `unchanged`。结论为 **C219 / C147 / C053 reviewed + keep**。本次是静态结构复核，未运行 Cargo、SQLite、Vitest、React、构建、Tauri、OAuth 网络、secret store 或真实登录；三个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

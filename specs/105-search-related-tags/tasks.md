@@ -1,7 +1,7 @@
 # Tasks: 搜索相关标签分组与命名空间职责归位
 
 **Input**: `specs/105-search-related-tags/spec.md`、`plan.md`、`evidence/investigation.md`
-**Baseline**: `18fe2ca10`（本地 `Master-2`，104 登记后）
+**Baseline**: `18fe2ca10`（本地 `Master`，104 登记后）
 **规则**: 两 Task 串行；每个 Task 完成即单独 commit，不攒批。
 
 ## Phase 1: User Story 1 - 既有 related 块内容与降级行为兼容

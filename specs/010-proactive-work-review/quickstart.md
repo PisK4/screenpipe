@@ -7,7 +7,7 @@
 
 ## 准备
 
-1. 另获实施授权；从最新 Master-2 更新本切片，记录相关漂移，不携带主目录无关改动。先读 `AGENTS.md`、`docs/TESTING.md` 和 `docs/macos-dev-builds.md`。
+1. 另获实施授权；从最新 Master 更新本切片，记录相关漂移，不携带主目录无关改动。先读 `AGENTS.md`、`docs/TESTING.md` 和 `docs/macos-dev-builds.md`。
 2. Bun/Cargo 使用现有 lockfile。假 Provider、假时钟、临时数据目录与合成来源替代用户屏幕/聊天；fixture 在 [work-review-cases.json](fixtures/work-review-cases.json)。不能访问真实3030、用户目录、密钥或外发服务。
 3. 产品代码完成后检查定向测试确实发现并执行用例。实际测试数量、退出码、SHA、相关 diff、环境与命令逐项记录，未执行写 not-run，环境不满足写 blocked。
 

@@ -1,7 +1,7 @@
 # Tasks: 搜索路由内容投影职责归位
 
 **Input**: `specs/102-search-content-projection/spec.md`、`plan.md`、`evidence/investigation.md`
-**Baseline**: `46107838f`（本地 `Master-2`，C140 剩余复核合入后）
+**Baseline**: `46107838f`（本地 `Master`，C140 剩余复核合入后）
 **规则**: 两 Task 串行；每个 Task 完成即单独 commit，不攒批。
 
 ## Phase 1: User Story 1 - 既有 `/search` 与 CLI 输出兼容

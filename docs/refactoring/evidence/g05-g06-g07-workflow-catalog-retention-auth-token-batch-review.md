@@ -3,7 +3,7 @@
 
 # G05/G06/G07 批次十三：Workflow catalog 提交边界、保留设置面板与云 token 存储职责复核
 
-基线：当前计划分支 HEAD `784d659a0`；产品树 `Master-2@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master-2` 逐个核对：C180/C036/C051 的 queue `current.blob` 均等于工作树与 `Master-2`，`drift` 均为 `unchanged`。结论为 **C180 / C036 / C051 reviewed + keep**。本次是静态结构复核，未运行 Cargo、SQLite、Vitest、React、Tauri、secret store/keychain、真实登录或文件写入；三个候选的 acceptance 仍 not-run。
+基线：当前计划分支 HEAD `784d659a0`；产品树 `Master@e81e5e300`。三个路径由 `git hash-object` 与 `git ls-tree Master` 逐个核对：C180/C036/C051 的 queue `current.blob` 均等于工作树与 `Master`，`drift` 均为 `unchanged`。结论为 **C180 / C036 / C051 reviewed + keep**。本次是静态结构复核，未运行 Cargo、SQLite、Vitest、React、Tauri、secret store/keychain、真实登录或文件写入；三个候选的 acceptance 仍 not-run。
 
 ## 范围与证据级别
 

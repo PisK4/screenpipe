@@ -4,7 +4,7 @@
 
 # Acceptance: A07 Tinfoil 远程 PII 脱敏移除（只留本地）
 
-**实施基线**：`Master-2@faa23b3c2` → 分支 `feature/retire-a07-tinfoil-redaction`
+**实施基线**：`Master@faa23b3c2` → 分支 `feature/retire-a07-tinfoil-redaction`
 **实施提交**：plan `99ab1ecf6`、T1 `6636c128f`（redact crate 去适配器与熔断）、T2 `b65b8d09a`（三触发路径）、T3 `74d94d10f`（UI 与残留清扫）、workspace 依赖收尾 `e42d250d0`。
 
 ## 需求对应检查

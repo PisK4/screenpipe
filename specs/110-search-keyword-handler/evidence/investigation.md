@@ -1,7 +1,7 @@
 # R11 搜索关键词端点 handler 局部调查
 
 - **日期**：2026-11-27
-- **基线**：`26ab77b23`（本地 `Master-2`，109 搜索响应渲染簇登记后）
+- **基线**：`26ab77b23`（本地 `Master`，109 搜索响应渲染簇登记后）
 - **文件**：`crates/screenpipe-engine/src/routes/search.rs`，blob `0245766643f32ef222f7e1b9db116ad9b8299b52`，2134 行，SHA256 `e771ef4f44b481b973e73c24aedd1714b2c7443c41baf8c5a3a27dd424bb3192`。
 - **候选**：R11。本片只处理关键词端点 handler，不关闭 R11 或 039。
 

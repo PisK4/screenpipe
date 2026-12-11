@@ -1,13 +1,13 @@
 # Feature Specification: 本地个人产品切割 — 统计/日志/门禁退役、企业托管与账号同步移除
 
-**Feature Branch**: `feature/local-product-cut`（实施 worktree：`screenpipe-worktrees/local-product-cut`；规划曾在 `Master-2` 完成）
+**Feature Branch**: `feature/local-product-cut`（实施 worktree：`screenpipe-worktrees/local-product-cut`；规划曾在 `Master` 完成）
 **Created**: 2026-11-19
 **Status**: Implementing — 实施中，最终验收未完成；进度以 `tasks.md` 与 `acceptance.md` 的实际记录为准
 **Input**: 用户接手 2026-11-19 交接文档后调用 `/speckit-plan`，并在复核中确认最终策略：**本项目是本地个人 AI Infra，不是企业托管产品，也不是账号同步产品。企业托管和账号同步都属于旧商业产品，代码删除；本地录制、历史、查询、BYOK、Connector 和本地 Agent 保留。** 因此本规格在原批次①（T01–T08、D01–D05、U01/U02/U04/U05）之上纳入 S07（企业 hosted/direct 上传、组织策略、心跳、企业日志/截图/恢复命令）与 S01–S08（账号内容/凭据/记忆/Pipe 同步、云搜索/Cloud MCP、旧云归档、SSH/SFTP 远端同步）的**直接删除**，并取消旧状态兼容、迁移与 tombstone 设计。编号 007；目录名沿用 `007-telemetry-gates-retirement` 仅为链接连续性，实际范围以本文件为准。
 
 ## Baseline & Scope
 
-- **代码基线**：规划与源码核对基线为 `ae90fc63d19ea45a1c247cd04be1079a7f78d400`（规划时的 `Master-2` `HEAD`）。主报告的源码事实固定在 `14ea890dc43d45e0c4fb915ac1de60944f239783`（报告第 7 行）；两者不同，审计行号只能作线索，不能当作当前行为或当前行号证明。规划时主 checkout 存在 001 线程的在途改动（`.gitignore`、`docs/superpowers/plans/*`、`specs/001-*` 及未跟踪 fixtures），仅用于只读交集识别，**不作为本轮需求或交付输入**；不改动、不 stage。实施起点与后续快照保留在 `acceptance.md`，不覆盖历史基线。
+- **代码基线**：规划与源码核对基线为 `ae90fc63d19ea45a1c247cd04be1079a7f78d400`（规划时的 `Master` `HEAD`）。主报告的源码事实固定在 `14ea890dc43d45e0c4fb915ac1de60944f239783`（报告第 7 行）；两者不同，审计行号只能作线索，不能当作当前行为或当前行号证明。规划时主 checkout 存在 001 线程的在途改动（`.gitignore`、`docs/superpowers/plans/*`、`specs/001-*` 及未跟踪 fixtures），仅用于只读交集识别，**不作为本轮需求或交付输入**；不改动、不 stage。实施起点与后续快照保留在 `acceptance.md`，不覆盖历史基线。
 - **所属阶段**：本地个人产品收尾批次。本轮把"旧商业产品"的两个大面——企业托管与账号同步——连同统计/日志/运营限制一起从代码中移除，使仓库只剩一条本地链路：采集 → 本地持久存储 → 类型化查询 → 用户自带 Provider 的本地 AI → HTTP/CLI/MCP 访问。
 - **覆盖模块**（实施时按当时 `HEAD` 重新定位，用 `rg` 建立删除清单）：
   - 桌面 WebView：`apps/screenpipe-app-tauri/app/providers.tsx`、`app/overlay/page.tsx`（同步自动初始化）、`lib/analytics/`、`lib/analytics-id.ts`、`lib/telemetry-env.ts`、`lib/feature-flag-refresh.ts`、`lib/desktop-remote-control.ts`、`lib/app-entitlement.ts`、`lib/hooks/use-usage-status.tsx`、`components/app-entitlement-gate.tsx`、`components/cloud-ai-client-setup.tsx`、`lib/ai-tools-mcp.ts`、账号/同步/企业/托管设置与引导组件、referral/upgrade/paywall/trial 入口。

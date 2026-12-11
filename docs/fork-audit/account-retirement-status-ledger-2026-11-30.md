@@ -7,7 +7,7 @@
 
 **核对日期**：2026-11-30
 
-**Master-2 基线**：`d40a77e1f050fafc700dafbad5d17beea175a80f`
+**Master 基线**：`d40a77e1f050fafc700dafbad5d17beea175a80f`
 **核对规则**：本台账按代码/验收所在位置区分“已合入”“仅分支”“仅登记”和“blocked/not-run”；任务勾选、静态审计、文档记录均不自动等同产品整体验收。136 条目随 `fix/pipe-mcp-legacy-permissions` 推进，复核前须重新核对该分支提交。
 
 ## 结论
@@ -18,16 +18,16 @@
 
 | 范围 | 状态（按位置） | 已知交付 / 未关闭项 | 证据锚点 |
 |---|---|---|---|
-| 007：本地个人版切割 | **已改码并合入 Master-2**；任务 70/71，整体验收未通过 | T063 未勾选：真实屏幕/音频录制与原生可视证据 blocked；Windows/Linux、签名/公证与更新指针 not-run；保留的范围外网关不能据此说成全仓清零。 | `specs/007-telemetry-gates-retirement/acceptance.md` §23–26；状态来源 `Master-2@d40a77e1f`（2026-11-29），该验收记录更新于 2026-11-21、台账复核于 2026-11-30。 |
-| 134：Composio 与关联账户修复 | **已改码并合入 Master-2**：合并提交 `e3f8e9876`；相关 CLI 子项 `b90bf4bc2` | Composio consumer MCP 本地合同与关联修复有指定回归；SC-005 真实 OAuth、探测/保存、重启、工具调用、撤权仍 blocked。真实第三方连接未验收。 | 实施分支 `fix/cloud-account-retirement-audit`，合并进入 `Master-2` 的提交 `e3f8e9876`（2026-11-29）；`specs/134-composio-account-decoupling/acceptance.md` §§6–7；取证基线 `ee4c766b3`，2026-11-30 对照核验。 |
-| 135：手动更新账户门禁 | **已改码并合入 Master-2**：合并提交 `9cbecd8f8` | 移除手动更新/指定版本回退的产品 Bearer 和 401/403 登录恢复；保留签名/架构校验、用户重试和失败可见性。真实官方 feed、签名安装、Windows/Linux、24h 长跑 not-run；官方 feed 与签名管道替换未实施。 | 实施分支 `fix/u03-update-account-gate`，合并进入 `Master-2` 的提交 `9cbecd8f8`（2026-11-29）；`specs/135-update-account-decoupling/acceptance.md` §§2、5；2026-11-30 对照核验。 |
-| 136/N1：旧 Pipe MCP 范围 | **已改码但仅在分支，未合入**：`fix/pipe-mcp-legacy-permissions`，截至 2026-11-30 HEAD `7364a9704db1fb34a04a070f133500202146f16d` | T1 `f61e6a70a`、T2 `3271feca9`、T4 `269dd1be4`、T5 stored-server probe gate `edd0789e5`；T5 窄测与 MCP API 26 项模块回归通过；独立只读静态复核完成（未重跑 Cargo，链接阶段 `_OrtGetApiBase` 失败）。**T6 未实现且阻塞 T3/136**：Pipe `run_in` 进入既有 Chat 时，Chat 仍按自身 MCP 权限执行，Pipe `connections` 不生效；不能以临时登记共享 `chat_id` 冒充修复。T3 未完成。 | 分支 `fix/pipe-mcp-legacy-permissions`；基线 `242c94a60ef241a55e56854287dc06d0ca3107e6`（2026-11-29），当前 HEAD `7364a9704db1fb34a04a070f133500202146f16d`（2026-11-30）；详见分支 `specs/136-pipe-mcp-legacy-permissions/{spec.md,tasks.md,acceptance.md}`。该 HEAD 不属于 Master-2。 |
-| U03：更新源 | **仅登记/部分实施** | 035 停止后台更新检查；135 移除了手动请求上的产品 Bearer/登录恢复。官方 feed 替换、自有更新源与签名管道仍未实施/评审，不称更新服务已独立化。真实签名安装、跨平台、24h 长跑 not-run。 | 当前主线 `Master-2@d40a77e1f`（2026-11-29）；`docs/self-hosted-update-channel.md`、`docs/fork-audit/REMAINING-WORK.md` §0.3/§3；手动账户门禁修复 `fix/u03-update-account-gate@9cbecd8f8`（2026-11-29），`specs/135-update-account-decoupling/acceptance.md` §5。 |
-| U06：Pipe Store / CLI 默认源 | **仅登记，未完成自有源** | Pipe Store 发布/状态及其旧官方依赖仍待处理；CLI 默认 `start.json` / 官方安装源仍是待办。显式 URL 导入、主机白名单与完整性校验属于需保留的边界。 | 当前主线 `Master-2@d40a77e1f`（2026-11-29）；`docs/fork-audit/REMAINING-WORK.md` §0.3/§3，台账复核日期 2026-11-30。 |
-| U07：skills registry | **仅登记，未实施本地化供给改造** | registry 拉取与自动配置仍待切片；随包/本地 skill 与显式来源导入需保留。007 T070 删除的是未使用的企业托管技能实现，不等于 U07 已完成。 | 当前主线 `Master-2@d40a77e1f`（2026-11-29）；`docs/fork-audit/REMAINING-WORK.md` §0.3/§3；`specs/007-telemetry-gates-retirement/acceptance.md` §26，台账复核日期 2026-11-30。 |
-| U08：运行时下载/预热 | **仅登记，未实施完整收敛** | Pi/MCP/ACP/Bun 的 ensure/prewarm 仍需逐消费者审计；保留完整性检查和失败呈现。不得把 ffmpeg 传入 binary 的既有路径误列为自动下载。 | 当前主线 `Master-2@d40a77e1f`（2026-11-29）；`docs/fork-audit/REMAINING-WORK.md` §0.3/§3，台账复核日期 2026-11-30。 |
-| CLI/兼容残余 | **部分已改；部分仅登记/保留** | 134 的 `b90bf4bc2` 已删除 CLI `login`/`whoami`、登录/额度提醒及新建/更新 hosted Agent 入口；`logout` 保留为用户明确触发的本地旧凭据清理。裸 CLI onboarding 链接、官方默认安装源及可显式选择已有 retired Agent 的 `set-default` 兼容行为仍须按各自范围处理；执行继续 fail-closed，不自动迁移用户选择。 | `fix/cloud-account-retirement-audit` 的 `b90bf4bc2` 于 2026-11-29 合入 `Master-2`；当前主线 `Master-2@d40a77e1f`（2026-11-29）；`specs/134-composio-account-decoupling/acceptance.md` §§6–7、`docs/fork-audit/REMAINING-WORK.md` §0.3，台账复核日期 2026-11-30。 |
-| Token/死状态 | **保留兼容与安全清理边界；未等同活跃账户门禁** | 旧 cloud token 相关 Tauri 读写/API 与 hosted 记录仍有兼容残余；engine `AppState.cloud_token` 等被既有审计列为无生产读取者的死状态。不能批量删除用户凭据；是否清理代码需单独核消费者。 | 当前主线 `Master-2@d40a77e1f`（2026-11-29）；静态审计来源 `cloud-account-retirement-2026-11-29.md` §§5、11（固定基线 `ee4c766b3`，2026-11-29），`REMAINING-WORK.md` §0.3；本轮未重做死代码全消费者核验。 |
+| 007：本地个人版切割 | **已改码并合入 Master**；任务 70/71，整体验收未通过 | T063 未勾选：真实屏幕/音频录制与原生可视证据 blocked；Windows/Linux、签名/公证与更新指针 not-run；保留的范围外网关不能据此说成全仓清零。 | `specs/007-telemetry-gates-retirement/acceptance.md` §23–26；状态来源 `Master@d40a77e1f`（2026-11-29），该验收记录更新于 2026-11-21、台账复核于 2026-11-30。 |
+| 134：Composio 与关联账户修复 | **已改码并合入 Master**：合并提交 `e3f8e9876`；相关 CLI 子项 `b90bf4bc2` | Composio consumer MCP 本地合同与关联修复有指定回归；SC-005 真实 OAuth、探测/保存、重启、工具调用、撤权仍 blocked。真实第三方连接未验收。 | 实施分支 `fix/cloud-account-retirement-audit`，合并进入 `Master` 的提交 `e3f8e9876`（2026-11-29）；`specs/134-composio-account-decoupling/acceptance.md` §§6–7；取证基线 `ee4c766b3`，2026-11-30 对照核验。 |
+| 135：手动更新账户门禁 | **已改码并合入 Master**：合并提交 `9cbecd8f8` | 移除手动更新/指定版本回退的产品 Bearer 和 401/403 登录恢复；保留签名/架构校验、用户重试和失败可见性。真实官方 feed、签名安装、Windows/Linux、24h 长跑 not-run；官方 feed 与签名管道替换未实施。 | 实施分支 `fix/u03-update-account-gate`，合并进入 `Master` 的提交 `9cbecd8f8`（2026-11-29）；`specs/135-update-account-decoupling/acceptance.md` §§2、5；2026-11-30 对照核验。 |
+| 136/N1：旧 Pipe MCP 范围 | **已改码但仅在分支，未合入**：`fix/pipe-mcp-legacy-permissions`，截至 2026-11-30 HEAD `7364a9704db1fb34a04a070f133500202146f16d` | T1 `f61e6a70a`、T2 `3271feca9`、T4 `269dd1be4`、T5 stored-server probe gate `edd0789e5`；T5 窄测与 MCP API 26 项模块回归通过；独立只读静态复核完成（未重跑 Cargo，链接阶段 `_OrtGetApiBase` 失败）。**T6 未实现且阻塞 T3/136**：Pipe `run_in` 进入既有 Chat 时，Chat 仍按自身 MCP 权限执行，Pipe `connections` 不生效；不能以临时登记共享 `chat_id` 冒充修复。T3 未完成。 | 分支 `fix/pipe-mcp-legacy-permissions`；基线 `242c94a60ef241a55e56854287dc06d0ca3107e6`（2026-11-29），当前 HEAD `7364a9704db1fb34a04a070f133500202146f16d`（2026-11-30）；详见分支 `specs/136-pipe-mcp-legacy-permissions/{spec.md,tasks.md,acceptance.md}`。该 HEAD 不属于 Master。 |
+| U03：更新源 | **仅登记/部分实施** | 035 停止后台更新检查；135 移除了手动请求上的产品 Bearer/登录恢复。官方 feed 替换、自有更新源与签名管道仍未实施/评审，不称更新服务已独立化。真实签名安装、跨平台、24h 长跑 not-run。 | 当前主线 `Master@d40a77e1f`（2026-11-29）；`docs/self-hosted-update-channel.md`、`docs/fork-audit/REMAINING-WORK.md` §0.3/§3；手动账户门禁修复 `fix/u03-update-account-gate@9cbecd8f8`（2026-11-29），`specs/135-update-account-decoupling/acceptance.md` §5。 |
+| U06：Pipe Store / CLI 默认源 | **仅登记，未完成自有源** | Pipe Store 发布/状态及其旧官方依赖仍待处理；CLI 默认 `start.json` / 官方安装源仍是待办。显式 URL 导入、主机白名单与完整性校验属于需保留的边界。 | 当前主线 `Master@d40a77e1f`（2026-11-29）；`docs/fork-audit/REMAINING-WORK.md` §0.3/§3，台账复核日期 2026-11-30。 |
+| U07：skills registry | **仅登记，未实施本地化供给改造** | registry 拉取与自动配置仍待切片；随包/本地 skill 与显式来源导入需保留。007 T070 删除的是未使用的企业托管技能实现，不等于 U07 已完成。 | 当前主线 `Master@d40a77e1f`（2026-11-29）；`docs/fork-audit/REMAINING-WORK.md` §0.3/§3；`specs/007-telemetry-gates-retirement/acceptance.md` §26，台账复核日期 2026-11-30。 |
+| U08：运行时下载/预热 | **仅登记，未实施完整收敛** | Pi/MCP/ACP/Bun 的 ensure/prewarm 仍需逐消费者审计；保留完整性检查和失败呈现。不得把 ffmpeg 传入 binary 的既有路径误列为自动下载。 | 当前主线 `Master@d40a77e1f`（2026-11-29）；`docs/fork-audit/REMAINING-WORK.md` §0.3/§3，台账复核日期 2026-11-30。 |
+| CLI/兼容残余 | **部分已改；部分仅登记/保留** | 134 的 `b90bf4bc2` 已删除 CLI `login`/`whoami`、登录/额度提醒及新建/更新 hosted Agent 入口；`logout` 保留为用户明确触发的本地旧凭据清理。裸 CLI onboarding 链接、官方默认安装源及可显式选择已有 retired Agent 的 `set-default` 兼容行为仍须按各自范围处理；执行继续 fail-closed，不自动迁移用户选择。 | `fix/cloud-account-retirement-audit` 的 `b90bf4bc2` 于 2026-11-29 合入 `Master`；当前主线 `Master@d40a77e1f`（2026-11-29）；`specs/134-composio-account-decoupling/acceptance.md` §§6–7、`docs/fork-audit/REMAINING-WORK.md` §0.3，台账复核日期 2026-11-30。 |
+| Token/死状态 | **保留兼容与安全清理边界；未等同活跃账户门禁** | 旧 cloud token 相关 Tauri 读写/API 与 hosted 记录仍有兼容残余；engine `AppState.cloud_token` 等被既有审计列为无生产读取者的死状态。不能批量删除用户凭据；是否清理代码需单独核消费者。 | 当前主线 `Master@d40a77e1f`（2026-11-29）；静态审计来源 `cloud-account-retirement-2026-11-29.md` §§5、11（固定基线 `ee4c766b3`，2026-11-29），`REMAINING-WORK.md` §0.3；本轮未重做死代码全消费者核验。 |
 
 ## 旧结论更正与重要边界
 
@@ -50,7 +50,7 @@
 - [007 验收](../../specs/007-telemetry-gates-retirement/acceptance.md)
 - [134 验收](../../specs/134-composio-account-decoupling/acceptance.md)
 - [135 验收](../../specs/135-update-account-decoupling/acceptance.md)
-- 136/N1 分支验收不在本文 Master-2 基线内；在本地仓库按固定提交取回，不依赖 worktree 路径：
+- 136/N1 分支验收不在本文 Master 基线内；在本地仓库按固定提交取回，不依赖 worktree 路径：
 
   ```sh
   git show 7364a9704db1fb34a04a070f133500202146f16d:specs/136-pipe-mcp-legacy-permissions/acceptance.md

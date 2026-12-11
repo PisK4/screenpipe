@@ -116,6 +116,6 @@
 
 C173 investigation 从 pending 变 reviewed，decision 仍 refactor 并注明“077/095 已交付、剩余 keep”。仅更正 C173 当前职责/风险/下一步并补本报告；slice、additional_slices、origin、顶层 implementation/acceptance/integration/task_commits 保持原样。Python3 -I 静态断言实际通过：240 项中仅 C173 变化，其他 239 项及队列顶层字段原样；全部候选 origin/slice/additional_slices/三维运行状态/Task commit 不变；145 项 reviewed_against:path 均复算等于 reviewed_blob。实算 investigation 为 95 pending / 145 reviewed，decision 为 92 undecided / 123 keep / 25 refactor；implementation 为 235 not-started / 5 implemented，acceptance 为 235 not-run / 1 blocked / 4 passed，integration 为 236 not-integrated / 4 integrated。
 
-同次校验确认三个源码身份、26 sync/1 ignored 声明、恰好四条文档路径、无产品/spec/旧证据差异及四文件无行尾空白；`git diff --check` exit0。主 checkout 的 Master-2/HEAD/index、九条 WIP 的状态/逐文件 SHA-256/完整 binary diff 均与保护快照一致。以上是身份、文档范围与保护检查，不是测试执行或行为验收。
+同次校验确认三个源码身份、26 sync/1 ignored 声明、恰好四条文档路径、无产品/spec/旧证据差异及四文件无行尾空白；`git diff --check` exit0。主 checkout 的 Master/HEAD/index、九条 WIP 的状态/逐文件 SHA-256/完整 binary diff 均与保护快照一致。以上是身份、文档范围与保护检查，不是测试执行或行为验收。
 
 本轮无 Cargo、测试、构建、HTTP/真实数据库查询、App/native、真实活动/录制/会议、凭据/Keychain、Provider/模型或业务网络。未验收真实 `/elements` / `/frames/:id/elements`、运行时 OpenAPI、SQLite/Hybrid、完整权限/隐私链、ignored token harness、Windows/Linux、性能/负载及故障矩阵。133 保持 blocked，不启动/诊断 sccache，不换端口/放宽隔离/宿主回退；043/C125 不重试，039 未完成。

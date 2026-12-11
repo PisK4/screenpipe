@@ -42,4 +42,4 @@
 
 ## 限制与集成
 
-App native、Windows/Linux、pin1.94、真实Provider/登录/installer/Keychain、性能/压力和完整隐私链全部not-run。043官方native前置blocked未重试、未改配置。本片尚未合入Master-2，无push、安装、发布或worktree删除。
+App native、Windows/Linux、pin1.94、真实Provider/登录/installer/Keychain、性能/压力和完整隐私链全部not-run。043官方native前置blocked未重试、未改配置。本片尚未合入Master，无push、安装、发布或worktree删除。

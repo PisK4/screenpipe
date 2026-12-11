@@ -1,6 +1,6 @@
 # 本地版 Pipe 开放与实机验收 Implementation Plan
 
-> **For agentic workers:** 按下列任务逐项执行；用户已授权实施、本地 App 安装，并在后续明确要求审查未提交内容、提交及合并到 `Master-2`。
+> **For agentic workers:** 按下列任务逐项执行；用户已授权实施、本地 App 安装，并在后续明确要求审查未提交内容、提交及合并到 `Master`。
 
 **Goal:** 本地个人版取消 Pipe 商业数量上限，并验证真实 App 的无账号录制和读取生命周期。
 
@@ -12,11 +12,11 @@
 
 ## Global Constraints
 
-- 功能实现仅在 `fix/local-edition-pipes-e2e` Worktree 修改；后续按用户授权审查其他工作区未提交内容，并将已验证改动合并到 `Master-2`。
+- 功能实现仅在 `fix/local-edition-pipes-e2e` Worktree 修改；后续按用户授权审查其他工作区未提交内容，并将已验证改动合并到 `Master`。
 - 初始隔离验收不停止现有用户录制、不覆盖已安装 App。用户后续明确要求重新构建并安装替换，允许通过既有主动交接路径短暂重启；保留原数据、设置与旧 App 备份，不强杀活动录制。
 - 原生编译只用官方队列；队列／sccache 不可用即停止原生检查。
 - 不伪造付费身份，不绕过 PII、API auth、用户暂停或系统权限。
-- 用户已授权本地 commit 和合并到 `Master-2`；未授权 push 或公开 release。
+- 用户已授权本地 commit 和合并到 `Master`；未授权 push 或公开 release。
 
 ---
 

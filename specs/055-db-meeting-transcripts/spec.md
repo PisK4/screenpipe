@@ -7,7 +7,7 @@
 
 ## Baseline & Scope
 
-- **代码基线**：`f2be1a6cb3041d52e962b9c4e8e237a2b0b7ed48`（054 登记合入后的最新本地 Master-2），从当时最新本地 Master-2 创建独立 worktree；开始时 clean。主 checkout 其他会话的 `docs/features/*` WIP 不在本片。
+- **代码基线**：`f2be1a6cb3041d52e962b9c4e8e237a2b0b7ed48`（054 登记合入后的最新本地 Master），从当时最新本地 Master 创建独立 worktree；开始时 clean。主 checkout 其他会话的 `docs/features/*` WIP 不在本片。
 - **所属阶段**：本地全开放版的行为保持结构重构，不增加采集或外发能力。
 - **覆盖模块**：`crates/screenpipe-db/src/db/meetings.rs` 第 727–1375 行（1-indexed）连续 649 行——9 个公开方法与私有 `resolve_live_segment_chunk_links`；目标为新的私有 `db/meeting_transcripts.rs`。`db/mod.rs` 只增加一行 `mod meeting_transcripts;`。
 - **来源与前序规格**：039 研究 `14b02b63481333ee5e86ba80f3468052b4eec810`；C137 调查证据 `docs/refactoring/evidence/g03-frames-meetings-batch-review.md`；049–054 已各自产品集成并登记，本片不重跑它们的证据。

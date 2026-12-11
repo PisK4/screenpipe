@@ -13,7 +13,7 @@
 
 ## Phase 1: 范围与前置条件
 
-- [ ] T001 更新到最新 Master-2 后，复核 `specs/010-proactive-work-review/{spec.md,plan.md,evidence/baselines.json}` 与 `crates/screenpipe-core/src/pipes/mod.rs`、`crates/screenpipe-engine/src/{structured_outputs.rs,live_views.rs}` 的差异，列全Provider/权限/缓存/删源调用者；不带主目录脏改动。对应 FR-001–016、SC-006；记录新基线和范围，变更需同步规格，不自动扩大实现。
+- [ ] T001 更新到最新 Master 后，复核 `specs/010-proactive-work-review/{spec.md,plan.md,evidence/baselines.json}` 与 `crates/screenpipe-core/src/pipes/mod.rs`、`crates/screenpipe-engine/src/{structured_outputs.rs,live_views.rs}` 的差异，列全Provider/权限/缓存/删源调用者；不带主目录脏改动。对应 FR-001–016、SC-006；记录新基线和范围，变更需同步规格，不自动扩大实现。
 
 ## Phase 2: 共同基础（阻塞全部用户故事）
 

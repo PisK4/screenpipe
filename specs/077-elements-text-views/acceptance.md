@@ -4,7 +4,7 @@
 
 ## 环境与基线
 
-- 基线：`c2e52663a7d5cc0ee03b39333909329c3ded3ed6`（本地 `Master-2`），源 blob `9bba5bb8f523e69318116a908536507fa5a6061a`。
+- 基线：`c2e52663a7d5cc0ee03b39333909329c3ded3ed6`（本地 `Master`），源 blob `9bba5bb8f523e69318116a908536507fa5a6061a`。
 - 分支/worktree：`feature/refactor-077-elements-text-views` / `.claude/worktrees/feature+elements-text-views`。
 - 工具链：stable rustc/cargo 1.98。
 - 测试命令：`cargo test --offline --locked -p screenpipe-engine --lib routes::elements:: -- --test-threads=1`。

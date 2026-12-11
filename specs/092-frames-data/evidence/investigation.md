@@ -4,7 +4,7 @@
 
 ## 基线事实
 
-- `Master-2@29328ef0fa4aad19166f7cf3177e7445f9e124f7`（091 登记后）；`crates/screenpipe-engine/src/routes/frames.rs` 629 行，blob `fe10fe9dde974c0c51e48f39eaeda13b59385630`，SHA256 `88c333ba46334ae7a68f6633ac2f41fffc9636d87eab0be1d9a7ddb4afddd1d6`。
+- `Master@29328ef0fa4aad19166f7cf3177e7445f9e124f7`（091 登记后）；`crates/screenpipe-engine/src/routes/frames.rs` 629 行，blob `fe10fe9dde974c0c51e48f39eaeda13b59385630`，SHA256 `88c333ba46334ae7a68f6633ac2f41fffc9636d87eab0be1d9a7ddb4afddd1d6`。
 - 075/088/091 已分别迁出预览/缩略图/媒体、按需 OCR、帧上下文到私有子模块；本片沿用同一布局，不触碰三个既有子模块。
 
 ## 本次边界

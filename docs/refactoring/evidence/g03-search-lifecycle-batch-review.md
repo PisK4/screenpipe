@@ -6,7 +6,7 @@
 日期：2026-11-27。
 
 复核 HEAD：`0bc6799e5d172709edd6fb5cbcf623a3e4ce8afb`（本 worktree，批次三十九校正提交）。
-产品树基线：`Master-2@8b303bf5f29833ea83ccabded2f23e56f2344635`。
+产品树基线：`Master@8b303bf5f29833ea83ccabded2f23e56f2344635`。
 
 范围：
 
@@ -28,7 +28,7 @@
 
 ### 版本与文件事实
 
-- 2518 行，blob `aad0c5c1837b41927e73ce920dc11057434fe6e2`，与 `Master-2` 和 queue `current.blob` 相同；无 drift。
+- 2518 行，blob `aad0c5c1837b41927e73ce920dc11057434fe6e2`，与 `Master` 和 queue `current.blob` 相同；无 drift。
 - 文件头为 3 行版权 header，第 5 行 `use super::*;`。
 - 唯一 `impl DatabaseManager` 块（`:15`），无独立 free fn/const。
 - 私有 `#[derive(sqlx::FromRow)] struct BackgroundAudioSearchRow`（`:7-13`），只服务 `search_background_audio`。
@@ -195,7 +195,7 @@ git status --porcelain   # 只应有 db/search.rs、db/frame_media.rs、db/mod.r
 
 ### 版本与文件事实
 
-- 1907 行，blob `3bab6e72c0e4ebfd2e1fba111fc64900b790f08b`，与 `Master-2` 和 queue `current.blob` 相同；无 drift。
+- 1907 行，blob `3bab6e72c0e4ebfd2e1fba111fc64900b790f08b`，与 `Master` 和 queue `current.blob` 相同；无 drift。
 - 两个 `impl DatabaseManager` 块：`:1219-1303` 与 `:1765-1907`；因此文件中间出现 `use sqlx::Connection;`（`:1763`），不能按普通“导入都在顶部”假设重排。
 - 文件内 `#[cfg(test)] mod tests`（`:16-269`）4 项测试：3 active + 1 `#[ignore]`。
 

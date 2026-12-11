@@ -67,7 +67,7 @@ runner 从基线机械构造：
 
 1. T001：写 runner；`self-check`（可逆性、65 名单、0 ignored、伪造输出拒绝）→ `preflight`（基线 65 声明）→ `freeze`（一次 manifest/names）→ 正式 `before` → `audit-log`；立即独立 commit。
 2. T002：`write`（从 manifest 机械写父/子）→ `verify`（逐字节/固定文件/diff 边界）→ `after`（65 声明）→ `audit-log before/after` → `git diff --check`/`git status -uall`；立即独立 commit。
-3. 本地 `--no-ff` 合并到 `Master-2`，核双父/tree/merge-tree/精确路径与主 checkout WIP；移除 worktree、保留分支；独立登记 queue/README/HANDOFF/集成记录。
+3. 本地 `--no-ff` 合并到 `Master`，核双父/tree/merge-tree/精确路径与主 checkout WIP；移除 worktree、保留分支；独立登记 queue/README/HANDOFF/集成记录。
 
 ## 风险与未覆盖
 

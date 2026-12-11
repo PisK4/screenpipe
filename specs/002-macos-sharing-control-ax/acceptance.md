@@ -3,15 +3,15 @@
 **Date**: 2026-11-18  
 **Status**: 规划已形成；实现与运行验收未执行  
 **独立 worktree HEAD**: `e9a54cfd8ef9d01f415d26a027dff1f0e366b1d2`  
-**流程参考 Master-2**: `64b191af381fcc1ec8597c70d1081515f6e9408a`  
-**收尾只读观察的 Master-2**: `bcba0b325587f70df4d6dbf73cb431a7ea52c4df`，新增 AGENTS/fork-audit 文档提交；从流程参考基线到该提交的相关采集/队列/package 路径 diff 仍为空。  
+**流程参考 Master**: `64b191af381fcc1ec8597c70d1081515f6e9408a`  
+**收尾只读观察的 Master**: `bcba0b325587f70df4d6dbf73cb431a7ea52c4df`，新增 AGENTS/fork-audit 文档提交；从流程参考基线到该提交的相关采集/队列/package 路径 diff 仍为空。  
 **相关未提交改动**: 本 worktree 仅本目录规划文档；主 worktree 的其他会话文档未被本次修改。其状态在并行会话提交后会变化，不把启动时快照当作收尾状态。
 
 ## 规划事实与环境边界
 
 - 用户授权对同意的修复范围进行方案规划，未要求本轮实施、安装、提交或发布。
 - 已只读核对相关调用链、现有测试/fixture、队列入口和 SDD 模板。`speckit-specify` / `speckit-plan` / `speckit-tasks` 用于生成同一目录产物；未运行 bundled workflow。
-- 主分支 SDD 已合入；独立 worktree 仍停在旧提交。尝试 `git -C <独立worktree> merge --ff-only Master-2` 被自动审批分类器拒绝，提示分类器错误；未完成同步，未换 Git 操作绕过。
+- 主分支 SDD 已合入；独立 worktree 仍停在旧提交。尝试 `git -C <独立worktree> merge --ff-only Master` 被自动审批分类器拒绝，提示分类器错误；未完成同步，未换 Git 操作绕过。
 - 只读执行 `git diff --name-only e9a54cfd8ef9d01f415d26a027dff1f0e366b1d2 64b191af381fcc1ec8597c70d1081515f6e9408a -- crates/screenpipe-a11y crates/screenpipe-screen apps/screenpipe-app-tauri/scripts/native-build-queue.ts apps/screenpipe-app-tauri/package.json` 返回空列表、exit 0：两个基线在该组代码路径无差异。这不等于独立 worktree 已包含新流程文件。
 - 项目有效 spec/plan/tasks 模板已通过主工作区的 `resolve-template.sh <template> --json` 只读解析，均 exit 0。按模板手工写入独立 worktree，没有运行主工作区 setup-plan/setup-tasks，没有修改 feature pointer。未发现 `.specify/extensions.yml`，无扩展 hook 可执行。
 - 旧复核的 7 pass、14 条 warning、约 0.6 秒恢复与旧安装 receipt 都是前一轮历史输入，不作为本轮运行验收。
@@ -25,7 +25,7 @@
 | P3 规格质量 | `checklists/requirements.md` 逐项审阅 | passed | 只证明规格可进入设计，不表示实现完成 |
 | P4 产物一致性 | 按 speckit-analyze 手工对照 spec/plan/tasks 与 constitution；显式绝对目录执行 check-prerequisites（见下文） | passed（规划） | 六 FR、五 SC 均有任务；23 任务，US1/2/3 为 10/5/2，其余为前置/收尾；不是实现验收 |
 | P5 文档结构和范围 | `python3 -I - <本目录>` 结构检查；worktree `git status --short`、`git diff --check` | passed（规划） | 8 个 md，T001–T023 连续，链接/代码块/占位符 0 错；diff --check 不覆盖未跟踪内容，另由逐文件结构检查审阅 |
-| P6 实施工作区同步 | 独立 worktree fast-forward 到最新 Master-2 | blocked | 自动审批分类器拒绝；T001 未完成 |
+| P6 实施工作区同步 | 独立 worktree fast-forward 到最新 Master | blocked | 自动审批分类器拒绝；T001 未完成 |
 
 ## 一致性分析记录
 

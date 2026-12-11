@@ -1,7 +1,7 @@
 # Implementation Plan: 搜索响应类型簇职责归位
 
 **Spec**: `specs/113-search-response-types/spec.md`
-**Baseline**: `109ea29a8`（本地 `Master-2`，112 登记后）
+**Baseline**: `109ea29a8`（本地 `Master`，112 登记后）
 
 ## Technical Context
 
