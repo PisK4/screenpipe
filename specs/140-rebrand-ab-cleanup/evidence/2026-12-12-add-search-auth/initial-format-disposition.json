@@ -1,0 +1,8 @@
+{
+  "stage": "首次编排的格式检查",
+  "exit_code": 1,
+  "cargo_started": false,
+  "raw_log": "rustfmt-check.log",
+  "raw_log_sha256": "7dc7399f40cabebd3018261a4e571a92fd5dbb4fa4b8394aaf8c4b6e457746d2",
+  "disposition": "只将新增 rejected_tokens 数组格式化为多行；原日志保留。不是产品红测。"
+}

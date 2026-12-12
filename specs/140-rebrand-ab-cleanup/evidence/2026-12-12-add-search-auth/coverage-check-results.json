@@ -1,0 +1,62 @@
+{
+  "checks": [
+    {
+      "label": "worktree",
+      "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri",
+      "argv": [
+        "/Users/pis/.bun/bin/bun",
+        "--no-env-file",
+        "run",
+        "coverage:core:check"
+      ],
+      "started_at": "2026-12-12T11:51:31.925910+00:00",
+      "head": "eae5b244611cbeb3e9cd2803a3f9391a6bca9990",
+      "exit_code": 1,
+      "ended_at": "2026-12-12T11:51:32.184166+00:00",
+      "log": "worktree-coverage-check.log",
+      "log_sha256": "57c5f559e39fa2aa6416d284d29f59c163f2d40632e33cf6646a69d04511a88d",
+      "missing_suites": [
+        "crates/screenpipe-audio/tests/build_script_supply_test.rs",
+        "crates/screenpipe-audio/src/audio_manager/vad_recovery_tests.rs",
+        "crates/screenpipe-audio/src/vad/silero_tests.rs",
+        "crates/screenpipe-engine/src/cli/agent/t011_tests.rs",
+        "crates/screenpipe-engine/src/cli/mcp_bundle.rs",
+        "crates/screenpipe-engine/src/cli/mcp.rs",
+        "crates/screenpipe-engine/src/connections_api/credential_proxy.rs",
+        "crates/screenpipe-engine/src/connections_api/oauth_app.rs",
+        "crates/screenpipe-engine/src/connections_api/slack_telegram.rs"
+      ],
+      "map_and_report_unchanged": true
+    },
+    {
+      "label": "master",
+      "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri",
+      "argv": [
+        "/Users/pis/.bun/bin/bun",
+        "--no-env-file",
+        "run",
+        "coverage:core:check"
+      ],
+      "started_at": "2026-12-12T11:51:32.184542+00:00",
+      "head": "cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8",
+      "exit_code": 1,
+      "ended_at": "2026-12-12T11:51:32.381717+00:00",
+      "log": "master-coverage-check.log",
+      "log_sha256": "629fea9be0a81e5a875b0dd3ca8135d15e5818da3ed487cd8f17a308241c98fb",
+      "missing_suites": [
+        "crates/screenpipe-audio/tests/build_script_supply_test.rs",
+        "crates/screenpipe-audio/src/audio_manager/vad_recovery_tests.rs",
+        "crates/screenpipe-audio/src/vad/silero_tests.rs",
+        "crates/screenpipe-engine/src/cli/agent/t011_tests.rs",
+        "crates/screenpipe-engine/src/cli/mcp_bundle.rs",
+        "crates/screenpipe-engine/src/cli/mcp.rs",
+        "crates/screenpipe-engine/src/connections_api/credential_proxy.rs",
+        "crates/screenpipe-engine/src/connections_api/oauth_app.rs",
+        "crates/screenpipe-engine/src/connections_api/slack_telegram.rs"
+      ],
+      "map_and_report_unchanged": true
+    }
+  ],
+  "same_missing_suites": true,
+  "scope": "只读覆盖门禁；新增测试位于已映射的 endpoint_test.rs；本批不修既有缺映射，不生成报告。"
+}

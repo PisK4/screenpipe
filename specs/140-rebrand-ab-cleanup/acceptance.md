@@ -1014,6 +1014,34 @@ Cargo 收集 exit 0，恰好两项。实际执行使用该次 Cargo 选中的 `t
 - **持久证据**：[`evidence/2026-12-12-pipe-config-fidelity/`](evidence/2026-12-12-pipe-config-fidelity/) 共 42 文件，manifest 记录其余 41 文件 SHA-256，manifest 自身为 `06693f77fcca756fa3f00db3d9ee4f082148b799a3ec9933cff6908b4a8255d9`。日志与补丁原字节保留，仅本目录 `.gitattributes` 声明空白检查例外；未包含真实录制正文或凭据。
 - **结论仅为 E1／E6、FR-003／010、SC-002 的 Pipe 配置局部保真**：没有启动 App、调度器、执行器、模型或连接服务；不等于完整合成档案、真实任务执行、App 重启、录制数据库保真或撤回后运行验收。既有两次重启增长失败及 T020 依赖不变，T020／T021 保持 `[ ]`；未合并、push、发布或操作现有 App／安装备份，141 deferred 项不变。
 
+## T020：隔离路由本地认证写入与搜索读回（2026-12-12，局部通过）
+
+- **被测来源**：`fix/rebrand-ab-acceptance@eae5b244611cbeb3e9cd2803a3f9391a6bca9990` 加 `crates/screenpipe-engine/tests/endpoint_test.rs` 中一项测试；最终文件 SHA-256 为 `144fc5beea1d14d12b44139d14a269bb4fb46f0b2b4ff2131deedefeab271a61`，补丁为 `e8bfe6fc0d14346b35eea8ff0309ac81c928ef96c75fe4d030997143a78d995c`。去掉新增测试后，文件与 HEAD 逐字一致，生产代码及既有测试未改。
+- **夹具与实际产品路径**：临时 SQLite、合成转写、禁用视觉与音频的 `SCServer`，调用真实 `try_create_router()`，通过同一 router 的 `/add` 写入并经 `/search` 读回；没有直接调用数据库插入方法。构造函数未接 `secret_store` 或 `oauth_refresher`，只提供合成本地 API key；这说明夹具来源，不等于完整 App 无产品账户依赖已验收。
+- **执行环境**：macOS arm64，Rust／Cargo 1.98；编译 cwd 为本验收 worktree，使用自有 target，不共享 Master 的产物。编译离线且锁定依赖，`ORT_LIB_PATH` 指向既有静态库、`ORT_SKIP_DOWNLOAD=1`，未下载模型、安装依赖或改 Cargo 特性／锁文件。实际执行使用独立 HOME／TMPDIR／XDG／SCREENPIPE／PI 目录，拒绝网络、真实用户目录与 Keychain 路径／服务，仅额外放行读取该 worktree 的 target。合成哨兵拒读和网络 bind 拒绝探针均通过；不把这两项探针写作全部隔离规则验证或零网络请求尝试审计。
+
+最终收集命令（worktree 根）：
+
+```bash
+cargo test --offline --locked -p screenpipe-engine --test endpoint_test tests::isolated_add_search_requires_local_key_without_product_session -- --exact --list
+```
+
+Cargo exit 0、精确收集 1 项。固定选中二进制 `target/debug/deps/endpoint_test-d9bf03925162dbf6` 的 SHA-256 `3ea2e1568b1b81b0769d54a5b1a8257f781f3b97b14809902d59e7d2ccd940e6` 后，归档 `final-endpoint-target/run-isolated.py` 对同名测试先 sandbox exact list，再 exact run；两条命令均 exit 0，实际 **1 passed／0 failed／0 ignored／19 filtered out**，二进制执行前后未变。完整 argv、环境、时间与日志哈希见 `isolated-results.json`。
+
+| 实际断言 | 结果 |
+|---|---|
+| `/add` 缺失 key、合成旧产品 session、错误本地 key | 各 403，不能授权写入 |
+| `/add` 正确本地 Bearer | 200，`success=true` |
+| `/search` 缺失 key、合成旧产品 session、错误本地 key | 各 403，不能授权读取 |
+| `/search` 正确本地 Bearer | 200，`total=1`、恰好一条音频记录，Unicode 转写、`device_name` 与写入夹具一致，`chunk_id>0` |
+
+拒绝写入和成功写入使用同一个随机 marker，因此最终 `total=1` 同时检查拒绝请求未留下可被该查询检索的记录。搜索可见性总上限两秒；若首次空结果，改变不影响本夹具命中的 `limit` 避开结果缓存，不改变认证或结果断言。虚构旧产品 token 被拒只证明本地认证不接受该合成值，不代表真实第三方凭据已被测试。
+
+- **编排处置保留**：首次格式检查因新增数组需要换行 exit 1，未进入 Cargo；仅整理新增格式后通过。最初独立目标 `isolated_add_search_auth_test` 仅编译与精确收集 1 项、未执行；随后将同一测试迁入已登记的 `endpoint_test.rs`，避免新增未映射测试文件。临时增加的覆盖映射行已撤回，最终映射与报告均与 HEAD 逐字一致；原独立源码、收集日志和目标迁移说明保留，不算产品红测或第二项测试通过。
+- **覆盖门禁仍失败**：`bun --no-env-file run coverage:core:check` 在本 worktree 与未改源码的 `Master@cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8` 均 exit 1，九项既有缺映射逐条相同，没有新增第十项。校验在 `validateManifest` 阶段退出，未到报告新鲜度检查；新增测试会增加文件内声明计数，但本批未重生成报告，不宣称覆盖门禁通过，也未修范围外的九项缺口。最终 `endpoint_test.rs` 的 `rustfmt --check --edition 2021` exit 0，`git diff --check` 通过。
+- **持久证据**：[`evidence/2026-12-12-add-search-auth/`](evidence/2026-12-12-add-search-auth/) 共 25 文件，manifest 记录其余 24 文件 SHA-256，自身为 `dfc0f593a6954d4a8bf358709ef5336cc082280b97bb2e1a22ea00e6513acd03`。只归档工具、合成源码、日志、收据与补丁，不归档临时数据库或隔离 HOME；密钥格式扫描无命中。日志／补丁保持原字节，由本目录 `.gitattributes` 声明空白检查例外。
+- **结论仅为 E5、FR-010／SC-006 的路由认证写入→查询局部补证**：真实临时数据库与产品 router 的进程内请求，不是 TCP HTTP、CLI／MCP 或完整 App 端到端测试；不覆盖真实设备持续采集、两次重启原增长判据、运行期单 writer／无新增 token 等待、完整故障／认证矩阵、完整档案或撤回后运行。没有操作正在使用的 App、设置或安装备份；未合并、push、发布或恢复 141 deferred 项，T020／T021 继续 `[ ]`。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。

@@ -1,0 +1,13 @@
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-engine/tests/isolated_add_search_auth_test.rs:62:
+         })
+         .to_string()
+     };
+[31m-    let rejected_tokens = [None, Some(retired_session), Some("synthetic-wrong-local-key")];
+(B[m[32m+    let rejected_tokens = [
+(B[m[32m+        None,
+(B[m[32m+        Some(retired_session),
+(B[m[32m+        Some("synthetic-wrong-local-key"),
+(B[m[32m+    ];
+(B[m     for (index, token) in rejected_tokens.iter().enumerate() {
+         let mut request = Request::builder()
+             .method("POST")
