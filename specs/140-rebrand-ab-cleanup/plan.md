@@ -2,11 +2,22 @@
 
 **Branch**: `feature/rebrand-ab-cleanup` | **Date**: 2026-12-01 | **Spec**: [spec.md](spec.md)
 **Input**: `specs/140-rebrand-ab-cleanup/spec.md`
-**代码基线**: `8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`；与 spec 一致，目前只有本目录规划文档，未实施产品代码。
+**原规划代码基线**: `8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`；主体实现已交付，当前处于 T020／T021 验收收口，不再是仅有规划文档。各批被测 HEAD、差异及执行结果以 [acceptance.md](acceptance.md) 为准。
+
+## 当前收口顺序（2026-12-12）
+
+这是既有任务的执行顺序，不新增需求或任务，不修改 FR／SC、历史失败或任务勾选。当前事实见 [spec 当前状态](spec.md#当前状态与收口边界2026-12-12)。
+
+1. **处理集成决策**：等待明确授权，再将 `fix/install-local-locale` 与 `fix/rebrand-ab-acceptance` 分别以 `--no-ff` 合入 `Master`；核对集成树并只复验受影响路径。合并不等于验收通过，不 push／发布；尚未合并不阻塞继续做隔离补证。安装器修复只经过测试及真实只读预检，未用于完整安装，不将旧收据改判为成功。
+2. **收口 T020，不重复实机重启求绿**：把已有隔离和实机证据映射回 FR-010／SC-006，区分“进程重启及自动恢复”“独立写入窗口”和“原重启编排增长失败”。优先补仍缺的合成、隔离证据：无产品 token 的启动／写入／查询整链、单 writer／无新增 token 等待、受影响接口认证与故障保护。发现产品缺陷先红测再最小修复；工具问题与产品问题分开，不新增业务范围。需要再操作真实 App、录制或安装时先说明具体目的与中断，遵守已有授权边界和机器级排期；不将队列空闲视为授权。
+3. **收口 T021**：用一次性合成档案比较设置、Provider／OAuth 引用、Agent、workflow scopes／内容、Pipe 配置／历史及录制记录的非退役内容；验证坏配置不覆盖原件及代码撤回后的运行兼容性。沿用既有 fixture 和 runner，不复制真实数据或凭据；只补尚缺格，不重做已完成的局部往返。最后更新 E1–E8 与 FR／SC 结论，未满足项保持未完成。
+4. **broker 另行按需立项**：141 继续停止扩展，不将 T003–T006 恢复为整批队列。仅在明确实际 provider 后，基于 [141 自带 app 合同](../141-rebrand-cd/contracts/oauth-user-app.md) 等既有合同确定其最小脱离 broker 切片；真实第三方授权、token 操作另满足具体授权与外部前提。全量依赖换源、自建供给、发布渠道和最终改名不混入 140 收口。
 
 ## Summary
 
-用一个迭代协调 A（版本／企业 flavor／遥测空壳）和 B（产品账户／套餐／托管 AI／官方运营残留）。复用现有设置、本地认证、Pipe 安全安装与错误诊断边界，不新建服务或身份兼容层。共享文件 B 先删除行为，A 再收尾说明，最后统一绑定、离线翻译、快照和覆盖映射。本轮仅规划；以下均为后续 tasks，不表示已实施。
+以下保留原实施设计；执行状态以上节及 acceptance 为准。
+
+用一个迭代协调 A（版本／企业 flavor／遥测空壳）和 B（产品账户／套餐／托管 AI／官方运营残留）。复用现有设置、本地认证、Pipe 安全安装与错误诊断边界，不新建服务或身份兼容层。共享文件 B 先删除行为，A 再收尾说明，最后统一绑定、离线翻译、快照和覆盖映射。以下保留原设计与依赖顺序，已实施项见 tasks，实际验收状态见 acceptance。
 
 2026-12-01 用户裁决：删除 CLI `logout`，替代 `b90bf4bc2` 的本地旧凭据清理决定；两个非 bundled 默认项移出引导，不添加新内容源，已有任务与显式导入保留。决定与代价见 [research R8](research.md#r8用户裁决替代旧清理合同与默认引导)；接口以 [contracts/retirement.md](contracts/retirement.md) 为准。
 
@@ -83,11 +94,11 @@ research 记决策与证据局限；data-model 记不迁移的数据；contracts
 
 ## Validation Plan
 
-以下全是**后续实施计划，当前 not-run**。命令每组独立从 worktree 根开始；App 使用 `(cd apps/screenpipe-app-tauri && …)`，避免 shell cwd 漂移。Cargo 仅用于根 workspace，Tauri 只用封装入口。
+以下命令表保留原验证设计并附各批补证，不表示当前全部未跑或全部通过。每组独立从实际执行 worktree 根开始；App 使用 `(cd apps/screenpipe-app-tauri && …)`，避免 shell cwd 漂移。Cargo 仅用于根 workspace，Tauri 只用封装入口。准确执行目录、源码身份、退出码及限制见 acceptance。
 
-**防假通过**：每个指定文件须存在且被正确 runner 收集；每个 Cargo 过滤器执行前以相同参数加 `-- --list` 核对完整测试名，运行后记录非零执行数。新增测试未实现、文件被删却仍引用、零匹配均不计通过。被退役的旧测试以 tasks 指定的替代断言证明目标，不要求保留空测试壳。`agent_fallback` 与 `cli::tests` 目前只核对了模块／测试定义，未运行收集；T001 必须以 `-- --list` 固定精确完整名称及匹配数，不符时先同步本表，不得按当前过滤器直接填通过。
+**防假通过**：每个指定文件须存在且被正确 runner 收集；每个 Cargo 过滤器执行前以相同参数加 `-- --list` 核对完整测试名，运行后记录非零执行数。新增测试未实现、文件被删却仍引用、零匹配均不计通过。被退役的旧测试以 tasks 指定的替代断言证明目标，不要求保留空测试壳。`agent_fallback` 与 `cli::tests` 的初始模块／测试定义核对及 T001 实际收集分别见 acceptance；后续按当前测试名再次执行时仍须先列举确认，不得只凭旧匹配数填通过。
 
-**R1–R3 前置核验（尚未执行）**：
+**R1–R3 前置核验（原要求；实际处置见 acceptance 的 T001／T002／T019）**：
 
 - **R1／T001**：在根 workspace 分别用 `cargo test -p screenpipe-core agent_fallback -- --list`、`cargo test -p screenpipe-engine cli::tests -- --list` 核对非零用例数、完整名称与目标断言；不符时按实际名称调整过滤器，不移动测试模块迎合命令。`-- --list` 仍会编译，受阻记 blocked；这两条根 workspace 命令不替代 Tauri 的官方封装入口。
 - **R2／T002、T009**：新增 Vitest 文件须命中项目 include 且未被 exclude；使用 Vitest API，不引入会被项目分流到 Bun runner 的 `bun:test`。创建后按本表入口逐文件单独执行，记录文件名、非零实际执行数及结果；整组或全量命令成功不能代替逐文件证据。

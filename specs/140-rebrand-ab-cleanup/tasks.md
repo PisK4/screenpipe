@@ -3,7 +3,7 @@
 **Input**: `specs/140-rebrand-ab-cleanup/` 的 spec、plan、research、data-model、contracts/retirement 和 quickstart。
 **Prerequisites**: `spec.md`、`plan.md`；开始实施前先完成本轮一致性检查并获得实施授权。
 **代码基线**: `8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`
-**状态**: 实施与验收仍进行中。用户后续明确调整为先合并、构建、重装再验收；已以 `--no-ff` 合入 `Master`（`1c9c36d1386aac3170c740d7e84df5bcf7375521`），官方签名构建通过，重装被采集健康预检阻塞。T020／T021 保持未完成；逐 Task 提交，不 push／发布。规划期检查及原验收顺序保留为历史证据，不冒充产品验收。
+**状态（2026-12-12）**: 主体实现已以 `--no-ff` 合入 `Master`（`1c9c36d1386aac3170c740d7e84df5bcf7375521`），当前收口 T020／T021。后续官方签名构建、原子替换、冷启动及两次真实重启的自动采集恢复已有证据；两次原增长断言仍失败，安装器收据仍 launching，不把独立写入窗口通过改作完整验收。安装器 locale 修复与 `fix/rebrand-ab-acceptance` 证据分支尚待明确授权合入。下一步见 [plan 当前收口顺序](plan.md#当前收口顺序2026-12-12)；T020／T021 保持未完成，任务正文与勾选不变，不 push／发布。下方规划期约定、早期阻塞及各批记录保留为当时事实，不当作最新总状态。
 
 ## Format & Evidence
 
