@@ -908,6 +908,46 @@ python3 -I <证据根>/observe_runtime.py \
 
 本批补上 macOS 当前版本签名构建／交换／冷启动的观测、一个有界真实持续写入窗口、安装器 locale 缺陷红绿闭环及 MCP 六分支合成认证。**T020／T021 仍保持 `[ ]`，不相加为整体验收。** 安装器官方收据未闭环；`keep_search_after_quit=true`，普通 Quit 会保留进程，两次真实采集恢复重启尚未执行，不能拿当前 PID 或历史 no-capture 重启替代。需用户先在设置中关闭“退出后仍保持搜索可用”，再做正常退出／重开并核验恢复；未直接改 store、强杀或绕过设置。真实查询、单 writer／token 等待证据、完整故障／认证矩阵、完整合成档案升级／撤回及 Windows／Linux 原生仍未关闭；未读真实录制正文、未合并、push 或发布。
 
+## T020：关闭后台搜索后的真实重启尝试（2026-12-12，未完成）
+
+- **授权与前提**：用户确认已关闭“退出后仍保持搜索可用”。只读核验 PID 39966 的 `keep_search_after_quit=false`，采集意图／运行均为 true，health healthy、startup ready。已安装主程序 SHA-256 仍为 `4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b`，对应 `Master@cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8`。已告知两次正常退出会短暂停录；并行会话确认不依赖 App、不占标准端口。没有授权合并或 push。
+- **工具适配**：旧 `capture_window.py` 临时路径已不存在，旧完整编排绑定旧构建且要求初始暂停／结束恢复设置，故未直接运行旧 `main()`。本批固定复制既有 `restart_acceptance.py`、其 11 项合成安全测试及上批 `observe_runtime.py`，新增 `run_current_restarts.py` 适配当前二进制／元数据接口；复用旧 `restart_once`、正常托盘 Quit／确认框选择及 90 秒增长算法。ISO 时间戳按带时区解析，不使用字符串比较。新适配层 5 项合成测试通过；合计 16 项工具测试不是 App 业务通过数。源码与适配层哈希见 `intent.json`、`reused-tool-sources.json`、`live-command-intent.json`。
+- **精确命令与结果**：原始证据根 `/private/tmp/rb140-two-restarts-20261212-40fj1c65/`，cwd `/private/tmp`；`python3 -I <证据根>/test_restart_acceptance.py` 与 `python3 -I <证据根>/test_current_restarts.py` 均 exit 0。随后 `python3 -I <证据根>/run_current_restarts.py --run-two-restarts` 于 09:29:46–09:31:27 UTC 执行，exit 1，`failed_invariant=persistent_growth_not_verified`。完整 argv、解释器路径、日志及哈希均保留。
+
+| 实际阶段 | 事实与边界 |
+|---|---|
+| 第一轮正常退出／重开 | 已通过托盘 Quit 及确认框正常退出；旧 PID 39966 消失，确认无第二实例及两端口释放后，通过 LaunchServices 打开原安装包，新 PID 94841 不同于旧 PID。没有强杀或点击恢复录制。 |
+| 新进程自动采集恢复 | 最终 `/install-state` 采集意图／运行均为 true、`search_only=false`、后台搜索开关仍 false；双标准端口同属 94841，startup ready、health healthy、frame_status ok、writer 未降级且 vision 写入未停滞。新进程 uptime 91.6 秒时持久帧为 67，attempts 68、dedup 1、dropped／silent_loss／stall 各为 0；只是该时点元数据，不补造完整窗口。 |
+| 第一轮增长复合断言 | 未通过。判据同时要求至少两次计数增长、首尾带时区的末帧时间戳可解析且推进；旧算法仅在断言全部成功后返回 samples，异常路径未将窗口样本写入结果。故本批不能判定具体失败分项，不能归因静止去重、writer 故障或 timestamp 缺失。适配层安全测试未覆盖此异常留样缺口，保留为工具限制。 |
+| 第二轮 | 第一轮失败即停，未执行；不能写成两次重启通过。 |
+| 失败收尾 | 仅尝试取消本工具触发的退出确认框，返回 `not_ready`；没有强杀、重新启动、修改设置／录制意图或覆盖原结果。随后独立只读检查确认 94841 持有两端口、健康／采集正常、程序哈希不变，原安装备份仍保留。 |
+
+初始 612 帧属于旧进程，最终 67 帧属于新进程，两者不得相减或据此宣称计数回退。后续独立窗口不能追溯补齐本次丢失的样本、改写 exit 1 或将第二轮记为执行。未改变 90 秒判据，未重跑两轮以求通过；完整原件与处置说明保存在 `evidence/2026-12-12-macos-restart/`。
+
+### 重启后的独立写入窗口（不改写前述失败）
+
+在同一新 PID 94841 上另行执行只读命令，未再退出／启动 App：
+
+```bash
+python3 -I <证据根>/observe_runtime.py \
+  --expected-hash 4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b \
+  --seconds 120 --interval 10 --label runtime-restart-94841
+```
+
+09:33:40–09:35:40 UTC，exit 0，120 秒／13 个有序样本；持久帧依次 `136, 139, 141, 144, 149, 152, 152, 152, 152, 152, 152, 152, 152`，5 次正向增长、净增 16。始终同一 PID，采集意图／运行双真、后台搜索开关 false、startup ready、healthy／frame_status ok；writer 未降级、vision 未停滞，fatal／contention／pool reopen、dropped／stall 各样本均为 0。末段计数不增而 attempts 与 dedup 各增 2，符合去重行为，但不能反推前述未留样窗口的失败原因。
+
+第 5 个样本（09:34:21 UTC）`silent_loss=1`，下一点归零；保留残差事实，不宣称全程零损失。原工具字符串时间戳比较的限制同前批，本次偏移全为 `+08:00`，摘要另按 ISO 时区解析复核末帧从 `17:33:38+08:00` 推进至 `17:35:24+08:00`。CPU 11.6%–49.8%、RSS 2,019,152–2,253,776 KiB 仅为样本范围；音频 disabled，不推及音频写入或性能预算通过。
+
+此独立窗口证明一次真实重启后的持续写入，**不把原编排 exit 1 改为通过，不补造原 90 秒窗口，不是第二次重启**。本批 24 个归档文件均由独立 `manifest.json` 固定哈希；原始工具、16 项合成安全测试输出、失败收据与后续窗口并列保留，未覆盖历史文件。
+
+| 本批关键归档文件 | SHA-256 |
+|---|---|
+| `manifest.json` | `0953a01ca4fa1097608944528bc8032cde7977a58a09373e3588e7b855ebf6ee` |
+| `runtime-restart-94841.json` | `1c025a76716dd8d275b61485693f614915998dba8d5ae83f569b0c99ad90f2f3` |
+| `post-restart-window-summary.json` | `c994ef49ca0be908a6603c2040836889f078a43e6ada0414f68fe3ba7f07ca66` |
+
+本批只读取允许列出的健康、进程／端口和资源元数据，不读取录制正文、数据库行、真实配置／凭据或 Keychain，不调用模型，不新增构建／安装。它证明一次真正的正常进程重启及其后自动采集恢复和独立写入窗口，但不完成两次持续采集恢复重启验收，也不验证完整档案升级／撤回、单 writer、token 等待、完整认证／故障矩阵或 Windows／Linux。**T020／T021 保持 `[ ]`**；安装器历史收据仍为 launching，备份未删，用户所选后台搜索开关未自动恢复。后续中断性重试前应先补异常留样并明确所需轮次，不改写本批历史。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。

@@ -1,0 +1,9 @@
+{
+  "at": "2026-12-12T09:23:38.170404+00:00",
+  "source_head": "cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8",
+  "authority": "用户先前授权本机验收，并已确认关闭退出后保持搜索开关。只执行两次正常退出／重开，不强杀、不改设置、不安装或合并。",
+  "expected_executable_sha256": "4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b",
+  "observer_sha256": "a604c93286e61414413ffa10577a7d2f8e06ca5b8e57c1b1d86b41e0519b63a6",
+  "privacy": "只读取健康／意图、端口 owner、进程身份及资源元数据，不读取录制正文、数据库行或凭据。",
+  "prior_harness_not_reused": "旧 capture_window.py 已不存在，旧 restart_acceptance.py 绑定旧二进制并要求初始暂停／结束恢复设置，不适合当前运行态；新建有界编排，不修改历史证据。"
+}

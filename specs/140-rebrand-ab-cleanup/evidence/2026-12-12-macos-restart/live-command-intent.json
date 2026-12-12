@@ -1,0 +1,11 @@
+{
+  "started_at": "2026-12-12T09:29:46.914126+00:00",
+  "argv": [
+    "/opt/homebrew/opt/python@3.14/bin/python3.14",
+    "-I",
+    "/private/tmp/rb140-two-restarts-20261212-40fj1c65/run_current_restarts.py",
+    "--run-two-restarts"
+  ],
+  "cwd": "/private/tmp",
+  "adapter_sha256": "f76f7c6e68d4b1df6061b2aed33ed79f39e97c7f23373bd7390df44c900a1603"
+}

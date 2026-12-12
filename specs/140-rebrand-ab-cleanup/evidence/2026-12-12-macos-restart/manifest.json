@@ -1,0 +1,80 @@
+{
+  "recorded_at": "2026-12-12T09:37:56.096030+00:00",
+  "source_head": "cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8",
+  "evidence_branch": "fix/rebrand-ab-acceptance",
+  "platform": "macOS arm64",
+  "python": "3.14.7",
+  "expected_executable_sha256": "4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b",
+  "authority": "用户已授权本机运行验收，并确认关闭退出后保持搜索开关。未授权合并、push 或发布。",
+  "outcomes": {
+    "synthetic_tool_tests": {
+      "legacy": 11,
+      "adapter": 5,
+      "passed": 16,
+      "product_test_count": 0
+    },
+    "live_two_restart_command_exit": 1,
+    "first_normal_restart": {
+      "old_pid": 39966,
+      "new_pid": 94841,
+      "automatic_capture_recovery_observed": true,
+      "growth_assertion": "failed_composite_invariant",
+      "window_samples": "not_saved_on_exception"
+    },
+    "second_restart": "not-run",
+    "independent_post_restart_window": {
+      "exit_code": 0,
+      "sample_count": 13,
+      "frames_db_written": [
+        136,
+        152
+      ],
+      "positive_growth_transitions": 5,
+      "silent_loss_max": 1
+    },
+    "settings_written": false,
+    "force_termination_used": false,
+    "existing_install_backup_retained": true,
+    "T020": "incomplete",
+    "T021": "incomplete"
+  },
+  "privacy_review": {
+    "common_secret_pattern_findings": [],
+    "content_scope": "健康／意图、进程／端口与资源元数据；未读取录制正文、数据库行、真实配置或凭据。",
+    "network_scope": "工具只调用 127.0.0.1 的 /health 与 /install-state；无系统网络抓包或零外发声明。"
+  },
+  "limits": [
+    "这是第一轮真实重启后的独立窗口，不是第二轮重启。",
+    "不追溯改写原编排 exit 1，不补造原 90 秒窗口丢失的样本。",
+    "silent_loss 有瞬时非零，不宣称全程零损失。",
+    "音频 disabled；资源范围不是性能预算或无回归证明。",
+    "原观测脚本使用字符串比较时间戳，本次偏移全为 +08:00，摘要按时区解析复核。",
+    "原复合断言未留存异常窗口，具体分项原因无法确定，不归因静止去重或 writer 故障。",
+    "安装器历史收据未推进；不证明两次重启通过、完整档案升级／撤回、完整认证／故障矩阵、单 writer／token 等待或跨平台。"
+  ],
+  "archive_sha256": {
+    ".gitattributes": "a451e7f9421e303536301ef6428a4c428ca1b285970fcbf6ce419b4d581c9d53",
+    "attempt-disposition.json": "4ab1c4f89591fefc040993d5246ad1fe0d16c815a1fca2ca833383ac4b8fb507",
+    "intent.json": "f6983932cc41a5b37561fdfb4ba207587174adf0478caa1e1e53e784f1c60bb6",
+    "live-command-intent.json": "9bfd58252d2cfa3d66e1b2266e6d45cdebf37230c4ebf9300598c339de471b4d",
+    "live-command-result.json": "43e8d603729fd33340bdb6cc84a1a1246071e54de826f6410f836e3592ac2032",
+    "live-command.log": "c8ab1b9021bc321c47f02148e1d3e85874cac795f54b597e3c84c580f0121a2d",
+    "observe_runtime.py": "a604c93286e61414413ffa10577a7d2f8e06ca5b8e57c1b1d86b41e0519b63a6",
+    "post-failure-readonly-state.json": "6f6bc7a3a416fb189000e081e7904ce21b1f486c94bee2956ce58253771c72c5",
+    "post-restart-window-intent.json": "e89d558dea7300d67fcffc226fa7c439b92cf19d5006e94129c5d3be39dd4002",
+    "post-restart-window-result.json": "3e1b52ab7067d34b7e214e8be84c22869e5727f558413554f218041645cf4a67",
+    "post-restart-window-summary.json": "c994ef49ca0be908a6603c2040836889f078a43e6ada0414f68fe3ba7f07ca66",
+    "post-restart-window.log": "bcf6e5ee1b4e93710d7bd7cd968b3b1317778fdc28dfb84ffd5ee56f4affdbc0",
+    "restart-results.json": "93413c22f239915468ab89d6ceb89ab3f05d2d52a0ae061ec0180badcabfab88",
+    "restart_acceptance.py": "ee8b0f9bbfc3303e284a1f6d9753868f74aecbda3be8d720290bf84da624dd79",
+    "reused-tool-sources.json": "886be0b8b0eefee15a43f6e7ae718d08873a49a9b32ceaf933795869f8d3284b",
+    "run_current_restarts.py": "f76f7c6e68d4b1df6061b2aed33ed79f39e97c7f23373bd7390df44c900a1603",
+    "runtime-restart-94841.json": "1c025a76716dd8d275b61485693f614915998dba8d5ae83f569b0c99ad90f2f3",
+    "source-context.json": "97b28d426c4a3f7c648b50feea535db52c7ce9e9c9f63bc184e5b47b02f3fe1f",
+    "synthetic-safety-results.json": "982b7c18df8673c3023f52609c5f9ce883ef89cb92e4816bf95c28adfa9bbde3",
+    "test_current_restarts.log": "c539844b5938d5d21be26cb90edfe93b8245dce80331b497a2b172b656b19940",
+    "test_current_restarts.py": "0e8a84b01efa4bbf0180d9ae3cfece6e8e7d0495652d6ef03d3184ae6cb8dd2c",
+    "test_restart_acceptance.log": "6dfa1fe8e4bcd67bc71fe298c1851ebab5f16d44e2a7f2580e56fdafecdae8c9",
+    "test_restart_acceptance.py": "22206e85007f40ce15b5e24f364ca4fc583d24e8887a84cf98c5a70d8171927a"
+  }
+}

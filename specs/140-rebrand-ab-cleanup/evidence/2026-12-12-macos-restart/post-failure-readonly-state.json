@@ -1,0 +1,35 @@
+{
+  "at": "2026-12-12T09:32:26.191220+00:00",
+  "port_owners": {
+    "3030": {
+      "exit_code": 0,
+      "pids": [
+        94841
+      ]
+    },
+    "11435": {
+      "exit_code": 0,
+      "pids": [
+        94841
+      ]
+    }
+  },
+  "/install-state": {
+    "http_status": 200,
+    "pid": 94841,
+    "capture_intended": true,
+    "capture_running": true,
+    "search_only": false,
+    "keep_search_after_quit": false
+  },
+  "/health": {
+    "http_status": 200,
+    "status": "healthy",
+    "frame_status": "ok",
+    "write_queue_degraded": false,
+    "vision_db_write_stalled": false,
+    "startup_phase": "ready"
+  },
+  "installed_sha256": "4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b",
+  "backup_present": true
+}

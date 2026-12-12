@@ -1,0 +1,10 @@
+test_changed_binary_never_launches (__main__.AdapterSafetyTests.test_changed_binary_never_launches) ... ok
+test_degraded_writer_and_foreign_ports_fail_closed (__main__.AdapterSafetyTests.test_degraded_writer_and_foreign_ports_fail_closed) ... ok
+test_launch_requires_old_instance_and_both_ports_gone (__main__.AdapterSafetyTests.test_launch_requires_old_instance_and_both_ports_gone) ... ok
+test_missing_explicit_mode_never_creates_live_ops (__main__.AdapterSafetyTests.test_missing_explicit_mode_never_creates_live_ops) ... ok
+test_stamp_uses_offsets_instead_of_lexical_order (__main__.AdapterSafetyTests.test_stamp_uses_offsets_instead_of_lexical_order) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
