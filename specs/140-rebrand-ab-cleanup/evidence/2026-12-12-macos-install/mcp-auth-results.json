@@ -1,0 +1,231 @@
+{
+  "source_head": "cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8",
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp",
+  "environment": {
+    "PATH": "/Users/pis/.nvm/versions/node/v24.19.0/bin:/usr/bin:/bin:/usr/sbin:/sbin",
+    "HOME": "/private/tmp/rb140-app-install-20261212-o0d817kj/mcp-auth-isolation/home",
+    "TMPDIR": "/private/tmp/rb140-app-install-20261212-o0d817kj/mcp-auth-isolation/tmp",
+    "XDG_CONFIG_HOME": "/private/tmp/rb140-app-install-20261212-o0d817kj/mcp-auth-isolation/config",
+    "XDG_CACHE_HOME": "/private/tmp/rb140-app-install-20261212-o0d817kj/mcp-auth-isolation/cache",
+    "XDG_DATA_HOME": "/private/tmp/rb140-app-install-20261212-o0d817kj/mcp-auth-isolation/data",
+    "LC_ALL": "C",
+    "LANG": "C",
+    "TZ": "UTC",
+    "CI": "1",
+    "NO_COLOR": "1"
+  },
+  "steps": [
+    {
+      "argv": [
+        "/Users/pis/.nvm/versions/node/v24.19.0/bin/node",
+        "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/node_modules/vitest/vitest.mjs",
+        "list",
+        "src/http-server.test.ts",
+        "-t",
+        "authenticates upstream independently of the MCP bearer",
+        "--json"
+      ],
+      "started_at": "2026-12-12T08:52:42.317770+00:00",
+      "ended_at": "2026-12-12T08:52:43.791818+00:00",
+      "exit_code": 0,
+      "log": "mcp-auth-list.log",
+      "log_sha256": "1d4ab62e6c7f3ccec68ae6c417c7542dfb8feb25ef233aafdeabf11e90644778"
+    },
+    {
+      "argv": [
+        "/Users/pis/.nvm/versions/node/v24.19.0/bin/node",
+        "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/node_modules/vitest/vitest.mjs",
+        "run",
+        "src/http-server.test.ts",
+        "-t",
+        "authenticates upstream independently of the MCP bearer",
+        "--reporter=verbose",
+        "--reporter=json",
+        "--outputFile=/private/tmp/rb140-app-install-20261212-o0d817kj/mcp-auth-report.json"
+      ],
+      "started_at": "2026-12-12T08:52:43.791929+00:00",
+      "ended_at": "2026-12-12T08:52:44.153967+00:00",
+      "exit_code": 0,
+      "log": "mcp-auth-run.log",
+      "log_sha256": "da7ef8291d2999ecd65de80f466eccc2fd75bf48789ff87b99a68f8946f14adf"
+    }
+  ],
+  "passed": false,
+  "scope": "只执行 HTTP MCP 六项合成认证分支；临时 HOME、清空继承环境；无网络抓包或系统沙箱声明",
+  "source_sha256": {
+    "package.json": "60835897c8a5741214b096da2017d0dc0f002f4037dba7332020888d327ec125",
+    "bun.lock": "7ee3d2a8413c2d03972c81c097e26b104faba964654761a57074b2408bb9a084",
+    "src/http-server.test.ts": "05af35bb1a4981232630933ddee0c554850d49da4f4372a912b429ff70acf3e5",
+    "src/http-server.ts": "d610e22a5c4903246ad334dd839e69e3447c086f9d5ffab4a830423aec0bdb5d",
+    "vitest.config.ts": "9c7d9d407e2b86bd35de5e9ef848f256dedeabdb39413b983cf0eaa9dfc43445"
+  },
+  "collected": [
+    {
+      "name": "buildHttpServer > authenticates upstream independently of the MCP bearer: 'local-only ignores generic'",
+      "file": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/http-server.test.ts"
+    },
+    {
+      "name": "buildHttpServer > authenticates upstream independently of the MCP bearer: 'local-only accepts explicit key'",
+      "file": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/http-server.test.ts"
+    },
+    {
+      "name": "buildHttpServer > authenticates upstream independently of the MCP bearer: 'local API key'",
+      "file": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/http-server.test.ts"
+    },
+    {
+      "name": "buildHttpServer > authenticates upstream independently of the MCP bearer: 'API key fallback'",
+      "file": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/http-server.test.ts"
+    },
+    {
+      "name": "buildHttpServer > authenticates upstream independently of the MCP bearer: 'missing upstream key'",
+      "file": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/http-server.test.ts"
+    },
+    {
+      "name": "buildHttpServer > authenticates upstream independently of the MCP bearer: 'invalid upstream key'",
+      "file": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/http-server.test.ts"
+    }
+  ],
+  "assertions": [
+    {
+      "fullName": "parseArgs defaults to localhost on 3031 with no api key",
+      "status": "skipped"
+    },
+    {
+      "fullName": "parseArgs --port and --screenpipe-port override defaults",
+      "status": "skipped"
+    },
+    {
+      "fullName": "parseArgs --listen-on-lan + --api-key binds 0.0.0.0",
+      "status": "skipped"
+    },
+    {
+      "fullName": "parseArgs --listen-on-lan without --api-key is rejected",
+      "status": "skipped"
+    },
+    {
+      "fullName": "parseArgs --api-key without --listen-on-lan is allowed (loopback only, gated)",
+      "status": "skipped"
+    },
+    {
+      "fullName": "parseArgs rejects invalid ports",
+      "status": "skipped"
+    },
+    {
+      "fullName": "parseArgs --help throws CliError with usage",
+      "status": "skipped"
+    },
+    {
+      "fullName": "parseArgs ignores unknown flags rather than crashing",
+      "status": "skipped"
+    },
+    {
+      "fullName": "parseArgs ignores --http (passed through by the cli.ts dispatcher)",
+      "status": "skipped"
+    },
+    {
+      "fullName": "runFromArgv is exported as a function",
+      "status": "skipped"
+    },
+    {
+      "fullName": "runFromArgv exits with code 2 on invalid args (CliError path)",
+      "status": "skipped"
+    },
+    {
+      "fullName": "isLoopbackRequest matches IPv4 loopback",
+      "status": "skipped"
+    },
+    {
+      "fullName": "isLoopbackRequest matches IPv6 loopback",
+      "status": "skipped"
+    },
+    {
+      "fullName": "isLoopbackRequest matches IPv4-mapped-IPv6 loopback",
+      "status": "skipped"
+    },
+    {
+      "fullName": "isLoopbackRequest rejects LAN addresses",
+      "status": "skipped"
+    },
+    {
+      "fullName": "isLoopbackRequest rejects public addresses",
+      "status": "skipped"
+    },
+    {
+      "fullName": "isLoopbackRequest rejects undefined remoteAddress",
+      "status": "skipped"
+    },
+    {
+      "fullName": "isAuthorized allows loopback with no api key",
+      "status": "skipped"
+    },
+    {
+      "fullName": "isAuthorized allows loopback even when api key is set (no header)",
+      "status": "skipped"
+    },
+    {
+      "fullName": "isAuthorized denies LAN without api key",
+      "status": "skipped"
+    },
+    {
+      "fullName": "isAuthorized denies LAN with wrong bearer",
+      "status": "skipped"
+    },
+    {
+      "fullName": "isAuthorized denies LAN with malformed header",
+      "status": "skipped"
+    },
+    {
+      "fullName": "isAuthorized denies LAN with no header",
+      "status": "skipped"
+    },
+    {
+      "fullName": "isAuthorized allows LAN with correct bearer",
+      "status": "skipped"
+    },
+    {
+      "fullName": "isAuthorized is case-sensitive on the bearer value (constant-time compare)",
+      "status": "skipped"
+    },
+    {
+      "fullName": "buildHttpServer authenticates upstream independently of the MCP bearer: 'local-only ignores generic'",
+      "status": "passed"
+    },
+    {
+      "fullName": "buildHttpServer authenticates upstream independently of the MCP bearer: 'local-only accepts explicit key'",
+      "status": "passed"
+    },
+    {
+      "fullName": "buildHttpServer authenticates upstream independently of the MCP bearer: 'local API key'",
+      "status": "passed"
+    },
+    {
+      "fullName": "buildHttpServer authenticates upstream independently of the MCP bearer: 'API key fallback'",
+      "status": "passed"
+    },
+    {
+      "fullName": "buildHttpServer authenticates upstream independently of the MCP bearer: 'missing upstream key'",
+      "status": "passed"
+    },
+    {
+      "fullName": "buildHttpServer authenticates upstream independently of the MCP bearer: 'invalid upstream key'",
+      "status": "passed"
+    },
+    {
+      "fullName": "buildHttpServer attributes retrievals per HTTP session and emits no telemetry requests",
+      "status": "skipped"
+    },
+    {
+      "fullName": "buildHttpServer persists initialized sessions so tools/list works on the next request",
+      "status": "skipped"
+    }
+  ],
+  "counts": {
+    "numTotalTests": 33,
+    "numPassedTests": 6,
+    "numFailedTests": 0,
+    "numPendingTests": 27,
+    "success": true
+  },
+  "report_sha256": "b2abeba6094c915e9d893f74a3f6d2dd9cbc0c55b797def4be7670727d1ae08e",
+  "locks_unchanged": true
+}

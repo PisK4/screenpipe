@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-12T09:00:19.540332+00:00",
+  "installation_receipt": {
+    "source": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri",
+    "backup": "/Applications/.screenpipe-local-install.5xg7N2/screenpipe.app",
+    "mode": "not_running",
+    "oldHash": "97e888a8b49a9512281d29591437021e02d31004",
+    "newHash": "ef494beddc69800a85c3aaa0c4321cf7939f4c64",
+    "startedAt": "2026-12-12T08:29:28.718Z",
+    "stage": "launching",
+    "newPid": null,
+    "backupRemoved": false
+  },
+  "backup_bundle_present": true,
+  "installed_executable_sha256": "4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b"
+}

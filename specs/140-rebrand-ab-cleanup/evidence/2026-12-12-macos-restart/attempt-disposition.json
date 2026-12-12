@@ -1,0 +1,40 @@
+{
+  "first_restart_observed": {
+    "old_pid": 39966,
+    "old_pid_gone": true,
+    "new_pid": 94841,
+    "automatic_capture_recovery_observed": true,
+    "final_startup_phase": "ready",
+    "final_health": "healthy",
+    "final_capture_intended": true,
+    "final_capture_running": true,
+    "final_search_only": false,
+    "final_frames_db_written": 67,
+    "final_uptime_secs": 91.599159666
+  },
+  "command_exit_code": 1,
+  "failed_invariant": "persistent_growth_not_verified",
+  "growth_assertion_parts": [
+    "至少两次持久计数正向增长",
+    "首样本末帧时间戳可解析且带时区",
+    "尾样本末帧时间戳可解析且带时区，并晚于首样本"
+  ],
+  "evidence_tool_defect": "既有 observe_growth 只在全部断言通过后返回 samples，restart_once 只在成功返回后写入 automatic_growth。此次异常路径未留存窗口样本，故不能判断复合断言中哪一项不成立。初始记录属于旧进程，不能拿来与新进程累计计数比较。",
+  "unsupported_conclusions": [
+    "不能声称两次重启通过，第二轮未开始。",
+    "不能据此断言采集失败或 writer 故障。",
+    "不能归因静止去重：新进程最终 capture_attempts=68、frames_db_written=67、dedup_skips=1，去重不是已证实原因。",
+    "不能用后来独立观测窗口追溯补齐本次丢失样本或改写 exit 1。"
+  ],
+  "cleanup": {
+    "quit_dialog_cancel": "not_ready",
+    "force_termination_used": false,
+    "settings_written": false,
+    "installed_binary_changed": false,
+    "keep_search_after_quit": false,
+    "existing_backup_retained": true
+  },
+  "second_restart": "not-run",
+  "T020": "incomplete",
+  "T021": "incomplete"
+}

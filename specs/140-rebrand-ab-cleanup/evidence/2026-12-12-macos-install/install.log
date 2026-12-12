@@ -1,0 +1,63 @@
+$ bun scripts/install-local-macos.ts
+已核验 App 未运行、已安装包签名与签名身份 Fenri Local。
+$ bun scripts/native-build-queue.ts signed
+[native-build-queue] acquired system build slot: signed debug-dev app build
+[native-build-queue] running: bash scripts/build_macos.sh --queue-held
+$ tauri build --bundles app -- --profile debug-dev
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `bun run build`
+$ bun scripts/gen-skill-content.js && bun scripts/pre_build.js
+[gen-skill-content] wrote apps/screenpipe-app-tauri/lib/generated/screenpipe-skills.ts from crates/screenpipe-core/assets/skills/*/SKILL.md
+[stage-mcp-bundle] 现有产物不可复用，重新构建：[stage-mcp-bundle] 许可收集结果已变化，不能复用现有产物
+954 |     new Response(child.stderr).text(),
+955 |     child.exited,
+956 |   ]);
+957 |   if (stdout.trim()) log(stdout.trim());
+958 |   if (exitCode !== 0) {
+959 |     throw new Error(
+                    ^
+error: [stage-mcp-bundle] screenpipe-mcp 构建失败（退出码 1）：
+22 | import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+                            ^
+error: Could not resolve: "@modelcontextprotocol/sdk/server/index.js". Maybe you need to "bun install"?
+    at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/http-server.ts:22:24
+
+23 | import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+                                                   ^
+error: Could not resolve: "@modelcontextprotocol/sdk/server/streamableHttp.js". Maybe you need to "bun install"?
+    at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/http-server.ts:23:47
+
+27 | } from "@modelcontextprotocol/sdk/types.js";
+            ^
+error: Could not resolve: "@modelcontextprotocol/sdk/types.js". Maybe you need to "bun install"?
+    at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/http-server.ts:27:8
+
+6 | import { Server } from "@modelcontextprotocol/sdk/server/index.js";
+                           ^
+error: Could not resolve: "@modelcontextprotocol/sdk/server/index.js". Maybe you need to "bun install"?
+    at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/index.ts:6:24
+
+7 | import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+                                         ^
+error: Could not resolve: "@modelcontextprotocol/sdk/server/stdio.js". Maybe you need to "bun install"?
+    at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/index.ts:7:38
+
+14 | } from "@modelcontextprotocol/sdk/types.js";
+            ^
+error: Could not resolve: "@modelcontextprotocol/sdk/types.js". Maybe you need to "bun install"?
+    at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/index.ts:14:8
+
+Bun v1.4.5 (macOS arm64)
+      at runMcpPackageBuild (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.ts:959:15)
+      at async <anonymous> (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.ts:179:13)
+      at async stageMcpBundle (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/scripts/stage-mcp-bundle.ts:179:44)
+
+Bun v1.4.5 (macOS arm64)
+error: script "prebuild" exited with code 1
+beforeBuildCommand `bun run build` failed with exit code 1
+       Error beforeBuildCommand `bun run build` failed with exit code 1
+error: script "tauri" exited with code 1
+[native-build-queue] released system build slot after 1s
+error: script "tauri:build" exited with code 1
+Error: 官方签名构建失败；已安装 App 未改动
+error: script "app:install:local" exited with code 1

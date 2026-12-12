@@ -1,0 +1,27 @@
+{
+  "started_at": "2026-12-12T11:32:49.956951+00:00",
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance",
+  "head": "eae5b244611cbeb3e9cd2803a3f9391a6bca9990",
+  "argv": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "-p",
+    "screenpipe-engine",
+    "--test",
+    "isolated_add_search_auth_test",
+    "isolated_add_search_requires_local_key_without_product_session",
+    "--",
+    "--exact",
+    "--list"
+  ],
+  "test_source_sha256": "90b38e04f32090b3296bb51044e2df4688ad5053cb61d8a0486ecfa660b5750d",
+  "rustfmt_exit": 0,
+  "prior_attempt": "首次编排因 rustfmt 要求数组换行 exit 1，未进入 Cargo；原日志保留，修正仅为新增文件格式。",
+  "ort_lib_path": "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4",
+  "ort_skip_download": "1",
+  "target": "worktree 自有 target，未共享 Master 产物",
+  "purpose": "T020 局部：无产品 session 的 SCServer 路由，本地 Bearer 经 /add 写入后 /search 查询同一合成转写；不启动 App 或真实设备",
+  "privacy_limits": "编译及收集非执行沙箱；实际执行另拒绝网络、真实用户目录与 Keychain"
+}

@@ -1,6 +1,12 @@
 # Quickstart：实施后如何验证 A＋B
 
-本轮只有规划，以下不是已跑记录。命令从 `feature/rebrand-ab-cleanup` worktree 执行，遵守 `docs/TESTING.md`、`docs/macos-dev-builds.md`。完整命令与对应关系见 [plan.md](plan.md#validation-plan)。
+## 当前状态（2026-12-12）
+
+本轮已进入实施后的验收收口，不再是只有规划。A／B 主体实现已合入 `Master`；后续本机安装及两次真实重启已按授权执行，自动恢复采集与独立写入窗口已有证据，但两次原增长断言仍失败，T020／T021 未完成。安装器 locale 修复和本次验收分支仍待授权合并；具体状态见 [spec](spec.md#当前状态与收口边界2026-12-12)，下一步见 [plan](plan.md#当前收口顺序2026-12-12)。
+
+同一合成档案的 seed → workflow 保存 → verify 三阶段已通过，覆盖设置、workflow、Pipe 配置／历史及录制记录的共同读写保真。该切片使用 MockRuntime、合成 SQLite 与 plugin-fs IPC 磁盘适配器，不等于完整 App、真实采集、代码撤回后运行或三平台通过；原生命令须显式 `--ignored` 并按三阶段顺序执行，精确环境与证据见 [acceptance 同档案记录](acceptance.md#t021-同一合成档案跨组件保存重开2026-12-12本切片通过)。
+
+以下为原计划阶段的复现顺序，不是当前所有命令均已通过的报告；实际已跑／未跑、失败与限制以 [acceptance.md](acceptance.md) 各批记录为准。命令从实际承担该切片的隔离 worktree 执行，并记录它与被测源码的关系；遵守 `docs/TESTING.md`、`docs/macos-dev-builds.md`。完整命令与对应关系见 [plan.md](plan.md#validation-plan)。
 
 ## 前提
 
@@ -22,4 +28,4 @@
 
 更新 [acceptance.md](acceptance.md) 的 E1–E8：时间、被测 SHA、未提交 diff、精确实际命令、退出码、环境／fixture、关键断言及产物。新测试未创建前不得声称命令可直接通过；已删／改名测试用最终名称同步 plan。真实 Provider／OS／三平台条件不足分别标 blocked 或 not-run，mock 通过不能替代。
 
-本轮不启动 App、不安装／替换本机 App、不访问用户录制或真实凭据、不花费模型调用额度、不触发发布。后续执行这些动作仍须满足授权与运行环境要求。
+初始规划阶段不启动 App 或安装／替换本机 App；后续用户已于 2026-12-12 授权本机编译安装与有界验收，实际结果和未关闭边界见 acceptance。该授权不等于任意重跑、修改真实用户设置／数据或发布授权。本次状态同步不操作 App、读取录制正文或真实凭据、不花费模型调用额度、不触发发布。

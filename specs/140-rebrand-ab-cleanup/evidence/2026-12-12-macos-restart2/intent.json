@@ -1,0 +1,23 @@
+{
+  "at": "2026-12-12T09:41:32.845753+00:00",
+  "source_head": "cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8",
+  "prior_evidence_commit": "fd64b17dd",
+  "authority": "延续用户已授权的两次正常退出重开；此前只执行第一轮，本批只补一次，不额外重跑两轮。",
+  "initial_state": {
+    "pid": 94841,
+    "capture_intended": true,
+    "capture_running": true,
+    "search_only": false,
+    "keep_search_after_quit": false
+  },
+  "expected_executable_sha256": "4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b",
+  "pinned_tool_sha256": {
+    "restart_acceptance.py": "ee8b0f9bbfc3303e284a1f6d9753868f74aecbda3be8d720290bf84da624dd79",
+    "observe_runtime.py": "a604c93286e61414413ffa10577a7d2f8e06ca5b8e57c1b1d86b41e0519b63a6",
+    "run_current_restarts.py": "f76f7c6e68d4b1df6061b2aed33ed79f39e97c7f23373bd7390df44c900a1603",
+    "test_restart_acceptance.py": "22206e85007f40ce15b5e24f364ca4fc583d24e8887a84cf98c5a70d8171927a",
+    "test_current_restarts.py": "0e8a84b01efa4bbf0180d9ae3cfece6e8e7d0495652d6ef03d3184ae6cb8dd2c"
+  },
+  "adaptation": "新增显式单轮入口和 ready 采样持久化；不改既有 restart_once／observe_growth 或90秒判据，不修改前批原件。",
+  "privacy": "只读取允许列出的健康／意图、进程／端口和资源元数据，不读取录制正文或凭据。"
+}

@@ -1,0 +1,31 @@
+{
+  "started_at": "2026-12-12T11:49:38.149584+00:00",
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance",
+  "head": "eae5b244611cbeb3e9cd2803a3f9391a6bca9990",
+  "argv": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "-p",
+    "screenpipe-engine",
+    "--test",
+    "endpoint_test",
+    "tests::isolated_add_search_requires_local_key_without_product_session",
+    "--",
+    "--exact",
+    "--list"
+  ],
+  "source": "crates/screenpipe-engine/tests/endpoint_test.rs",
+  "source_sha256": "144fc5beea1d14d12b44139d14a269bb4fb46f0b2b4ff2131deedefeab271a61",
+  "source_without_added_test_matches_HEAD": true,
+  "coverage_map_and_report_unchanged": true,
+  "rustfmt_exit": 0,
+  "ort_lib_path": "/Users/pis/Library/Caches/ort.pyke.io/dfbin/aarch64-apple-darwin/612739f75438dc0a075461e1fb454226b4a1eb175e60a7271ba966bbbb972cd4",
+  "ort_skip_download": "1",
+  "target": "worktree 自有 target，未共享 Master 产物",
+  "initial_target_record": "../target-transition.json",
+  "ended_at": "2026-12-12T11:50:04.973506+00:00",
+  "exit_code": 0,
+  "log_sha256": "c21b301f571c9d78dc46e91422b226565604f85c0c2e3b25faeaa474c7fdc937"
+}

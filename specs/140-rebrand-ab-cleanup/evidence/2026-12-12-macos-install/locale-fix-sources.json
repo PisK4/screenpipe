@@ -1,0 +1,5 @@
+{
+  "apps/screenpipe-app-tauri/scripts/install-local-macos.ts": "77db8dd5cf8e2e6cdf47ab2438866e94d2933703beb0e6beeb282e744c876bac",
+  "apps/screenpipe-app-tauri/scripts/install-local-macos.test.ts": "e2396ced920c48c4aa7cd0e87e29b6a8756635be917d17d3d8a3df6c6ca40f4d",
+  "docs/macos-dev-builds.md": "dd92563568cedae397b660cc71d2a9dd5e1d4ac434c2e9591062828b6758382f"
+}

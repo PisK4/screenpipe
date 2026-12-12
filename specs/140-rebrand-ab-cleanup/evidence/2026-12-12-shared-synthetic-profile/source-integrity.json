@@ -1,0 +1,18 @@
+{
+  "head": "7a9b0e4e86a1ad73db1f2e17b88c68d892267e14",
+  "sources": {
+    "apps/screenpipe-app-tauri/src-tauri/src/store.rs": "eac25216dc411ac3fbfd7397d5537b146de4e7a019935bdc3facfd1f80e7e0f3",
+    "apps/screenpipe-app-tauri/src-tauri/src/store/synthetic_profile_tests.rs": "9e345e2438e90b479bdc5cfdb5cc901163fc2dcc4eb6429b8f6951e7cadfbe20",
+    "apps/screenpipe-app-tauri/lib/workflows/synthetic-profile-storage.test.ts": "646cc82c5aa4067024581164e435c53874aa203f30755e559d33b406e678d7a6"
+  },
+  "store_without_cfg_test_addition_matches_HEAD": true,
+  "existing_tests_and_production_bytes_preserved": true,
+  "task_entries_unchanged": 25,
+  "T020_T021": "未勾选",
+  "locks_manifests_coverage_141_and_historical_evidence_unchanged": true,
+  "patches": {
+    "store.rs.diff": "b3da060238a29e4106e4b5a073259c46331f88835158b45d37c434879916bea6",
+    "synthetic_profile_tests.rs.diff": "19a00bb8213345f62b0d71a1ed48d3be37f1f6dab6f154fe92d956c70d149640",
+    "synthetic-profile-storage.test.ts.diff": "b64b63fa5e34fcc93e30c6e72d3ec1c7116c35796d40d0b024b3d91cc5363ad5"
+  }
+}

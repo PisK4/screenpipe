@@ -1,0 +1,108 @@
+diff --git a/apps/screenpipe-app-tauri/scripts/install-local-macos.test.ts b/apps/screenpipe-app-tauri/scripts/install-local-macos.test.ts
+index 8f256fa3e..7f1290443 100644
+--- a/apps/screenpipe-app-tauri/scripts/install-local-macos.test.ts
++++ b/apps/screenpipe-app-tauri/scripts/install-local-macos.test.ts
+@@ -5,7 +5,7 @@ import { afterEach, expect, test } from "bun:test";
+ import { existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+-import { captureStageRequired, classifyInstallMode, classifyProcessStamp, clearInstallHandoff, frameGrowth, intentStageRequired, localInstallEnvironment, parseSignature, persistedFrames, parseRunningProcesses, readPersistedPause, removeVerifiedBackup, requirementVerifyArgs, runningCopies, runningScreenpipeInstances, shouldRelaunchThroughLaunchServices, startupVerified, swapBundles, validateReplacement, writeInstallHandoff } from "./install-local-macos";
++import { captureStageRequired, classifyInstallMode, classifyProcessStamp, clearInstallHandoff, frameGrowth, intentStageRequired, localInstallEnvironment, parseProcessStartTime, processStamp, parseSignature, persistedFrames, parseRunningProcesses, readPersistedPause, removeVerifiedBackup, requirementVerifyArgs, runningCopies, runningScreenpipeInstances, shouldRelaunchThroughLaunchServices, startupVerified, swapBundles, validateReplacement, writeInstallHandoff } from "./install-local-macos";
+ 
+ const roots: string[] = [];
+ afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
+@@ -63,6 +63,37 @@ test("进程检查失败不能被当作已退出", () => {  expect(classifyProce
+   expect(() => classifyProcessStamp({ exitCode: 2, stdout: "", stderr: "" })).toThrow();
+ });
+ 
++test("进程启动时间按固定 UTC 格式解析，不依赖宿主时区", () => {
++  expect(parseProcessStartTime("Sat Dec 12 08:29:30 2026"))
++    .toBe(Date.UTC(2026, 11, 12, 8, 29, 30));
++  expect(parseProcessStartTime("Tue Dec  1 00:00:00 2026"))
++    .toBe(Date.UTC(2026, 11, 1, 0, 0, 0));
++  for (const value of ["六 12月/12 16:29:30 2026", "garbage", "Sat Foo 12 08:29:30 2026",
++    "Sat Feb 30 08:29:30 2026", "Sat Dec 12 24:29:30 2026", "Sat Dec 12 08:29:60 2026"]) {
++    expect(parseProcessStartTime(value)).toBeUndefined();
++  }
++});
++
++test.skipIf(process.platform !== "darwin")("真实 ps 在中文环境和非 UTC 时区仍返回固定 UTC 时间", () => {
++  const original = { LC_ALL: process.env.LC_ALL, LANG: process.env.LANG, TZ: process.env.TZ };
++  try {
++    Object.assign(process.env, { LC_ALL: "zh_CN.UTF-8", LANG: "zh_CN.UTF-8", TZ: "Asia/Shanghai" });
++    const result = processStamp(process.pid);
++    expect(result.state).toBe("running");
++    if (result.state !== "running") throw new Error("测试进程意外退出");
++    const startedAt = parseProcessStartTime(result.value);
++    expect(startedAt).toBeDefined();
++    expect(Math.abs(Date.now() - process.uptime() * 1000 - startedAt!)).toBeLessThan(5000);
++    expect(process.env.LC_ALL).toBe("zh_CN.UTF-8");
++    expect(process.env.TZ).toBe("Asia/Shanghai");
++  } finally {
++    for (const [key, value] of Object.entries(original)) {
++      if (value === undefined) delete process.env[key];
++      else process.env[key] = value;
++    }
++  }
++});
++
+ test("进程枚举区分交接 helper、已启动实例和其他用户进程", () => {
+   const uid = process.getuid!();
+   const executable = "/Applications/screenpipe.app/Contents/MacOS/screenpipe-app";
+diff --git a/apps/screenpipe-app-tauri/scripts/install-local-macos.ts b/apps/screenpipe-app-tauri/scripts/install-local-macos.ts
+index 19f8af78e..edd775f98 100644
+--- a/apps/screenpipe-app-tauri/scripts/install-local-macos.ts
++++ b/apps/screenpipe-app-tauri/scripts/install-local-macos.ts
+@@ -137,8 +137,24 @@ export function classifyProcessStamp(result: { exitCode: number; stdout: string;
+   throw new Error(`无法检查进程状态（${result.exitCode}）：${result.stderr.trim()}`);
+ }
+ 
+-function processStamp(pid: number): ProcessStamp {
+-  const result = Bun.spawnSync(["/bin/ps", "-p", String(pid), "-o", "lstart="], { stdout: "pipe", stderr: "pipe" });
++// ps 固定输出 C locale／UTC，按字段解析，避免 Date.parse 使用本机时区或宽松纠正坏日期。
++export function parseProcessStartTime(stamp: string): number | undefined {
++  const match = /^(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)\s+([A-Z][a-z]{2})\s+(\d{1,2}) (\d{2}):(\d{2}):(\d{2}) (\d{4})$/.exec(stamp.trim());
++  if (!match) return undefined;
++  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].indexOf(match[1]);
++  if (month < 0) return undefined;
++  const [, , day, hour, minute, second, year] = match.map(Number);
++  const value = Date.UTC(year, month, day, hour, minute, second);
++  const date = new Date(value);
++  return date.getUTCFullYear() === year && date.getUTCMonth() === month && date.getUTCDate() === day
++    && date.getUTCHours() === hour && date.getUTCMinutes() === minute && date.getUTCSeconds() === second
++    ? value : undefined;
++}
++
++export function processStamp(pid: number): ProcessStamp {
++  const result = Bun.spawnSync(["/bin/ps", "-p", String(pid), "-o", "lstart="], {
++    env: { ...process.env, LC_ALL: "C", TZ: "UTC" }, stdout: "pipe", stderr: "pipe",
++  });
+   return classifyProcessStamp({ exitCode: result.exitCode, stdout: new TextDecoder().decode(result.stdout),
+     stderr: new TextDecoder().decode(result.stderr) });
+ }
+@@ -320,8 +336,9 @@ function verifyOwner(pid: number, bundle: Bundle): string {
+   requireCondition(identity?.hash === bundle.hash && identity.identifier === bundle.identifier
+     && identity.executable === EXECUTABLE && identity.uid === process.getuid!(),
+   "旧实例未注册匹配的主动交接身份；请由用户正常退出，不允许强制替换");
+-  const launchTime = Date.parse(stamp);
+-  requireCondition(Number.isFinite(launchTime) && Math.abs(identity.started / 1000 - launchTime) < 1000,
++  const launchTime = parseProcessStartTime(stamp);
++  requireCondition(launchTime !== undefined, "无法解析进程启动时间；需要 C locale／UTC 的 ps 输出");
++  requireCondition(Math.abs(identity.started / 1000 - launchTime) < 1000,
+     "进程启动时间与交接记录不一致");
+   const files = command(["/usr/sbin/lsof", "-a", "-p", String(pid), "-Fn"]);
+   requireCondition(files.split("\n").some(line => line.startsWith(`n${DATA_ROOT}/storage/`) && line.endsWith("/index.sqlite")),
+diff --git a/docs/macos-dev-builds.md b/docs/macos-dev-builds.md
+index dfe9741f1..d21ddd4b5 100644
+--- a/docs/macos-dev-builds.md
++++ b/docs/macos-dev-builds.md
+@@ -117,6 +117,9 @@ requirement 校验，不能换成 ad-hoc 签名。签名私钥须已在本机钥
+ 阶段未 ready 时一律拒绝，不猜测采集意图。旧版本没有 `/install-state` 时，只有
+ 新鲜健康持久帧能回退为 `recording`；没有帧就拒绝，绝不推断为暂停。
+ `--check` 只打印所选模式与将执行的路径，不构建、不替换、不重启。
++进程启动时间核验只对 `ps -o lstart=` 子进程固定 `LC_ALL=C` 与 `TZ=UTC`，
++按固定字段解析为 UTC；不依赖系统语言或宿主时区，也不改变其他命令的环境。
++无法解析的时间与交接时间不匹配分别报错，不会跳过 PID／CDHash／启动时间校验。
+ 
+ 替换流程如下：
+ 

@@ -1,0 +1,6 @@
+{
+  "exit_code": 0,
+  "stdout": "{\"sentinel_read_blocked\": true, \"network_bind_blocked\": true}\n",
+  "stderr": "",
+  "limits": "哨兵与网络 bind 只验证这两种拒绝；不冒充逐项验证全部隔离规则。"
+}

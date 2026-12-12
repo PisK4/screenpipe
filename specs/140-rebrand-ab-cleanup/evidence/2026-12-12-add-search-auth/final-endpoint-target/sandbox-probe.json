@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "stdout": "{\"sentinel_read_blocked\": true, \"network_bind_blocked\": true}\n",
+  "stderr": ""
+}

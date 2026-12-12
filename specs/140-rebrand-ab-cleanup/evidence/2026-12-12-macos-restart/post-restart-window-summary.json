@@ -1,0 +1,58 @@
+{
+  "source_result_sha256": "1c025a76716dd8d275b61485693f614915998dba8d5ae83f569b0c99ad90f2f3",
+  "started_at": "2026-12-12T09:33:40.552976+00:00",
+  "ended_at": "2026-12-12T09:35:40.820917+00:00",
+  "passed": true,
+  "sample_count": 13,
+  "pid": 94841,
+  "frames_db_written": [
+    136,
+    139,
+    141,
+    144,
+    149,
+    152,
+    152,
+    152,
+    152,
+    152,
+    152,
+    152,
+    152
+  ],
+  "positive_growth_transitions": 5,
+  "persisted_frames_delta": 16,
+  "parsed_frame_time_advanced": true,
+  "timestamp_offsets": [
+    "8:00:00"
+  ],
+  "nonzero_silent_loss_samples": [
+    {
+      "sample_index_1based": 5,
+      "at": "2026-12-12T09:34:21.850118+00:00",
+      "silent_loss": 1
+    }
+  ],
+  "silent_loss_next_sample_zero": true,
+  "frames_dropped_values": [
+    0
+  ],
+  "pipeline_stall_count_values": [
+    0
+  ],
+  "cpu_percent_range": [
+    11.6,
+    49.8
+  ],
+  "rss_kib_range": [
+    2019152,
+    2253776
+  ],
+  "limits": [
+    "这是第一轮真实重启后的独立窗口，不是第二轮重启。",
+    "不追溯改写原编排 exit 1，不补造原 90 秒窗口丢失的样本。",
+    "silent_loss 有瞬时非零，不宣称全程零损失。",
+    "音频 disabled；资源范围不是性能预算或无回归证明。",
+    "原观测脚本使用字符串比较时间戳，本次偏移全为 +08:00，摘要按时区解析复核。"
+  ]
+}

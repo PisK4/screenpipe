@@ -1,0 +1,23 @@
+$ bun ../../docs/coverage/scripts/generate-core-engine-coverage-report.ts --check
+915 |   const args = parseArgs(process.argv.slice(2));
+916 |   const manifest = readJson<CoreCoverageManifest>(manifestPath);
+917 |   const discovered = discoverFiles(manifest);
+918 |   const errors = validateManifest(manifest, discovered);
+919 |   if (errors.length > 0) {
+920 |     throw new Error(`Invalid core coverage manifest:\n- ${errors.join("\n- ")}`);
+                    ^
+error: Invalid core coverage manifest:
+- missing core coverage suite for integration test file: crates/screenpipe-audio/tests/build_script_supply_test.rs
+- missing core coverage suite for source unit test file: crates/screenpipe-audio/src/audio_manager/vad_recovery_tests.rs
+- missing core coverage suite for source unit test file: crates/screenpipe-audio/src/vad/silero_tests.rs
+- missing core coverage suite for source unit test file: crates/screenpipe-engine/src/cli/agent/t011_tests.rs
+- missing core coverage suite for source unit test file: crates/screenpipe-engine/src/cli/mcp_bundle.rs
+- missing core coverage suite for source unit test file: crates/screenpipe-engine/src/cli/mcp.rs
+- missing core coverage suite for source unit test file: crates/screenpipe-engine/src/connections_api/credential_proxy.rs
+- missing core coverage suite for source unit test file: crates/screenpipe-engine/src/connections_api/oauth_app.rs
+- missing core coverage suite for source unit test file: crates/screenpipe-engine/src/connections_api/slack_telegram.rs
+      at main (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/docs/coverage/scripts/generate-core-engine-coverage-report.ts:920:15)
+      at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/docs/coverage/scripts/generate-core-engine-coverage-report.ts:952:1
+
+Bun v1.4.5 (macOS arm64)
+error: script "coverage:core:check" exited with code 1

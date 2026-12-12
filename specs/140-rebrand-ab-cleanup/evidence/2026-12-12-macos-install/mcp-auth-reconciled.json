@@ -1,0 +1,41 @@
+{
+  "at": "2026-12-12T08:53:19.566531+00:00",
+  "original_results_sha256": "174a5f19b56810fc7449888240dcbde31f10a40d7fca146fb71495ffb3c21ced",
+  "report_sha256": "b2abeba6094c915e9d893f74a3f6d2dd9cbc0c55b797def4be7670727d1ae08e",
+  "reason": "首轮编排仅过滤 pending，未识别 Vitest 4 的 skipped，误将 27 个跳过项计入执行断言；测试进程 exit 0、六项真实通过，编排自身 exit 1。保留原收据，基于原报告更正，不重跑或改写日志。",
+  "selected_assertions": [
+    {
+      "fullName": "buildHttpServer authenticates upstream independently of the MCP bearer: 'local-only ignores generic'",
+      "status": "passed"
+    },
+    {
+      "fullName": "buildHttpServer authenticates upstream independently of the MCP bearer: 'local-only accepts explicit key'",
+      "status": "passed"
+    },
+    {
+      "fullName": "buildHttpServer authenticates upstream independently of the MCP bearer: 'local API key'",
+      "status": "passed"
+    },
+    {
+      "fullName": "buildHttpServer authenticates upstream independently of the MCP bearer: 'API key fallback'",
+      "status": "passed"
+    },
+    {
+      "fullName": "buildHttpServer authenticates upstream independently of the MCP bearer: 'missing upstream key'",
+      "status": "passed"
+    },
+    {
+      "fullName": "buildHttpServer authenticates upstream independently of the MCP bearer: 'invalid upstream key'",
+      "status": "passed"
+    }
+  ],
+  "counts": {
+    "collected": 6,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 27
+  },
+  "passed": true,
+  "test_rerun": false,
+  "locks_unchanged": true
+}

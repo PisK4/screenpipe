@@ -1,0 +1,26 @@
+{
+  "started_at": "2026-12-12T11:06:15.241404+00:00",
+  "ended_at": "2026-12-12T11:06:15.414111+00:00",
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri",
+  "argv": [
+    "/Users/pis/.bun/bin/bun",
+    "--no-env-file",
+    "run",
+    "coverage:core:check"
+  ],
+  "head": "cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8",
+  "exit_code": 1,
+  "log_sha256": "629fea9be0a81e5a875b0dd3ca8135d15e5818da3ed487cd8f17a308241c98fb",
+  "missing_suites": [
+    "- missing core coverage suite for integration test file: crates/screenpipe-audio/tests/build_script_supply_test.rs",
+    "- missing core coverage suite for source unit test file: crates/screenpipe-audio/src/audio_manager/vad_recovery_tests.rs",
+    "- missing core coverage suite for source unit test file: crates/screenpipe-audio/src/vad/silero_tests.rs",
+    "- missing core coverage suite for source unit test file: crates/screenpipe-engine/src/cli/agent/t011_tests.rs",
+    "- missing core coverage suite for source unit test file: crates/screenpipe-engine/src/cli/mcp_bundle.rs",
+    "- missing core coverage suite for source unit test file: crates/screenpipe-engine/src/cli/mcp.rs",
+    "- missing core coverage suite for source unit test file: crates/screenpipe-engine/src/connections_api/credential_proxy.rs",
+    "- missing core coverage suite for source unit test file: crates/screenpipe-engine/src/connections_api/oauth_app.rs",
+    "- missing core coverage suite for source unit test file: crates/screenpipe-engine/src/connections_api/slack_telegram.rs"
+  ],
+  "same_missing_suites_as_worktree": true
+}

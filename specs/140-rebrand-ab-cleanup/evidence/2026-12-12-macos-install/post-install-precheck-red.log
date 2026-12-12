@@ -1,0 +1,3 @@
+$ bun scripts/install-local-macos.ts --check
+Error: 进程启动时间与交接记录不一致
+error: script "app:install:local" exited with code 1

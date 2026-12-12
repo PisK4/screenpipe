@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-12T08:32:15.480925+00:00",
+  "pid": 39966,
+  "ps": {
+    "exit_code": 0,
+    "lstart": "六 12月/12 16:29:30 2026"
+  },
+  "identity": {
+    "pid": 39966,
+    "started": 1797064170113031,
+    "hash": "ef494beddc69800a85c3aaa0c4321cf7939f4c64",
+    "identifier": "screenpi.pe",
+    "executable": "/Applications/screenpipe.app/Contents/MacOS/screenpipe-app",
+    "uid": 501
+  }
+}

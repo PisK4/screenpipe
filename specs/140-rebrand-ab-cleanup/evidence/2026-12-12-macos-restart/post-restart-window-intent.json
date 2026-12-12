@@ -1,0 +1,17 @@
+{
+  "started_at": "2026-12-12T09:33:40.491313+00:00",
+  "argv": [
+    "/opt/homebrew/opt/python@3.14/bin/python3.14",
+    "-I",
+    "/private/tmp/rb140-two-restarts-20261212-40fj1c65/observe_runtime.py",
+    "--expected-hash",
+    "4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b",
+    "--seconds",
+    "120",
+    "--interval",
+    "10",
+    "--label",
+    "runtime-restart-94841"
+  ],
+  "purpose": "独立只读观测当前新进程；不追溯修复上一轮丢失的窗口样本，不退出或重启 App。"
+}

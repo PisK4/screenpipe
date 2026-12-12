@@ -1,0 +1,54 @@
+{
+  "at": "2026-12-12T09:00:19.540075+00:00",
+  "initial_archive_check": "exit 1，新增的 pipeline_loss_stalls_zero 断言不成立；该次在写入新摘要或 manifest 前停止。",
+  "failure_values": {
+    "silent_loss": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "frames_dropped": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "pipeline_stall_count": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "resolution": "保留原始样本和未满足的零残差项；不修改原 runner 判据、日志或 passed 值。仅将额外归档检查拆成掉帧／停滞计数和残差观测。",
+  "source_reference": "crates/screenpipe-screen/src/metrics.rs:620-648；crates/screenpipe-engine/src/routes/health.rs:231-243",
+  "test_rerun": false
+}

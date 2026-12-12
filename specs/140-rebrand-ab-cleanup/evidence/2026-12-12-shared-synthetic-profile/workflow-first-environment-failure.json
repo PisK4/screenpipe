@@ -1,0 +1,10 @@
+{
+  "classification": "runner dependency resolution before test execution",
+  "product_test_executed": false,
+  "evidence": "workflow-dependency-probe-first.json",
+  "finding": "Dependency package contents readable; real main app parent metadata returns EPERM.",
+  "preserved": {
+    "first-run-workflow-isolated.py": "da940c250fb9e99c2c47c5dedad7089e27bbce160d5a9b70cae721dc6cb79d94",
+    "first-workflow-tests.sb": "95922dae19e74261f77bb066a1e70f0875a32103b3618aedd77ada4b9ef20a25"
+  }
+}

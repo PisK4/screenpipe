@@ -1,0 +1,223 @@
+warning: crates/screenpipe-a11y/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-a11y` (manifest) generated 1 warning
+warning: crates/screenpipe-screen/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-screen` (manifest) generated 1 warning
+warning: crates/screenpipe-resource/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-resource` (manifest) generated 1 warning
+warning: crates/screenpipe-vault/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-vault` (manifest) generated 1 warning
+warning: crates/screenpipe-engine/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-engine` (manifest) generated 1 warning
+warning: crates/screenpipe-cpu-features/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-cpu-features` (manifest) generated 1 warning
+warning: crates/screenpipe-audio/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-audio` (manifest) generated 1 warning
+warning: crates/screenpipe-redact/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-redact` (manifest) generated 1 warning
+warning: crates/screenpipe-sqlite-recovery/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-sqlite-recovery` (manifest) generated 1 warning
+warning: crates/screenpipe-meeting-eval/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-meeting-eval` (manifest) generated 1 warning
+warning: crates/screenpipe-overlay-win/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-overlay-win` (manifest) generated 1 warning
+warning: crates/screenpipe-capture/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-capture` (manifest) generated 1 warning
+warning: crates/screenpipe-audio-eval/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-audio-eval` (manifest) generated 1 warning
+warning: crates/screenpipe-connect/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-connect` (manifest) generated 1 warning
+warning: crates/screenpipe-events/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-events` (manifest) generated 1 warning
+warning: crates/screenpipe-core/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-core` (manifest) generated 1 warning
+warning: crates/screenpipe-config/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-config` (manifest) generated 1 warning
+warning: crates/screenpipe-fs/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-fs` (manifest) generated 1 warning
+warning: crates/screenpipe-db/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-db` (manifest) generated 1 warning
+warning: crates/screenpipe-semantic/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-semantic` (manifest) generated 1 warning
+warning: crates/screenpipe-secrets/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-secrets` (manifest) generated 1 warning
+warning: crates/screenpipe-sqlite-coordinator/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-sqlite-coordinator` (manifest) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[47774]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/target/debug/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `cpal` (build script) generated 1 warning
+warning: unused import: `McpServersFile`
+  --> crates/screenpipe-connect/src/mcp_servers.rs:32:35
+   |
+32 | use store::{load_file, save_file, McpServersFile};
+   |                                   ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-connect` (lib) generated 1 warning (run `cargo fix --lib -p screenpipe-connect` to apply 1 suggestion)
+warning: function `model_labels` is never used
+  --> crates/screenpipe-redact/src/adapters/mod.rs:49:4
+   |
+49 | fn model_labels(mut labels: Vec<String>) -> Vec<String> {
+   |    ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-redact` (lib) generated 1 warning
+warning: unused imports: `BoundsResponse` and `ElementState`
+  --> crates/screenpipe-engine/src/routes/elements.rs:11:38
+   |
+11 |     wants_automation, wants_outline, BoundsResponse, ElementResponse, ElementState,
+   |                                      ^^^^^^^^^^^^^^                   ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `degraded_response`
+  --> crates/screenpipe-engine/src/routes/health.rs:41:39
+   |
+41 | use cache::{cached_health_or_refresh, degraded_response};
+   |                                       ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `related_namespace_key`
+  --> crates/screenpipe-engine/src/routes/search.rs:69:25
+   |
+69 |     group_related_tags, related_namespace_key, RELATED_TAGS_LIMIT, RELATED_TAGS_TIMEOUT_SECS,
+   |                         ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `SEARCH_RETRY_AFTER_SECS`
+  --> crates/screenpipe-engine/src/routes/search.rs:78:32
+   |
+78 |     try_acquire_search_permit, SEARCH_RETRY_AFTER_SECS,
+   |                                ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `query::parse_flexible_bool`
+  --> crates/screenpipe-engine/src/routes/search.rs:97:5
+   |
+97 | use query::parse_flexible_bool;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `PaginationQuery`, `default_limit`, `from_comma_separated_string_array`, and `from_comma_separated_string`
+   --> crates/screenpipe-engine/src/routes/search.rs:99:5
+    |
+ 99 |     default_limit, default_speaker_ids, from_comma_separated_array, from_comma_separated_string,
+    |     ^^^^^^^^^^^^^                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+100 |     from_comma_separated_string_array, KeywordSearchRequest, PaginationQuery, SearchContentType,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^                        ^^^^^^^^^^^^^^^
+
+warning: unused import: `Instant`
+  --> crates/screenpipe-engine/src/ui_recorder.rs:16:27
+   |
+16 | use std::time::{Duration, Instant};
+   |                           ^^^^^^^
+
+warning: unused import: `clear_running_flags`
+  --> crates/screenpipe-engine/src/ui_recorder.rs:27:14
+   |
+27 | use status::{clear_running_flags, record_ui_event_flush, set_ui_recorder_state};
+   |              ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::time::Duration`
+ --> crates/screenpipe-engine/src/ui_recorder/worker.rs:9:5
+  |
+9 | use std::time::Duration;
+  |     ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `next_ui_event_recv_timeout_at`
+  --> crates/screenpipe-engine/src/ui_recorder.rs:37:5
+   |
+37 |     next_ui_event_recv_timeout_at, ScrollBurstTracker,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `open_browser` is never used
+ --> crates/screenpipe-engine/src/cli/browser.rs:6:15
+  |
+6 | pub(crate) fn open_browser(url: &str) {
+  |               ^^^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `env_value_truthy` is never used
+   --> crates/screenpipe-engine/src/process_priority.rs:127:4
+    |
+127 | fn env_value_truthy(value: &str) -> bool {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: `screenpipe-engine` (lib) generated 12 warnings (run `cargo fix --lib -p screenpipe-engine` to apply 10 suggestions)
+   Compiling screenpipe-engine v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-engine)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 24.42s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/endpoint_test.rs (target/debug/deps/endpoint_test-d9bf03925162dbf6)
+tests::isolated_add_search_requires_local_key_without_product_session: test
+
+1 test, 0 benchmarks

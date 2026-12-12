@@ -1,0 +1,35 @@
+{
+  "recorded_at": "2026-12-12T08:10:55.331527+00:00",
+  "head": "cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8",
+  "platform": "macOS arm64",
+  "cargo": "cargo 1.98.0 (797e8a9bc 2026-08-05)",
+  "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+  "source_sha256": {
+    "crates/screenpipe-engine/tests/workflow_catalog_contract_test.rs": "809fa6c61adf9b2a123009088539f786843023bda69c16e080a5882324c12fd7",
+    "Cargo.lock": "096a3bb09b6413f3a76ad324e1d82c5d23bdb85757fc6415bdca2df50fbd2507"
+  },
+  "main_checkout_status": [
+    "?? docs/research/user-context-capture-comparison.md"
+  ],
+  "tracked_source_diff_empty": true,
+  "cargo_collection": {
+    "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe",
+    "command": "env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER -u CARGO_TARGET_DIR PATH=/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH cargo test --offline --locked -p screenpipe-engine --test workflow_catalog_contract_test workflow_catalog_retains_automation_evidence_after_parquet_migration -- --exact --list",
+    "exit_code": 0,
+    "collected": 1,
+    "binary": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/target/debug/deps/workflow_catalog_contract_test-4c900098c85692c4",
+    "binary_sha256": "9d660265088cc8c6774750eca224a8a8f75445c3142eb460cbc77cd774867ea1",
+    "log": "cargo-list.log",
+    "warning": "日志含既有 rust-objcopy/libLLVM.dylib 与未使用代码等 warning；收集 exit 0，未修无关问题。",
+    "earlier_attempt": "首轮编排在 Cargo 命令后的退出码赋值处使用 zsh 只读 status，shell exit 1；未取得该轮 Cargo 退出码。修正为 rc 后复跑收集，旧日志被同路径覆盖，不将首轮计作通过。"
+  },
+  "archive_sha256": {
+    "results.json": "2d4a9ffb4f0145a92cf3fed223bc27d4380a49455ef454e5e204e4d7b1f88fd0",
+    "probe.json": "31b08dad9c92f4741ace856f2af7dd996466fd4600403beb88286fa64ea65dd2",
+    "tests.sb": "e9a6d588ff291c9ef7d4876970179a99aa88ac4f45a07f28358392b9eeded2c7",
+    "sandbox-list.log": "c82987fcfb2e004b2a7744a417f733604a49de9089e5d32fd36ce360755b06fe",
+    "sandbox-run.log": "b0ac7c0b92b1b32654a7140b6be55ec7948d0055d38d518560cd93f037835d22",
+    "cargo-list.log": "3f39208b23dae79e34ace8b5221950e7779bd2ceb4e5c3e1cda8d4bd42ab6984"
+  },
+  "scope": "仅临时合成数据库迁移到 HybridParquetV1 后的 workflow catalog 契约；不关闭 T020/T021。"
+}

@@ -1,0 +1,15 @@
+{
+  "source_head": "cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8",
+  "source_sha256": {
+    "apps/screenpipe-app-tauri/src-tauri/src/process_exit.rs": "0f1e80c6c1b9c44291b16a4b9373c0e56ad5de774dc612aa507aaf3da6a8c3ad",
+    "apps/screenpipe-app-tauri/src-tauri/src/search_only.rs": "543c70f3eae2e227da67ffdef3a8270af391fb70abd453d0b1e9f4effbdee9d7",
+    "apps/screenpipe-app-tauri/components/settings/general-settings.tsx": "8abb8fe37c4b1c533e14cadbcd398a82916326a8db2a29e9904820cad60afadd"
+  },
+  "existing_backup_retained": true,
+  "automatic_setting_restore": false,
+  "limits": [
+    "不读取真实配置文件、录制正文、数据库行或凭据。",
+    "两次退出重启不证明升级／撤回、完整故障矩阵或跨平台行为。",
+    "原安装器收据仍为历史 launching，不由运行观测追溯改写。"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "at": "2026-12-12T11:41:30.722011+00:00",
+  "initial_source": "crates/screenpipe-engine/tests/isolated_add_search_auth_test.rs",
+  "initial_source_sha256": "90b38e04f32090b3296bb51044e2df4688ad5053cb61d8a0486ecfa660b5750d",
+  "initial_target_status": "只离线编译和 exact list 收集 1 项，未执行",
+  "final_source": "crates/screenpipe-engine/tests/endpoint_test.rs",
+  "final_test": "tests::isolated_add_search_requires_local_key_without_product_session",
+  "reason": "迁入已登记的 endpoint_test.rs，避免新增未映射测试文件；撤回新增的一行映射，不修改覆盖门禁或范围外的九项缺口。",
+  "mapping_final_state": "与 HEAD 逐字一致",
+  "test_logic_change": "只调整所在模块缩进、json 宏全限定和已有 StdDuration 别名；断言与两秒可见性上限不变。"
+}

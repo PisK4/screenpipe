@@ -1,0 +1,6 @@
+{
+  "synthetic-dossier-pipe": {
+    "mode": "existing_chat",
+    "chat_id": "synthetic-device-chat"
+  }
+}

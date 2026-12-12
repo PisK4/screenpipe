@@ -1,0 +1,88 @@
+{
+  "created_at": "2026-12-12T11:53:26.099355+00:00",
+  "task": "T020 局部：隔离产品路由本地认证写入与搜索读回",
+  "source_head": "eae5b244611cbeb3e9cd2803a3f9391a6bca9990",
+  "source": "crates/screenpipe-engine/tests/endpoint_test.rs",
+  "source_sha256": "144fc5beea1d14d12b44139d14a269bb4fb46f0b2b4ff2131deedefeab271a61",
+  "patch_sha256": "e8bfe6fc0d14346b35eea8ff0309ac81c928ef96c75fe4d030997143a78d995c",
+  "platform": "macOS arm64",
+  "toolchain": {
+    "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+    "cargo": "cargo 1.98.0 (797e8a9bc 2026-08-05)"
+  },
+  "initial_target": {
+    "collection_exit": 0,
+    "collected": 1,
+    "executed": 0,
+    "reason": "迁入已映射文件以避免新缺映射；未采用原独立目标为产品通过数。"
+  },
+  "final_target": "endpoint_test",
+  "final_test": "tests::isolated_add_search_requires_local_key_without_product_session",
+  "binary_sha256": "3ea2e1568b1b81b0769d54a5b1a8257f781f3b97b14809902d59e7d2ccd940e6",
+  "outcomes": {
+    "final_cargo_collection_exit": 0,
+    "final_cargo_collected": 1,
+    "sandbox_list_exit": 0,
+    "sandbox_run_exit": 0,
+    "passed": 1,
+    "failed": 0,
+    "ignored": 0,
+    "filtered_out": 19,
+    "binary_unchanged": true,
+    "product_source_changed": false,
+    "coverage_check_worktree_exit": 1,
+    "coverage_check_master_exit": 1,
+    "same_nine_preexisting_missing_suites": true,
+    "T020": "incomplete",
+    "T021": "incomplete"
+  },
+  "assertions": [
+    "合成 tempdir 的 SCServer 关闭音频和视觉，构造未接 secret_store 或 oauth_refresher；这不是完整 App 启动验收。",
+    "/add 和 /search 对缺失 key、合成旧产品 session、错误本地 key 均拒绝（403）；不把虚构 token 当真实产品凭据。",
+    "正确本地 Bearer 经 /add 写入一条合成转写，/search 返回 total=1、对应 Unicode 文本和 device_name；拒绝写入与成功写入使用相同 marker。",
+    "搜索可见性总上限两秒，空结果轮询改变 limit 避开结果缓存，不直接写 DatabaseManager。"
+  ],
+  "privacy_review": {
+    "pattern_scan_hits": [],
+    "fixture_only": true,
+    "real_recordings_or_credentials_copied": false,
+    "runtime_env_allowlisted": true,
+    "network_and_real_home_denied": true,
+    "sandbox_probe": "只验证合成哨兵拒读和网络 bind 拒绝；不声称逐项验证全部规则或统计零网络尝试。"
+  },
+  "limits": [
+    "进程内真实 SCServer router、真实临时 SQLite、合成内容；无 TCP listener，不是真实 App、CLI 或 MCP 端到端。",
+    "未启动／重启已安装 App、真实设备、模型、连接器或第三方服务；未读取真实录制正文、凭据或 Keychain。",
+    "仅覆盖路由本地认证→写入→查询；不证明无产品 token 的完整 App 启动、持续采集、单 writer 运行期观测、无新增 token 等待或完整故障／认证矩阵。",
+    "两次真实重启原增长失败不改写；T020／T021 不勾选，完整档案、撤回后运行与 Windows／Linux 仍未验收。",
+    "覆盖检查在 validateManifest 阶段被与 Master 同九项缺映射阻断，未检查生成报告新鲜度；未修改映射或重生成报告，新增测试仍增加文件内测试声明计数，未宣称覆盖门禁通过。",
+    "首次格式编排 exit 1 未进入 Cargo；初始独立目标精确收集后迁移，原日志与源码均保留，不计产品红测或多次通过。",
+    "只归档工具、日志、收据和补丁；不归档沙箱临时数据库或合成 HOME／缓存目录。"
+  ],
+  "archive_sha256": {
+    ".gitattributes": "0dc9b4eb0a1f1237dd4a70298e54ac5843298019924b1b0011b4678d91798891",
+    "cargo-collect-result.json": "0910ab272411941a96d7b40f5e311404a60cead2bf9e3f73f4d7405d0e901f06",
+    "cargo-collect.log": "b4d0a6e360ddba9432d0759acc0747be28d80cb638074a339abb23aed53e502e",
+    "coverage-check-results.json": "189980b8224bbc79537f0efdb426373f08d30565715260578e8e9b1210318b5b",
+    "final-endpoint-target/cargo-collect-result.json": "a44c66884f44c3c6022475b17d51480810c1f35073d0b60ef8efb41fcbaf26dc",
+    "final-endpoint-target/cargo-collect.log": "c21b301f571c9d78dc46e91422b226565604f85c0c2e3b25faeaa474c7fdc937",
+    "final-endpoint-target/intent.json": "1c6ae2b664fb48b7653052aa4d6d97f934180fbf67770be8246e195f1e4ab738",
+    "final-endpoint-target/isolated-results.json": "d09be5a72cad45df18359b887c9ad8ff272308da4dc05b7a72f676f02648ed31",
+    "final-endpoint-target/run-isolated.py": "b7e142d103a7864d5a3545fdf0e5de7039cc63fd71ac7f9c1c3ff27f4081c00a",
+    "final-endpoint-target/rustfmt-check.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "final-endpoint-target/sandbox-list.log": "0bfb51c4b6393403ff34fa8fe4b5907830fe567879ca0d9b50ab97d9110c6e5d",
+    "final-endpoint-target/sandbox-probe.json": "2bbc33c5f329fc065431e0ffd83d77f77a84b7f30f3d39fb0aa6e95faf73357c",
+    "final-endpoint-target/sandbox-run.log": "dcd449e255d489de59859ad584893cd5cde6093d3df10b8ebe50dcfe79d668a0",
+    "final-endpoint-target/tests.sb": "45f0d25e7a9b9c6f8560d631974431324700b85f61c025d38830efbd15e0c032",
+    "final-test.diff": "e8bfe6fc0d14346b35eea8ff0309ac81c928ef96c75fe4d030997143a78d995c",
+    "initial-format-disposition.json": "aa123a04d1b72e71960177fc28e7601bbc8edd212a7e2fd1b535b8c456d5f9d5",
+    "initial-standalone-test.rs": "90b38e04f32090b3296bb51044e2df4688ad5053cb61d8a0486ecfa660b5750d",
+    "intent.json": "cd7db1b4e8b4b99509bb424cfda977a8925107a5cd378cbbcdcaadb65d6e4994",
+    "master-coverage-check.log": "629fea9be0a81e5a875b0dd3ca8135d15e5818da3ed487cd8f17a308241c98fb",
+    "rustfmt-check.log": "7dc7399f40cabebd3018261a4e571a92fd5dbb4fa4b8394aaf8c4b6e457746d2",
+    "rustfmt-final.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "source-integrity.json": "d9a1dca27c4e2c3ff2eb0d66710616863f8ce70808b1937e4a46a1fc799fb280",
+    "target-transition.json": "abd8ba2e193e98f77719fa7acdb0b63462cbd4f6b8439afb6358558b1be785c8",
+    "worktree-coverage-check.log": "57c5f559e39fa2aa6416d284d29f59c163f2d40632e33cf6646a69d04511a88d"
+  }
+}

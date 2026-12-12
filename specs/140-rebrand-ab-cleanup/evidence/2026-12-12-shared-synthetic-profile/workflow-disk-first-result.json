@@ -1,0 +1,13 @@
+{
+  "argv": [
+    "/Users/pis/.bun/bin/bun",
+    "--no-env-file",
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri/node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "vitest.config.ts",
+    "lib/workflows/synthetic-profile-storage.test.ts"
+  ],
+  "exit_code": 0,
+  "log_sha256": "45c24bffe6ea5a8aa1e841897866a4c96ead74b46e74754c0d80bf0a4224c123"
+}

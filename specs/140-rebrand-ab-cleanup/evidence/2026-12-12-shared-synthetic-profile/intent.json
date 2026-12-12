@@ -1,0 +1,9 @@
+{
+  "source_head": "7a9b0e4e86a1ad73db1f2e17b88c68d892267e14",
+  "scope": "T021 同一合成档案跨 runner 保存与重开，非 App 运行",
+  "limits": [
+    "不读真实数据或凭据",
+    "不合并或 push",
+    "不改验收判据"
+  ]
+}

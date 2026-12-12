@@ -1,0 +1,21 @@
+{
+  "head": "cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8",
+  "started_at": "2026-12-12T08:21:02.438294+00:00",
+  "argv": [
+    "/Users/pis/.bun/bin/bun",
+    "--no-env-file",
+    "run",
+    "app:install:local"
+  ],
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri",
+  "source_hashes": {
+    "apps/screenpipe-app-tauri/scripts/install-local-macos.ts": "a699ed4fc0158e0cae77c2a1a65e20f0d932a7a506e23c50dc172934942a150e",
+    "apps/screenpipe-app-tauri/scripts/native-build-queue.ts": "25ffdf1e8e16e46e1318018f0caf0fd68b114bf353dc77fec4f689276e1b45ad",
+    "apps/screenpipe-app-tauri/src-tauri/Cargo.lock": "ef13952ef5ea239582170002d3e5d7d877b271e19a1bf7e2bd0fb06724302e49",
+    "apps/screenpipe-app-tauri/package.json": "878d94a491a5d64781b92a85fd5c092910804af18a3683b824df69853933cc36"
+  },
+  "purpose": "用户授权本机编译安装与 SDD140 验收；不是发布。",
+  "ended_at": "2026-12-12T08:21:03.892344+00:00",
+  "exit_code": 1,
+  "log_sha256": "e884a08d25a425a23fbb6619cdf3f7713a7cf507f3242b7af83559a8505a3c1b"
+}

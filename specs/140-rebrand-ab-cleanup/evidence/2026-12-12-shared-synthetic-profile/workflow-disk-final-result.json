@@ -1,0 +1,15 @@
+{
+  "name": "workflow-disk-final",
+  "argv": [
+    "/Users/pis/.bun/bin/bun",
+    "--no-env-file",
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri/node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "vitest.config.ts",
+    "lib/workflows/synthetic-profile-storage.test.ts"
+  ],
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri",
+  "exit_code": 0,
+  "log_sha256": "d1c9b31174047ffdc3dbb38b6f8898de8a472b09851557cfcf8a0d90de925a74"
+}

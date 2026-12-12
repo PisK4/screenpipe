@@ -1,0 +1,831 @@
+warning: crates/screenpipe-sqlite-recovery/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-sqlite-recovery` (manifest) generated 1 warning
+warning: crates/screenpipe-core/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-core` (manifest) generated 1 warning
+warning: crates/screenpipe-db/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-db` (manifest) generated 1 warning
+warning: crates/screenpipe-config/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-config` (manifest) generated 1 warning
+warning: crates/screenpipe-sqlite-coordinator/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-sqlite-coordinator` (manifest) generated 1 warning
+warning: crates/screenpipe-cpu-features/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-cpu-features` (manifest) generated 1 warning
+warning: crates/screenpipe-a11y/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-a11y` (manifest) generated 1 warning
+warning: crates/screenpipe-events/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-events` (manifest) generated 1 warning
+warning: crates/screenpipe-fs/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-fs` (manifest) generated 1 warning
+warning: crates/screenpipe-capture/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-capture` (manifest) generated 1 warning
+warning: crates/screenpipe-connect/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-connect` (manifest) generated 1 warning
+warning: crates/screenpipe-meeting-eval/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-meeting-eval` (manifest) generated 1 warning
+warning: crates/screenpipe-secrets/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-secrets` (manifest) generated 1 warning
+warning: crates/screenpipe-screen/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-screen` (manifest) generated 1 warning
+warning: crates/screenpipe-redact/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-redact` (manifest) generated 1 warning
+warning: crates/screenpipe-resource/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-resource` (manifest) generated 1 warning
+warning: crates/screenpipe-overlay-win/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-overlay-win` (manifest) generated 1 warning
+warning: crates/screenpipe-audio-eval/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-audio-eval` (manifest) generated 1 warning
+warning: crates/screenpipe-audio/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-audio` (manifest) generated 1 warning
+warning: crates/screenpipe-vault/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-vault` (manifest) generated 1 warning
+warning: crates/screenpipe-engine/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-engine` (manifest) generated 1 warning
+warning: crates/screenpipe-semantic/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-semantic` (manifest) generated 1 warning
+   Compiling libc v0.2.186
+   Compiling serde_core v1.0.228
+   Compiling serde v1.0.228
+   Compiling log v0.4.29
+   Compiling libm v0.2.16
+   Compiling num-traits v0.2.19
+   Compiling zerocopy v0.8.48
+   Compiling futures-io v0.3.32
+   Compiling scopeguard v1.2.0
+   Compiling tracing-core v0.1.36
+   Compiling stable_deref_trait v1.2.1
+   Compiling bytemuck_derive v1.10.2
+   Compiling zeroize_derive v1.5.0
+   Compiling zerocopy-derive v0.8.48
+   Compiling crossbeam-epoch v0.9.18
+   Compiling generic-array v0.14.7
+   Compiling serde_json v1.0.149
+   Compiling pkg-config v0.3.33
+   Compiling lock_api v0.4.14
+   Compiling zerofrom v0.1.7
+   Compiling futures-util v0.3.32
+   Compiling thiserror-impl v2.0.18
+   Compiling crossbeam-deque v0.8.6
+   Compiling yoke v0.8.2
+   Compiling tracing v0.1.44
+   Compiling rayon-core v1.13.0
+   Compiling objc2 v0.6.4
+   Compiling objc2-encode v4.1.0
+   Compiling byteorder v1.5.0
+   Compiling thiserror v2.0.18
+   Compiling zerovec v0.11.6
+   Compiling paste v1.0.15
+   Compiling parking v2.2.1
+   Compiling arrayvec v0.7.6
+   Compiling rustix v1.1.4
+   Compiling tinystr v0.8.3
+   Compiling simd-adler32 v0.3.9
+   Compiling potential_utf v0.1.5
+   Compiling zerotrie v0.2.4
+   Compiling allocator-api2 v0.2.21
+   Compiling icu_locale_core v2.2.0
+   Compiling foldhash v0.2.0
+   Compiling icu_collections v2.2.0
+   Compiling concurrent-queue v2.5.0
+   Compiling aho-corasick v1.1.4
+   Compiling miniz_oxide v0.8.9
+   Compiling ident_case v1.0.1
+   Compiling vcpkg v0.2.15
+   Compiling encoding_rs v0.8.35
+   Compiling system-configuration-sys v0.6.0
+   Compiling flate2 v1.1.9
+   Compiling jobserver v0.1.34
+   Compiling errno v0.3.14
+   Compiling getrandom v0.2.17
+   Compiling cc v1.4.2
+   Compiling socket2 v0.6.3
+   Compiling parking_lot_core v0.9.12
+   Compiling signal-hook-registry v1.4.8
+   Compiling parking_lot v0.12.5
+   Compiling getrandom v0.3.4
+   Compiling mio v1.2.0
+   Compiling num-integer v0.1.46
+   Compiling rand_core v0.6.4
+   Compiling rand_core v0.9.5
+   Compiling core-foundation v0.10.1
+   Compiling getrandom v0.4.2
+   Compiling security-framework-sys v2.17.0
+   Compiling indexmap v2.14.0
+   Compiling cpufeatures v0.2.17
+   Compiling icu_provider v2.2.0
+   Compiling regex-automata v0.4.18
+   Compiling security-framework v3.7.0
+   Compiling cmake v0.1.58
+   Compiling bytes v1.12.1
+   Compiling either v1.15.0
+   Compiling chrono v0.4.44
+   Compiling rayon v1.12.0
+   Compiling icu_normalizer v2.2.0
+   Compiling icu_properties v2.2.0
+   Compiling tokio v1.53.1
+   Compiling http v1.4.0
+   Compiling idna_adapter v1.2.2
+   Compiling futures-executor v0.3.32
+   Compiling idna v1.1.0
+   Compiling http-body v1.0.1
+   Compiling url v2.5.8
+   Compiling tempfile v3.27.0
+   Compiling zeroize v1.9.0
+   Compiling smallvec v1.15.1
+   Compiling unicode-segmentation v1.13.2
+   Compiling glob v0.3.3
+   Compiling itertools v0.14.0
+   Compiling core-foundation v0.9.4
+   Compiling event-listener v5.4.1
+   Compiling prettyplease v0.2.37
+   Compiling http-body-util v0.1.3
+   Compiling hashbrown v0.16.1
+   Compiling rustls-pki-types v1.14.1
+   Compiling system-configuration v0.7.0
+   Compiling equator-macro v0.4.2
+   Compiling nom v8.0.0
+   Compiling base64ct v1.8.3
+   Compiling native-tls v0.2.18
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling clang-sys v1.8.1
+   Compiling crossbeam-utils v0.8.21
+   Compiling digest v0.10.7
+   Compiling spin v0.9.8
+   Compiling futures-sink v0.3.32
+   Compiling regex-syntax v0.8.11
+   Compiling strength_reduce v0.2.4
+   Compiling regex v1.13.1
+   Compiling transpose v0.2.3
+   Compiling num-bigint v0.4.6
+   Compiling primal-check v0.3.4
+   Compiling nom v7.1.3
+   Compiling libloading v0.8.9
+   Compiling tokio-util v0.7.18
+   Compiling crc-catalog v2.5.0
+   Compiling rustc-hash v2.1.2
+   Compiling num-rational v0.4.2
+   Compiling crc v3.4.0
+   Compiling tower v0.5.3
+   Compiling h2 v0.4.14
+   Compiling objc2-exception-helper v0.1.1
+   Compiling bytemuck v1.25.0
+   Compiling aws-lc-sys v0.40.0
+   Compiling ring v0.17.14
+   Compiling cexpr v0.6.0
+   Compiling libsqlite3-sys v0.37.0
+   Compiling num-complex v0.4.6
+   Compiling rustfft v6.4.1
+   Compiling sha2 v0.10.9
+   Compiling futures v0.3.32
+   Compiling itertools v0.10.5
+   Compiling as-slice v0.2.1
+   Compiling equator v0.4.2
+   Compiling shlex v1.3.0
+   Compiling slab v0.4.12
+   Compiling built v0.8.0
+   Compiling av-scenechange v0.14.1
+   Compiling seq-macro v0.3.6
+   Compiling block2 v0.6.2
+   Compiling dispatch2 v0.3.1
+   Compiling hyper v1.9.0
+   Compiling aligned-vec v0.6.4
+   Compiling objc2-core-foundation v0.3.2
+   Compiling v_frame v0.3.9
+   Compiling rav1e v0.8.1
+   Compiling aligned v0.4.3
+   Compiling inout v0.1.4
+   Compiling serde_urlencoded v0.7.1
+   Compiling hyper-util v0.1.20
+   Compiling profiling-procmacros v1.0.18
+   Compiling arg_enum_proc_macro v0.3.4
+   Compiling objc2-foundation v0.3.2
+   Compiling no_std_io2 v0.9.4
+   Compiling y4m v0.8.0
+   Compiling quick-error v2.0.1
+   Compiling bitflags v1.3.2
+   Compiling pastey v0.1.1
+   Compiling bitstream-io v4.10.0
+   Compiling hashlink v0.11.1
+   Compiling cipher v0.4.4
+   Compiling tokio-stream v0.1.18
+   Compiling ppv-lite86 v0.2.21
+   Compiling futures-intrusive v0.5.0
+   Compiling rand_chacha v0.9.0
+   Compiling av1-grain v0.2.5
+   Compiling rand v0.9.4
+   Compiling profiling v1.0.18
+   Compiling crossbeam-queue v0.3.12
+   Compiling tokio-native-tls v0.3.1
+   Compiling maybe-rayon v0.1.1
+   Compiling num-derive v0.4.2
+   Compiling rand_distr v0.5.1
+   Compiling simd_helpers v0.1.0
+   Compiling new_debug_unreachable v1.0.6
+   Compiling imgref v1.12.1
+   Compiling zune-core v0.5.1
+   Compiling half v2.7.1
+   Compiling noop_proc_macro v0.3.0
+   Compiling weezl v0.1.12
+   Compiling loop9 v0.1.5
+   Compiling zune-jpeg v0.5.15
+   Compiling sqlx-core v0.9.0
+   Compiling flume v0.12.0
+   Compiling atoi v2.0.0
+   Compiling futures-channel v0.3.32
+   Compiling universal-hash v0.5.1
+   Compiling webpki-roots v1.0.7
+   Compiling event-listener-strategy v0.5.4
+   Compiling convert_case v0.10.0
+   Compiling zune-inflate v0.2.54
+   Compiling fdeflate v0.3.7
+   Compiling avif-serialize v0.8.9
+   Compiling syn v3.0.3
+   Compiling ahash v0.8.12
+   Compiling rustix v0.38.44
+   Compiling semver v1.0.28
+   Compiling pxfm v0.1.29
+   Compiling bit_field v0.10.3
+   Compiling lebe v0.5.3
+   Compiling color_quant v1.1.0
+   Compiling fax v0.2.7
+   Compiling byteorder-lite v0.1.0
+   Compiling opaque-debug v0.3.1
+   Compiling rgb v0.8.53
+   Compiling unicode-xid v0.2.6
+   Compiling image-webp v0.2.4
+   Compiling poly1305 v0.8.0
+   Compiling tiff v0.11.3
+   Compiling gif v0.14.2
+   Compiling derive_more-impl v2.1.1
+   Compiling exr v1.74.0
+   Compiling png v0.18.1
+   Compiling rand_chacha v0.3.1
+   Compiling symphonia-core v0.5.5
+   Compiling qoi v0.4.1
+   Compiling aead v0.5.2
+   Compiling moxcms v0.8.1
+   Compiling socks v0.3.4
+   Compiling pulp v0.22.2
+   Compiling httparse v1.10.1
+   Compiling dotenvy v0.15.7
+   Compiling bindgen v0.72.1
+   Compiling hex v0.4.3
+   Compiling rand v0.8.6
+   Compiling dirs-sys v0.5.0
+   Compiling tower-http v0.6.10
+   Compiling zstd-sys v2.1.0+zstd.1.5.7
+   Compiling malloc_buf v0.0.6
+   Compiling darling_core v0.23.0
+   Compiling futures-lite v2.6.1
+   Compiling enum-as-inner v0.6.1
+   Compiling structmeta-derive v0.3.0
+   Compiling reborrow v0.5.5
+   Compiling dyn-stack-macros v0.1.3
+   Compiling ref-cast v1.0.27
+   Compiling pulp-wasm-simd-flag v0.1.0
+   Compiling dyn-stack v0.13.2
+   Compiling objc2-metal v0.3.2
+   Compiling ravif v0.13.0
+   Compiling clap_builder v4.6.0
+   Compiling image v0.25.10
+   Compiling sysctl v0.6.0
+   Compiling objc v0.2.7
+   Compiling dirs v6.0.0
+   Compiling serde_derive_internals v0.30.0
+   Compiling objc2-core-graphics v0.3.2
+   Compiling chacha20 v0.9.1
+   Compiling sha1 v0.10.6
+   Compiling ref-cast-impl v1.0.27
+   Compiling pem-rfc7468 v1.0.0
+   Compiling objc2-core-video v0.3.2
+   Compiling uuid v1.24.0
+   Compiling darling_core v0.20.11
+   Compiling pin-project-internal v1.1.12
+   Compiling raw-cpuid v11.6.0
+   Compiling async-io v2.6.0
+   Compiling multer v3.1.0
+   Compiling home v0.5.12
+   Compiling data-encoding v2.11.0
+   Compiling utf-8 v0.7.6
+   Compiling same-file v1.0.6
+   Compiling walkdir v2.5.0
+   Compiling gemm-common v0.19.0
+   Compiling tungstenite v0.24.0
+   Compiling sqlx-sqlite v0.9.0
+   Compiling derive_more v2.1.1
+   Compiling clap v4.6.1
+   Compiling der v0.8.0
+   Compiling chacha20poly1305 v0.10.1
+   Compiling webpki-root-certs v1.0.7
+   Compiling ureq-proto v0.6.0
+   Compiling objc2-quartz-core v0.3.2
+   Compiling objc2-core-image v0.3.2
+   Compiling async-lock v3.4.2
+   Compiling sysinfo v0.29.11
+   Compiling polling v3.11.0
+   Compiling core-graphics-types v0.2.0
+   Compiling screenpipe-fs v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-fs)
+   Compiling fs2 v0.4.3
+   Compiling num_cpus v1.17.0
+   Compiling matrixmultiply v0.3.10
+   Compiling dyn-clone v1.0.20
+   Compiling schemars_derive v1.2.2
+   Compiling inventory v0.3.24
+   Compiling zstd-safe v7.3.0
+   Compiling serde_yaml v0.9.34+deprecated
+   Compiling ureq v3.3.0
+   Compiling sqlx-macros-core v0.9.0
+   Compiling tokio-tungstenite v0.24.0
+   Compiling structmeta v0.3.0
+   Compiling objc2-core-data v0.3.2
+   Compiling objc2-cloud-kit v0.3.2
+   Compiling axum-core v0.4.5
+   Compiling symphonia-metadata v0.5.5
+   Compiling async-channel v2.5.0
+   Compiling objc2-core-text v0.3.2
+   Compiling onig_sys v69.9.3
+   Compiling openapiv3-extended v6.0.1
+   Compiling matchers v0.2.0
+   Compiling toml_datetime v0.6.11
+   Compiling serde_spanned v0.6.9
+   Compiling serde_path_to_error v0.1.20
+   Compiling strum_macros v0.28.0
+   Compiling sharded-slab v0.1.7
+   Compiling tracing-log v0.2.0
+   Compiling darling_macro v0.23.0
+   Compiling syn v2.0.117
+   Compiling thread_local v1.1.9
+   Compiling portable-atomic v1.13.1
+   Compiling toml_write v0.1.2
+   Compiling lzma-rust2 v0.15.8
+   Compiling rustc-hash v1.1.0
+   Compiling rawpointer v0.2.1
+   Compiling hmac-sha256 v1.1.14
+   Compiling winnow v0.7.15
+   Compiling pin-project v1.1.12
+   Compiling ciborium-io v0.2.2
+   Compiling plotters-backend v0.3.7
+   Compiling matchit v0.7.3
+   Compiling plotters-svg v0.3.7
+   Compiling axum v0.7.9
+   Compiling ciborium-ll v0.2.2
+   Compiling darling v0.23.0
+   Compiling toml_edit v0.22.27
+   Compiling zopfli v0.8.3
+   Compiling ort-sys v2.0.0-rc.12
+   Compiling serde_with_macros v3.22.0
+   Compiling tracing-subscriber v0.3.23
+   Compiling oasgen-core v0.22.0
+   Compiling objc2-app-kit v0.3.2
+   Compiling async-signal v0.2.14
+   Compiling core-graphics v0.24.0
+   Compiling cocoa-foundation v0.2.1
+   Compiling schemars v1.2.2
+   Compiling screenpipe-resource v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-resource)
+   Compiling darling_macro v0.20.11
+   Compiling sqlite-vec v0.1.9
+   Compiling blake2 v0.10.6
+   Compiling password-hash v0.5.0
+   Compiling is-terminal v0.4.17
+   Compiling piper v0.2.5
+   Compiling serde_derive_internals v0.29.1
+   Compiling darling v0.20.11
+   Compiling cast v0.3.0
+   Compiling cidre-macros v0.6.0
+   Compiling async-task v4.7.1
+   Compiling esaxx-rs v0.1.10
+   Compiling derive_builder_core v0.20.2
+   Compiling fixedbitset v0.5.7
+   Compiling futures-concurrency v7.7.1
+   Compiling blocking v1.6.2
+   Compiling sqlx-macros v0.9.0
+   Compiling criterion-plot v0.5.0
+   Compiling argon2 v0.5.3
+   Compiling cocoa v0.26.1
+   Compiling async-process v2.5.0
+   Compiling toml v0.8.23
+   Compiling zstd v0.13.3
+   Compiling zip v4.6.1
+   Compiling ciborium v0.2.2
+   Compiling serde_with v3.22.0
+   Compiling plotters v0.3.7
+   Compiling symphonia-utils-xiph v0.5.5
+   Compiling objc_id v0.1.1
+   Compiling rustc_version v0.4.1
+   Compiling cidre v0.16.1 (https://github.com/yury/cidre.git?rev=8d0f7307d201d75328ed82ea0d4ca7bb0a649716#8d0f7307)
+   Compiling castaway v0.2.4
+   Compiling tinytemplate v1.2.1
+   Compiling num-bigint v0.5.1
+   Compiling crossbeam-channel v0.5.15
+   Compiling monostate-impl v0.1.18
+   Compiling strum v0.28.0
+   Compiling agent-client-protocol-derive v1.3.0
+   Compiling anes v0.1.6
+   Compiling regex-lite v0.1.9
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling base64 v0.13.1
+   Compiling static_assertions v1.1.0
+   Compiling shell-words v1.1.1
+   Compiling twox-hash v2.1.4
+   Compiling agent-client-protocol-schema v1.4.0
+   Compiling bindgen v0.69.5
+   Compiling fallible-iterator v0.3.0
+   Compiling oorandom v11.1.5
+   Compiling macro_rules_attribute-proc_macro v0.2.2
+   Compiling criterion v0.5.1
+   Compiling parquet v59.3.0
+   Compiling rusqlite v0.39.0
+   Compiling macro_rules_attribute v0.2.2
+   Compiling onig v6.5.3
+   Compiling monostate v0.1.18
+   Compiling compact_str v0.9.0
+   Compiling spm_precompiled v0.1.4
+   Compiling sqlx v0.9.0
+   Compiling accessibility v0.3.0 (https://github.com/eiz/accessibility.git?rev=173e898d4a52ee0afe0224ecb458d324057856e7#173e898d)
+   Compiling which v4.4.2
+   Compiling curve25519-dalek v4.1.3
+   Compiling objc-foundation v0.1.1
+   Compiling screenpipe-config v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-config)
+   Compiling chrono-tz v0.10.4
+   Compiling screenpipe-sqlite-coordinator v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-sqlite-coordinator)
+   Compiling screenpipe-vault v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-vault)
+   Compiling which v7.0.3
+   Compiling gemm-f32 v0.19.0
+   Compiling screenpipe-events v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-events)
+   Compiling screenpipe-semantic v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-semantic)
+   Compiling screenpipe-secrets v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-secrets)
+   Compiling cron v0.13.0
+   Compiling dirs-sys v0.4.1
+   Compiling rayon-cond v0.4.0
+   Compiling dary_heap v0.3.9
+   Compiling zerocopy v0.7.35
+   Compiling unicode-normalization-alignments v0.1.12
+   Compiling event-listener v2.5.3
+   Compiling unicode_categories v0.1.1
+   Compiling unicode-width v0.2.2
+   Compiling lazycell v1.3.0
+   Compiling async-channel v1.9.0
+   Compiling console v0.15.11
+   Compiling dirs v5.0.1
+   Compiling gemm-f16 v0.19.0
+   Compiling whisper-rs-sys v0.15.0 (https://github.com/EzraEllette/whisper-rs.git?rev=b649c3fccc8dcee4512c2778b049e64aa2d15978#b649c3fc)
+   Compiling derive_builder_macro v0.20.2
+   Compiling coreaudio-sys v0.2.17
+   Compiling oasgen-macro v0.22.0
+   Compiling ndarray v0.17.2
+   Compiling gemm-f64 v0.19.0
+   Compiling gemm-c64 v0.19.0
+   Compiling agent-client-protocol v1.2.0
+   Compiling gemm-c32 v0.19.0
+   Compiling objc2-core-location v0.3.2
+   Compiling derive_builder v0.20.2
+   Compiling objc2-map-kit v0.3.2
+   Compiling webpki-roots v0.26.11
+   Compiling hyper-tls v0.6.0
+   Compiling salsa20 v0.10.2
+   Compiling objc2-core-audio-types v0.3.2
+   Compiling cidre v0.16.1 (https://github.com/yury/cidre.git?rev=9c20f5ee5abaad4598843a33e13d6e48822d1f30#9c20f5ee)
+   Compiling flume v0.11.1
+   Compiling autotools v0.2.7
+   Compiling substring v1.4.5
+   Compiling eyre v0.6.12
+   Compiling bit-vec v0.8.0
+   Compiling typed-path v0.12.3
+   Compiling sonora-fft v0.1.0 (https://github.com/dignifiedquire/sonora.git?rev=70c673606e1db8442a8ba20659b2bc7355555274#70c67360)
+   Compiling number_prefix v0.4.0
+   Compiling ucd-trie v0.1.7
+   Compiling sonora-simd v0.1.0 (https://github.com/dignifiedquire/sonora.git?rev=70c673606e1db8442a8ba20659b2bc7355555274#70c67360)
+   Compiling sonora-common-audio v0.1.0 (https://github.com/dignifiedquire/sonora.git?rev=70c673606e1db8442a8ba20659b2bc7355555274#70c67360)
+   Compiling pest v2.9.2
+   Compiling zip v7.2.0
+   Compiling objc2-event-kit v0.3.2
+   Compiling indicatif v0.17.11
+   Compiling oasgen v0.22.0
+   Compiling mp3lame-sys v0.1.11
+   Compiling tokenizers v0.22.2
+   Compiling bit-set v0.8.0
+   Compiling screenpipe-db v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-db)
+   Compiling gemm v0.19.0
+   Compiling crypto_secretbox v0.1.1
+   Compiling reqwest v0.12.28
+   Compiling ort v2.0.0-rc.12
+   Compiling stop-token v0.7.0
+   Compiling candle-metal-kernels v0.10.2
+   Compiling objc2-avf-audio v0.3.2
+   Compiling float8 v0.7.0
+   Compiling objc2-image-io v0.3.2
+   Compiling objc2-media-toolbox v0.3.2
+   Compiling objc2-core-audio v0.3.2
+   Compiling imap-proto v0.16.7
+   Compiling nom-language v0.1.0
+   Compiling iso8601 v0.6.3
+   Compiling antirez-asr-sys v0.1.0 (https://github.com/EzraEllette/audiopipe.git?rev=eb660d74867a6492ebf68ad4798bdc74d3902fd7#eb660d74)
+   Compiling safetensors v0.7.0
+   Compiling hashify v0.2.9
+   Compiling if-addrs v0.13.4
+   Compiling socket2 v0.5.10
+   Compiling memmap2 v0.9.10
+   Compiling email-encoding v0.4.1
+   Compiling embed_plist v1.2.2
+   Compiling email_address v0.2.9
+   Compiling self_cell v1.3.0
+   Compiling base64 v0.23.1
+   Compiling pin-utils v0.1.0
+   Compiling quoted_printable v0.5.2
+   Compiling indenter v0.3.4
+   Compiling async-imap v0.11.3
+   Compiling eventkit-rs v0.5.6 (https://github.com/screenpipe/eventkit-rs?rev=9dd52787c8435d734ed443e2d5641f45b0177cae#9dd52787)
+   Compiling candle-core v0.10.2
+   Compiling mdns-sd v0.13.11
+   Compiling icalendar v0.17.11
+   Compiling which v6.0.3
+   Compiling objc2-core-media v0.3.2
+   Compiling objc2-av-foundation v0.3.2
+   Compiling crypto_box v0.9.1
+   Compiling fancy-regex v0.17.0
+   Compiling mail-parser v0.11.5
+   Compiling pest_meta v2.9.2
+   Compiling arboard v3.6.1
+   Compiling realfft v3.5.0
+   Compiling webrtc-vad v0.4.0
+   Compiling rustls-native-certs v0.8.3
+   Compiling bstr v1.12.1
+   Compiling subprocess v0.2.15
+   Compiling screenpipe-screen v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-screen)
+   Compiling cfg_aliases v0.2.1
+   Compiling extended v0.1.0
+   Compiling cpal v0.15.3 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/vendor/cpal)
+   Compiling whisper-rs v0.16.0 (https://github.com/EzraEllette/whisper-rs.git?rev=b649c3fccc8dcee4512c2778b049e64aa2d15978#b649c3fc)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[47774]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/target/debug/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `cpal` (build script) generated 1 warning
+   Compiling powerfmt v0.2.0
+   Compiling deranged v0.5.8
+   Compiling symphonia-format-riff v0.5.5
+   Compiling nix v0.29.0
+   Compiling xcap v0.9.4
+   Compiling rusty-tesseract v1.1.10 (https://github.com/screenpipe/rusty-tesseract.git?rev=08346c1de08d122c7121425abc79081c30dbf778#08346c1d)
+   Compiling tiktoken-rs v0.11.0
+   Compiling screenpipe-audio v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-audio)
+   Compiling pest_generator v2.9.2
+   Compiling candle-nn v0.10.2
+   Compiling coreaudio-rs v0.11.3
+   Compiling sonora-agc2 v0.1.0 (https://github.com/dignifiedquire/sonora.git?rev=70c673606e1db8442a8ba20659b2bc7355555274#70c67360)
+   Compiling sck-rs v0.1.0 (https://github.com/screenpipe/sck-rs?rev=62d79abed212015eb9beaa03138002807f61f59a#62d79abe)
+   Compiling sonora-aec3 v0.1.0 (https://github.com/dignifiedquire/sonora.git?rev=70c673606e1db8442a8ba20659b2bc7355555274#70c67360)
+   Compiling sonora-ns v0.1.0 (https://github.com/dignifiedquire/sonora.git?rev=70c673606e1db8442a8ba20659b2bc7355555274#70c67360)
+   Compiling symphonia-format-isomp4 v0.5.5
+   Compiling symphonia-codec-vorbis v0.5.5
+   Compiling symphonia-format-mkv v0.5.5
+   Compiling symphonia-bundle-flac v0.5.5
+   Compiling symphonia-format-ogg v0.5.5
+   Compiling ndarray v0.16.1
+   Compiling image-compare v0.4.2
+   Compiling symphonia-codec-adpcm v0.5.5
+   Compiling knf-rs-sys v0.3.2
+   Compiling symphonia-codec-aac v0.5.5
+   Compiling symphonia-codec-pcm v0.5.5
+   Compiling tracing-oslog v0.3.0
+   Compiling screenpipe-sqlite-recovery v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-sqlite-recovery)
+   Compiling safetensors v0.4.5
+   Compiling keccak v0.1.6
+   Compiling mach2 v0.4.3
+   Compiling num-conv v0.2.1
+   Compiling ringbuffer v0.15.0
+   Compiling dasp_sample v0.11.0
+   Compiling termcolor v1.4.1
+   Compiling time-core v0.1.8
+   Compiling tagptr v0.2.0
+   Compiling humantime v2.3.0
+   Compiling hashbrown v0.14.5
+   Compiling moka v0.12.15
+   Compiling env_logger v0.10.2
+   Compiling time v0.3.47
+   Compiling dashmap v6.2.1
+   Compiling vad-rs v0.2.0 (https://github.com/screenpipe/vad-rs-1.git?rev=260252c122c752c8c2da7e86caff7e706aace025#260252c1)
+   Compiling sha3 v0.10.9
+   Compiling opf v0.1.0 (https://github.com/screenpipe/opf-rs?rev=e725ad5e8a89ae46e4cb38022a26e746c37329b6#e725ad5e)
+   Compiling symphonia v0.5.5
+   Compiling pest_derive v2.9.2
+   Compiling sonora v0.1.0 (https://github.com/dignifiedquire/sonora.git?rev=70c673606e1db8442a8ba20659b2bc7355555274#70c67360)
+   Compiling rubato v0.15.0
+   Compiling tokenizers v0.21.4
+   Compiling screenpipe-engine v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-engine)
+   Compiling hmac v0.12.1
+   Compiling hound v3.5.1
+   Compiling symlink v0.1.0
+   Compiling tracing-appender v0.2.5
+   Compiling json5 v0.4.1
+   Compiling tower v0.4.13
+   Compiling lru v0.16.4
+   Compiling tower-http v0.5.2
+   Compiling jsonc-parser v0.33.2
+   Compiling bincode v1.3.3
+   Compiling hostname v0.4.2
+   Compiling rpassword v5.0.1
+   Compiling colored v2.2.0
+   Compiling port_check v0.2.1
+   Compiling md5 v0.7.0
+   Compiling sdd v3.0.10
+   Compiling deadpool v0.12.3
+   Compiling scc v2.4.0
+   Compiling assert-json-diff v2.0.2
+   Compiling serial_test_derive v3.4.0
+   Compiling crossbeam v0.8.4
+   Compiling wiremock v0.6.5
+   Compiling knf-rs v0.3.2
+   Compiling serial_test v3.4.0
+   Compiling aws-lc-rs v1.16.3
+   Compiling rustls v0.23.40
+   Compiling rustls-webpki v0.103.13
+   Compiling tokio-rustls v0.26.4
+   Compiling rustls-platform-verifier v0.7.0
+   Compiling ureq v2.12.1
+   Compiling hyper-rustls v0.27.9
+   Compiling reqwest v0.13.3
+   Compiling lettre v0.11.23
+   Compiling hf-hub v0.4.3
+   Compiling hf-hub v0.3.2 (https://github.com/neo773/hf-hub?rev=437dcf4049233f4a0e0cfc4e1c1dbf5ed2c57760#437dcf40)
+   Compiling ffmpeg-sidecar v2.5.0 (https://github.com/nathanbabcock/ffmpeg-sidecar?rev=b0f48a514235d1278d860f4a0af66aa9d6e1618d#b0f48a51)
+   Compiling screenpipe-core v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core)
+   Compiling audiopipe v0.2.0 (https://github.com/EzraEllette/audiopipe.git?rev=eb660d74867a6492ebf68ad4798bdc74d3902fd7#eb660d74)
+   Compiling screenpipe-redact v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-redact)
+   Compiling mp3lame-encoder v0.2.4
+warning: function `model_labels` is never used
+  --> crates/screenpipe-redact/src/adapters/mod.rs:49:4
+   |
+49 | fn model_labels(mut labels: Vec<String>) -> Vec<String> {
+   |    ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+   Compiling screenpipe-a11y v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-a11y)
+   Compiling screenpipe-connect v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-connect)
+warning: unused import: `McpServersFile`
+  --> crates/screenpipe-connect/src/mcp_servers.rs:32:35
+   |
+32 | use store::{load_file, save_file, McpServersFile};
+   |                                   ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-redact` (lib) generated 1 warning
+warning: `screenpipe-connect` (lib) generated 1 warning (run `cargo fix --lib -p screenpipe-connect` to apply 1 suggestion)
+   Compiling screenpipe-capture v0.1.0 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-capture)
+warning: unused imports: `BoundsResponse` and `ElementState`
+  --> crates/screenpipe-engine/src/routes/elements.rs:11:38
+   |
+11 |     wants_automation, wants_outline, BoundsResponse, ElementResponse, ElementState,
+   |                                      ^^^^^^^^^^^^^^                   ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `degraded_response`
+  --> crates/screenpipe-engine/src/routes/health.rs:41:39
+   |
+41 | use cache::{cached_health_or_refresh, degraded_response};
+   |                                       ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `related_namespace_key`
+  --> crates/screenpipe-engine/src/routes/search.rs:69:25
+   |
+69 |     group_related_tags, related_namespace_key, RELATED_TAGS_LIMIT, RELATED_TAGS_TIMEOUT_SECS,
+   |                         ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `SEARCH_RETRY_AFTER_SECS`
+  --> crates/screenpipe-engine/src/routes/search.rs:78:32
+   |
+78 |     try_acquire_search_permit, SEARCH_RETRY_AFTER_SECS,
+   |                                ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `query::parse_flexible_bool`
+  --> crates/screenpipe-engine/src/routes/search.rs:97:5
+   |
+97 | use query::parse_flexible_bool;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `PaginationQuery`, `default_limit`, `from_comma_separated_string_array`, and `from_comma_separated_string`
+   --> crates/screenpipe-engine/src/routes/search.rs:99:5
+    |
+ 99 |     default_limit, default_speaker_ids, from_comma_separated_array, from_comma_separated_string,
+    |     ^^^^^^^^^^^^^                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+100 |     from_comma_separated_string_array, KeywordSearchRequest, PaginationQuery, SearchContentType,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^                        ^^^^^^^^^^^^^^^
+
+warning: unused import: `Instant`
+  --> crates/screenpipe-engine/src/ui_recorder.rs:16:27
+   |
+16 | use std::time::{Duration, Instant};
+   |                           ^^^^^^^
+
+warning: unused import: `clear_running_flags`
+  --> crates/screenpipe-engine/src/ui_recorder.rs:27:14
+   |
+27 | use status::{clear_running_flags, record_ui_event_flush, set_ui_recorder_state};
+   |              ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::time::Duration`
+ --> crates/screenpipe-engine/src/ui_recorder/worker.rs:9:5
+  |
+9 | use std::time::Duration;
+  |     ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `next_ui_event_recv_timeout_at`
+  --> crates/screenpipe-engine/src/ui_recorder.rs:37:5
+   |
+37 |     next_ui_event_recv_timeout_at, ScrollBurstTracker,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `open_browser` is never used
+ --> crates/screenpipe-engine/src/cli/browser.rs:6:15
+  |
+6 | pub(crate) fn open_browser(url: &str) {
+  |               ^^^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `env_value_truthy` is never used
+   --> crates/screenpipe-engine/src/process_priority.rs:127:4
+    |
+127 | fn env_value_truthy(value: &str) -> bool {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: `screenpipe-engine` (lib) generated 12 warnings (run `cargo fix --lib -p screenpipe-engine` to apply 10 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 2m 51s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+     Running tests/isolated_add_search_auth_test.rs (target/debug/deps/isolated_add_search_auth_test-e0befc4b5b80dd63)
+isolated_add_search_requires_local_key_without_product_session: test
+
+1 test, 0 benchmarks

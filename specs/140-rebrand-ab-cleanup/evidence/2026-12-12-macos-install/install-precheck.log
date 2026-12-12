@@ -1,0 +1,3 @@
+$ bun scripts/install-local-macos.ts --check
+已核验 App 未运行、已安装包签名与签名身份 Fenri Local。
+检查通过；将冷启动安装（未构建、未替换、未重启）。

@@ -1,0 +1,14 @@
+{
+  "started_at": "2026-12-12T11:00:05.900557+00:00",
+  "ended_at": "2026-12-12T11:00:06.046790+00:00",
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri",
+  "argv": [
+    "/Users/pis/.bun/bin/bun",
+    "--no-env-file",
+    "run",
+    "coverage:core:check"
+  ],
+  "exit_code": 1,
+  "log_sha256": "57c5f559e39fa2aa6416d284d29f59c163f2d40632e33cf6646a69d04511a88d",
+  "scope": "既有映射不包含 screenpipe-core，此检查不证明新增 core 测试覆盖率或跨平台执行；不扩大映射范围。"
+}

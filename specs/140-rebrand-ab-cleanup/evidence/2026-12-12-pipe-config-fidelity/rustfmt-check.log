@@ -1,0 +1,239 @@
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/agent_fallback.rs:408:
+             if breaker.cooldown_until > now + 86400 {
+                 breaker.cooldown_until = now;
+                 breaker.state = BreakerState::HalfOpen;
+[31m-                warn!(
+(B[m[31m-                    "startup: agent '{}' had cooldown >24h in future, reset",
+(B[m[31m-                    id
+(B[m[31m-                );
+(B[m[32m+                warn!("startup: agent '{}' had cooldown >24h in future, reset", id);
+(B[m                 changed = true;
+             }
+         }
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/builtin_migrations.rs:20:
+ //!    silently disagree. [`section_between`] slices the real bundled asset, so
+ //!    there is only ever one source of truth for prompt wording.
+ 
+[31m-use super::{
+(B[m[31m-    simple_hash, AUTOMATE_MY_WORK_LEGACY_PROMPT_HASHES, LEGACY_BUNDLED_BUILTIN_PIPES,
+(B[m[31m-};
+(B[m[32m+use super::{simple_hash, AUTOMATE_MY_WORK_LEGACY_PROMPT_HASHES, LEGACY_BUNDLED_BUILTIN_PIPES};
+(B[m 
+ /// One surgical fragment swap applied to an installed builtin prompt.
+ struct FragmentSwap {
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:10:
+ //! parses configs, runs the scheduler, and delegates execution to an
+ //! [`AgentExecutor`].
+ 
+[32m+pub mod agent_fallback;
+(B[m mod builtin_migrations;
+ pub mod connection_triggers;
+ pub mod connections;
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:16:
+ pub mod favorites;
+ pub mod mcp_access;
+ pub mod permissions;
+[31m-pub mod agent_fallback;
+(B[m pub(crate) mod trajectory;
+ 
+ use crate::agents::{
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:3452:
+         // 同时识别当前中文资产与翻译前的旧英文 fixture，覆盖"迁移尚未成功"
+         // 的窗口：未编辑旧副本在迁移前后都不计入用户限额。
+         let matches = |list: &[(&str, &str)]| {
+[31m-            list.iter()
+(B[m[31m-                .any(|(builtin_name, builtin_content)| {
+(B[m[31m-                    name == *builtin_name && content == *builtin_content
+(B[m[31m-                })
+(B[m[32m+            list.iter().any(|(builtin_name, builtin_content)| {
+(B[m[32m+                name == *builtin_name && content == *builtin_content
+(B[m[32m+            })
+(B[m         };
+         matches(&BUNDLED_BUILTIN_PIPES) || matches(&LEGACY_BUNDLED_BUILTIN_PIPES)
+     }
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:3589:
+         }
+         validate_pipe_identifier(name)
+             .map_err(|error| CreatePipeError::InvalidName(error.to_string()))?;
+[31m-        parse_frontmatter(content).map_err(|error| {
+(B[m[31m-            CreatePipeError::InvalidContent(format!("{}: {:#}", name, error))
+(B[m[31m-        })?;
+(B[m[32m+        parse_frontmatter(content)
+(B[m[32m+            .map_err(|error| CreatePipeError::InvalidContent(format!("{}: {:#}", name, error)))?;
+(B[m         // 复用既有写入准入与限额；不把用户内容当成内置豁免。
+         self.ensure_pipe_write_allowed(name, None)?;
+ 
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:3598:
+[31m-        std::fs::create_dir_all(&self.pipes_dir).map_err(|error| CreatePipeError::Other(error.into()))?;
+(B[m[32m+        std::fs::create_dir_all(&self.pipes_dir)
+(B[m[32m+            .map_err(|error| CreatePipeError::Other(error.into()))?;
+(B[m         let pipe_dir = self.pipes_dir.join(name);
+         match std::fs::create_dir(&pipe_dir) {
+             Ok(()) => {}
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:5675:
+                         config.provider = Some(s.to_string());
+                     }
+                 }
+[31m-"title" => {
+(B[m[32m+                "title" => {
+(B[m                     // 显示名是类型化字段；不接分支时 null/字符串会落进 extras，
+                     // 再被 serialize_pipe 的 KNOWN_FIELDS 删掉，标题静默丢失。
+                     if v.is_null() {
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:6763:
+                             None,
+                         )
+                     } else if !agent_ids.is_empty() {
+[31m-                        let choice = resolve_configured_agent(
+(B[m[31m-                            &pipes_dir,
+(B[m[31m-                            &fallback_registry,
+(B[m[31m-                            &agent_ids,
+(B[m[31m-                            0,
+(B[m[31m-                        );
+(B[m[32m+                        let choice =
+(B[m[32m+                            resolve_configured_agent(&pipes_dir, &fallback_registry, &agent_ids, 0);
+(B[m                         match choice {
+                             Some(choice) => {
+                                 let ResolvedAgentChoice {
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:11006:
+             .await
+             .unwrap_err();
+         assert!(error.to_string().contains("use `ai_agent` instead"));
+[31m-        let written = std::fs::read_to_string(
+(B[m[31m-            pipes_dir.join("speaker-reconciliation").join("pipe.md"),
+(B[m[31m-        )
+(B[m[31m-        .unwrap();
+(B[m[32m+        let written =
+(B[m[32m+            std::fs::read_to_string(pipes_dir.join("speaker-reconciliation").join("pipe.md"))
+(B[m[32m+                .unwrap();
+(B[m         assert!(!written.contains("preset:"), "旧键不得写回 pipe.md");
+         let error = restarted
+             .enable_pipe("skill-learning", true)
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:13952:
+         let status = PipeStatus {
+             config: PipeConfig {
+                 name: "test".to_string(),
+[31m-            title: None,
+(B[m[32m+                title: None,
+(B[m                 schedule: "manual".to_string(),
+                 enabled: true,
+                 agent: "pi".to_string(),
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:13959:
+                 model: "test".to_string(),
+                 provider: None,
+[31m-                    effort: PipeEffort::Low,
+(B[m[32m+                effort: PipeEffort::Low,
+(B[m                 ai_agent: vec![],
+                 permissions: PipePermissionsConfig::default(),
+                 schedule_config: None,
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:14634:
+             Some("每日回顾".to_string())
+         );
+         let on_disk = std::fs::read_to_string(pipes_dir.join("day-recap/pipe.md")).unwrap();
+[31m-        assert!(on_disk.contains("title: 每日回顾"), "missing title:\n{}", on_disk);
+(B[m[31m-        assert_eq!(on_disk.matches("title:").count(), 1, "duplicated:\n{}", on_disk);
+(B[m[32m+        assert!(
+(B[m[32m+            on_disk.contains("title: 每日回顾"),
+(B[m[32m+            "missing title:\n{}",
+(B[m[32m+            on_disk
+(B[m[32m+        );
+(B[m[32m+        assert_eq!(
+(B[m[32m+            on_disk.matches("title:").count(),
+(B[m[32m+            1,
+(B[m[32m+            "duplicated:\n{}",
+(B[m[32m+            on_disk
+(B[m[32m+        );
+(B[m 
+         manager
+             .update_config(
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:14644:
+             )
+             .await
+             .unwrap();
+[31m-        assert_eq!(manager.get_pipe("day-recap").await.unwrap().config.title, None);
+(B[m[32m+        assert_eq!(
+(B[m[32m+            manager.get_pipe("day-recap").await.unwrap().config.title,
+(B[m[32m+            None
+(B[m[32m+        );
+(B[m         let cleared = std::fs::read_to_string(pipes_dir.join("day-recap/pipe.md")).unwrap();
+         assert!(
+             !cleared.contains("title:"),
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:14738:
+                     name,
+                     HashMap::from([
+                         ("title".into(), serde_json::json!(expected.title)),
+[31m-                        ("connections".into(), serde_json::json!(expected.connections)),
+(B[m[32m+                        (
+(B[m[32m+                            "connections".into(),
+(B[m[32m+                            serde_json::json!(expected.connections),
+(B[m[32m+                        ),
+(B[m                         ("run_in".into(), serde_json::to_value(&destination).unwrap()),
+                     ]),
+                 )
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:14838:
+                 "legacy fixture '{}' not recognized as bundled builtin",
+                 name
+             );
+[31m-            assert!(PipeManager::is_bundled_builtin_pipe(name, current_fixture(name)));
+(B[m[32m+            assert!(PipeManager::is_bundled_builtin_pipe(
+(B[m[32m+                name,
+(B[m[32m+                current_fixture(name)
+(B[m[32m+            ));
+(B[m             // 用户改动一字节就不再识别。
+             assert!(!PipeManager::is_bundled_builtin_pipe(
+                 name,
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:14905:
+ 
+         let on_disk = std::fs::read_to_string(pipes_dir.join("meeting-summary/pipe.md")).unwrap();
+         assert_eq!(
+[31m-            on_disk, current_fixture("meeting-summary"),
+(B[m[32m+            on_disk,
+(B[m[32m+            current_fixture("meeting-summary"),
+(B[m             "stale English copy should converge via repair chain and be translated"
+         );
+     }
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:15003:
+             );
+         }
+         let on_disk = std::fs::read_to_string(dir.join("pipe.md")).unwrap();
+[31m-        assert_eq!(
+(B[m[31m-            on_disk, stale,
+(B[m[31m-            "failed write must keep the old file"
+(B[m[31m-        );
+(B[m[32m+        assert_eq!(on_disk, stale, "failed write must keep the old file");
+(B[m 
+         // 权限恢复后下次启动重试：写回修复结果，保留用户附注、保持英文。
+         let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:15283:
+         let names = ["", "../escape", "a/b", "C:\\evil", long_name.as_str()];
+ 
+         for name in names {
+[31m-            let error = manager.create_pipe(name, CREATE_PIPE_VALID).await.unwrap_err();
+(B[m[32m+            let error = manager
+(B[m[32m+                .create_pipe(name, CREATE_PIPE_VALID)
+(B[m[32m+                .await
+(B[m[32m+                .unwrap_err();
+(B[m             assert!(
+                 matches!(error, CreatePipeError::InvalidName(_)),
+                 "应拒绝非法标识 {name:?}，实际 {error:?}"
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/mod.rs:15312:
+         let pipes_dir = temp.path().join("pipes");
+         let existing = pipes_dir.join("daily-dev-summary");
+         std::fs::create_dir_all(&existing).unwrap();
+[31m-        std::fs::write(existing.join("pipe.md"), "---\nschedule: manual\n---\n\nowned").unwrap();
+(B[m[32m+        std::fs::write(
+(B[m[32m+            existing.join("pipe.md"),
+(B[m[32m+            "---\nschedule: manual\n---\n\nowned",
+(B[m[32m+        )
+(B[m[32m+        .unwrap();
+(B[m         let manager = create_pipe_manager(&pipes_dir);
+ 
+         let error = manager
+Diff in /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/crates/screenpipe-core/src/pipes/permissions.rs:1019:
+     fn from_config_with_unified_rules() {
+         let config = PipeConfig {
+             name: "test".to_string(),
+[31m-                title: None,
+(B[m[32m+            title: None,
+(B[m             schedule: "manual".to_string(),
+             enabled: true,
+             agent: "pi".to_string(),

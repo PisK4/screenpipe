@@ -1,0 +1,12 @@
+{
+  "name": "typecheck",
+  "argv": [
+    "/Users/pis/.bun/bin/bun",
+    "--no-env-file",
+    "run",
+    "typecheck"
+  ],
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri",
+  "exit_code": 0,
+  "log_sha256": "b476889bf992c65567e696d34bb53db0d41da203e4a09cf5187543c1500899da"
+}

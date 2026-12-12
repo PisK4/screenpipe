@@ -1,0 +1,45 @@
+{
+  "at": "2026-12-12T09:46:18.436332+00:00",
+  "port_owners": {
+    "3030": {
+      "exit_code": 0,
+      "pids": [
+        8390
+      ]
+    },
+    "11435": {
+      "exit_code": 0,
+      "pids": [
+        8390
+      ]
+    }
+  },
+  "/install-state": {
+    "http_status": 200,
+    "pid": 8390,
+    "capture_intended": true,
+    "capture_running": true,
+    "search_only": false,
+    "keep_search_after_quit": false
+  },
+  "/health": {
+    "http_status": 200,
+    "status": "healthy",
+    "frame_status": "ok",
+    "write_queue_degraded": false,
+    "vision_db_write_stalled": false,
+    "last_frame_timestamp": "2026-12-12T17:45:52+08:00",
+    "startup_phase": "ready",
+    "pipeline": {
+      "frames_db_written": 0,
+      "capture_attempts": 7,
+      "capture_loop_heartbeats": 690,
+      "dedup_skips": 7,
+      "frames_dropped": 0,
+      "silent_loss": 0,
+      "pipeline_stall_count": 0
+    }
+  },
+  "installed_sha256": "4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b",
+  "backup_present": true
+}

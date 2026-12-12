@@ -1,0 +1,35 @@
+{
+  "mode": "verify",
+  "argv": [
+    "/Users/pis/.bun/bin/bun",
+    "--no-env-file",
+    "run",
+    "test:tauri",
+    "--offline",
+    "--locked",
+    "--bin",
+    "screenpipe-app",
+    "store::synthetic_profile_tests::verify_shared_synthetic_profile",
+    "--",
+    "--exact",
+    "--ignored",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri",
+  "started_at": "2026-12-12T14:15:15.208871+00:00",
+  "sources": {
+    "apps/screenpipe-app-tauri/src-tauri/src/store.rs": "eac25216dc411ac3fbfd7397d5537b146de4e7a019935bdc3facfd1f80e7e0f3",
+    "apps/screenpipe-app-tauri/src-tauri/src/store/synthetic_profile_tests.rs": "9e345e2438e90b479bdc5cfdb5cc901163fc2dcc4eb6429b8f6951e7cadfbe20",
+    "apps/screenpipe-app-tauri/lib/workflows/synthetic-profile-storage.test.ts": "646cc82c5aa4067024581164e435c53874aa203f30755e559d33b406e678d7a6"
+  },
+  "binary": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/screenpipe_app-9d88f5b800fe84b3",
+  "binary_sha256_before": "8548d16d12002c4612bba1600aa7375c3f51af2718490d443d7590c9fd26ca9f",
+  "exit_code": 0,
+  "ended_at": "2026-12-12T14:16:13.642334+00:00",
+  "log_sha256": "57c3220041b367680071f201a0ab4e9d1c7e2def4597cc84355f983e210dbaa2",
+  "binary_unchanged": true,
+  "sources_unchanged": true,
+  "one_test_passed": true,
+  "passed": true
+}

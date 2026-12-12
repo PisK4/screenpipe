@@ -1,0 +1,15 @@
+{
+  "schema_restore": {
+    "path": "apps/screenpipe-app-tauri/src-tauri/gen/schemas/capabilities.json",
+    "change": "生成器同步 main.json 既有 LM Studio URL；非 JSON 纯排版等价，已核对只此一项",
+    "initial_equal_json_assertion": "失败后在任何写入或 unlink 前停止；该编排偏差不计产品红测",
+    "generated_sha256": "e8926c2555184947d6b9ffe2444f4eb4eaa376249305b79d4eefde29d50d964c",
+    "restored_sha256": "acd5aa81ba316ae8abb5a19d19cc1802bf990f42c7e0ad3ab73abea91b7397a3",
+    "existing_capability_source_unchanged": true
+  },
+  "dependency_symlink": {
+    "path": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/packages/screenpipe-mcp/node_modules",
+    "target": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/node_modules",
+    "action": "只 unlink 本会话创建的软链，目标依赖目录保留"
+  }
+}

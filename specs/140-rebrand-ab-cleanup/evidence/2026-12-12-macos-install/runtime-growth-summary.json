@@ -1,0 +1,86 @@
+{
+  "recorded_at": "2026-12-12T09:00:19.539634+00:00",
+  "window_sha256": "9574dcbfeec5d0ba44e636d5da2d537094bbbda4e5896248765a352ded264a51",
+  "started_at": "2026-12-12T08:54:06.379338+00:00",
+  "ended_at": "2026-12-12T08:56:06.648353+00:00",
+  "sample_count": 13,
+  "pid": 39966,
+  "frames_db_written": [
+    88,
+    90,
+    90,
+    90,
+    95,
+    99,
+    102,
+    102,
+    103,
+    112,
+    115,
+    119,
+    120
+  ],
+  "positive_growth_transitions": 9,
+  "persisted_frames_delta": 32,
+  "checks": {
+    "runner_exit_zero": true,
+    "runner_passed": true,
+    "thirteen_samples": true,
+    "same_pid": true,
+    "counter_monotonic": true,
+    "at_least_two_growth_transitions": true,
+    "utc_parsed_timestamp_advanced": true,
+    "healthy_ready": true,
+    "capture_intended_and_running": true,
+    "writer_healthy": true,
+    "writer_counters_zero": true,
+    "reported_frames_dropped_and_pipeline_stalls_zero": true
+  },
+  "silent_loss": {
+    "samples": [
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "maximum": 1,
+    "nonzero_samples": [
+      {
+        "index_1_based": 4,
+        "at": "2026-12-12T08:54:37.391961+00:00",
+        "value": 1
+      }
+    ],
+    "final": 0,
+    "interpretation": "生命周期累计计数的残差，本批一次为 1、下一采样归零；不能据此断言真实丢帧或全程零损失。源码为独立 relaxed 读取后计算残差，不能把它当原子窗口统计。"
+  },
+  "timestamp_first": "2026-12-12T16:54:02+08:00",
+  "timestamp_last": "2026-12-12T16:56:01+08:00",
+  "offsets_seconds": [
+    28800.0
+  ],
+  "resources": {
+    "cpu_percent": {
+      "min": 7.5,
+      "max": 63.9
+    },
+    "rss_kib": {
+      "min": 2079856,
+      "max": 2494944
+    }
+  },
+  "limits": [
+    "有界真实桌面采集；证据仅允许列出的健康元数据，无录制正文。",
+    "原脚本时间戳为字符串比较；此处独立按 ISO 时区解析复核本批端点，同偏移批次不证明跨偏移正确性。",
+    "未单独采集 frames_dropped_timeout/error。健康计数与进程资源采样不证明单 writer、无 token 等待、无性能回归或故障恢复。"
+  ]
+}

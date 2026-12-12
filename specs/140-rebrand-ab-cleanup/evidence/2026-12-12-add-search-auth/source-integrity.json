@@ -1,0 +1,16 @@
+{
+  "at": "2026-12-12T11:53:26.053896+00:00",
+  "source_head": "eae5b244611cbeb3e9cd2803a3f9391a6bca9990",
+  "source_sha256": "144fc5beea1d14d12b44139d14a269bb4fb46f0b2b4ff2131deedefeab271a61",
+  "patch_sha256": "e8bfe6fc0d14346b35eea8ff0309ac81c928ef96c75fe4d030997143a78d995c",
+  "only_one_test_added": true,
+  "production_and_existing_tests_unchanged": true,
+  "mapping_and_report_unchanged": true,
+  "Cargo_lock_unchanged": true,
+  "format_check_exit": 0,
+  "toolchain": {
+    "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+    "cargo": "cargo 1.98.0 (797e8a9bc 2026-08-05)"
+  },
+  "scope": "只新增既有映射文件内的一项集成测试，不变更产品代码或覆盖清单；初始独立目标只编译收集，未执行。"
+}

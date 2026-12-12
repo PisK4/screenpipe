@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "passed": true,
+  "head_before_commit": "7a9b0e4e86a1ad73db1f2e17b88c68d892267e14",
+  "profile_root": "/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/tmp/rb140-shared-synthetic-profile",
+  "sources": {
+    "apps/screenpipe-app-tauri/src-tauri/src/store.rs": "eac25216dc411ac3fbfd7397d5537b146de4e7a019935bdc3facfd1f80e7e0f3",
+    "apps/screenpipe-app-tauri/src-tauri/src/store/synthetic_profile_tests.rs": "9e345e2438e90b479bdc5cfdb5cc901163fc2dcc4eb6429b8f6951e7cadfbe20",
+    "apps/screenpipe-app-tauri/lib/workflows/synthetic-profile-storage.test.ts": "646cc82c5aa4067024581164e435c53874aa203f30755e559d33b406e678d7a6"
+  },
+  "native_binary_sha256": "8548d16d12002c4612bba1600aa7375c3f51af2718490d443d7590c9fd26ca9f",
+  "stage_order": [
+    "native seed",
+    "workflow shared",
+    "native verify"
+  ],
+  "unique_tests": {
+    "native": 2,
+    "workflow": 1
+  },
+  "standalone_and_previous_revisions_are_not_additional_tests": true,
+  "protected_native_files_during_workflow": 7,
+  "workflow_files_protected_during_native_verify": 4,
+  "recording_frame_id": 1,
+  "synthetic_execution_records": 2,
+  "T020_T021": "未勾选；仅本合成档案切片通过",
+  "limits": [
+    "原生使用 MockRuntime；workflow 只替换 plugin-fs IPC，产品序列化／备份／读写未替换。",
+    "同根布局由测试映射，不代表生产 settings 与 AppLocalData 同根或真实 App IPC。",
+    "录制记录经 DatabaseManager 写入；不是 HTTP 或真实设备采集，媒体只是占位字节。",
+    "profile.json 没有原生产品 reader；原生阶段只保护其原字节。",
+    "编译及 prebuild 走官方队列，不在执行沙箱内；没有逐项验证全部沙箱规则或请求尝试审计。",
+    "不证明代码撤回后运行、三平台、完整故障／认证矩阵或两次重启增长验收。"
+  ],
+  "orchestration_deviations": [
+    "两次 Bun 沙箱入口均在测试收集前无法解析 picocolors；保留 exit 1，未改产品测试或放宽沙箱。",
+    "同沙箱 require.resolve 探针在 Bun／Node 均成功；Node 直接启动 Vitest 通过，不据此断言 Bun 根因。",
+    "schema 与 HEAD JSON 全等的清理断言失败，任何写入前停止；核对仅同步既有 main.json 的 LM Studio URL 后还原。",
+    "MCP 依赖复用软链未命中目录忽略规则；预构建结束后只 unlink 该会话软链，未安装依赖。"
+  ]
+}

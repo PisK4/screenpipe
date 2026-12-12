@@ -1,0 +1,23 @@
+{
+  "started_at": "2026-12-12T10:54:44.941197+00:00",
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance",
+  "argv": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "-p",
+    "screenpipe-core",
+    "--lib",
+    "pipes::tests::synthetic_pipe_",
+    "--",
+    "--list"
+  ],
+  "wrapper_env": "unset",
+  "target": "worktree/target",
+  "cargo": "cargo 1.98.0 (797e8a9bc 2026-08-05)",
+  "rustc": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+  "ended_at": "2026-12-12T10:55:21.305710+00:00",
+  "exit_code": 0,
+  "log_sha256": "0f1a7b4502ce665f0c5cc88527b548d03b0b15eb40c6745da169e4770e96f1bf"
+}

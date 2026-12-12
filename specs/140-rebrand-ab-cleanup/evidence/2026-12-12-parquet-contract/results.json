@@ -1,0 +1,58 @@
+{
+  "head": "cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8",
+  "execution_cwd": "/private/tmp/rb-t020-parquet-7578uj12",
+  "binary": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/target/debug/deps/workflow_catalog_contract_test-4c900098c85692c4",
+  "binary_sha256": "9d660265088cc8c6774750eca224a8a8f75445c3142eb460cbc77cd774867ea1",
+  "environment": {
+    "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+    "HOME": "/private/tmp/rb-t020-parquet-7578uj12/home",
+    "TMPDIR": "/private/tmp/rb-t020-parquet-7578uj12/tmp",
+    "XDG_CONFIG_HOME": "/private/tmp/rb-t020-parquet-7578uj12/xdg-config",
+    "XDG_CACHE_HOME": "/private/tmp/rb-t020-parquet-7578uj12/xdg-cache",
+    "XDG_DATA_HOME": "/private/tmp/rb-t020-parquet-7578uj12/xdg-data",
+    "RUST_BACKTRACE": "1"
+  },
+  "commands": [
+    {
+      "stage": "sandbox-list",
+      "argv": [
+        "/usr/bin/sandbox-exec",
+        "-f",
+        "/private/tmp/rb-t020-parquet-7578uj12/tests.sb",
+        "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/target/debug/deps/workflow_catalog_contract_test-4c900098c85692c4",
+        "workflow_catalog_retains_automation_evidence_after_parquet_migration",
+        "--exact",
+        "--list"
+      ],
+      "started_at": "2026-12-12T08:09:14.448139+00:00",
+      "ended_at": "2026-12-12T08:09:14.473303+00:00",
+      "exit_code": 0,
+      "log": "sandbox-list.log",
+      "log_sha256": "c82987fcfb2e004b2a7744a417f733604a49de9089e5d32fd36ce360755b06fe",
+      "collected": [
+        "workflow_catalog_retains_automation_evidence_after_parquet_migration: test"
+      ],
+      "verified": true
+    },
+    {
+      "stage": "sandbox-run",
+      "argv": [
+        "/usr/bin/sandbox-exec",
+        "-f",
+        "/private/tmp/rb-t020-parquet-7578uj12/tests.sb",
+        "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/target/debug/deps/workflow_catalog_contract_test-4c900098c85692c4",
+        "workflow_catalog_retains_automation_evidence_after_parquet_migration",
+        "--exact",
+        "--nocapture"
+      ],
+      "started_at": "2026-12-12T08:09:14.473490+00:00",
+      "ended_at": "2026-12-12T08:09:14.873871+00:00",
+      "exit_code": 0,
+      "log": "sandbox-run.log",
+      "log_sha256": "b0ac7c0b92b1b32654a7140b6be55ec7948d0055d38d518560cd93f037835d22",
+      "verified": true
+    }
+  ],
+  "passed": true,
+  "binary_unchanged": true
+}

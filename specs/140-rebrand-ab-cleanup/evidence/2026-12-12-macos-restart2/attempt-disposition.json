@@ -1,0 +1,119 @@
+{
+  "derived_from_original_files": true,
+  "original_live_exit_code": 1,
+  "original_failure": "persistent_growth_not_verified",
+  "configured_growth_seconds": 90,
+  "sequence_round": 2,
+  "restarts_in_this_command": 1,
+  "old_pid": 94841,
+  "new_pid": 8390,
+  "raw_result_sha256": "f2556899234a28b73a890365e9a73d6ad102a3954c36c4916591cbb7ee1837f4",
+  "successful_ready_reads_saved": 12,
+  "old_process_reads": 2,
+  "new_process_growth_samples": 9,
+  "separate_final_read": 1,
+  "window_sample_boundary": "新 PID 的首次 ready 返回为增长基线；随后 8 个 ready 返回属于固定 observe_growth 循环；finally 的最后一次 ready 单列，不补入原窗口。",
+  "growth_window": {
+    "started_at": "2026-12-12T09:43:19.665357+00:00",
+    "last_sample_at": "2026-12-12T09:44:43.769697+00:00",
+    "frames_db_written": [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "positive_growth_transitions": 0,
+    "counter_criterion_passed": false,
+    "baseline_timestamp": null,
+    "last_sample_timestamp": "2026-12-12T17:44:22+08:00",
+    "baseline_timestamp_parseable": false,
+    "timestamp_criterion_passed": false,
+    "later_timestamp_progression_observed": true,
+    "capture_attempts": [
+      1,
+      2,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      4
+    ],
+    "dedup_skips": [
+      0,
+      2,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      4
+    ],
+    "silent_loss": [
+      1,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "frames_dropped_all_zero": true,
+    "pipeline_stall_count_all_zero": true,
+    "capture_running_and_intended_all_true": true,
+    "healthy_ready_all_samples": true,
+    "writer_degraded_or_stalled_any": false
+  },
+  "source_head": "cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8",
+  "source_sha256": {
+    "crates/screenpipe-screen/src/metrics.rs": "c415b4a6a98d3c210ae1ef185d9a7caa3d94867b0b85d80b5e229ae98a739111",
+    "crates/screenpipe-engine/src/routes/health.rs": "9d3afd2b745245f1f740dd740b93d988acaebc1038960c2a1432df3ab4d38dcc",
+    "crates/screenpipe-engine/src/event_driven_capture.rs": "939e76dbff2ca2f6ec9600b19d5c12bebb9cb0eb76d16abec174b31fb155a4b1"
+  },
+  "source_semantics": [
+    {
+      "reference": "crates/screenpipe-screen/src/metrics.rs:497-516",
+      "observation": "record_dedup_skip 更新进程内 last_db_write_ts 并增加 dedup_skips，不增加 frames_db_written；不能据此断言更新了数据库行时间戳。"
+    },
+    {
+      "reference": "crates/screenpipe-screen/src/metrics.rs:539-556",
+      "observation": "record_db_write 增加实际持久写入计数。"
+    },
+    {
+      "reference": "crates/screenpipe-engine/src/routes/health.rs:520-528",
+      "observation": "对外 last_frame_timestamp 从 last_db_write_ts 转换，去重也可使其推进。"
+    },
+    {
+      "reference": "crates/screenpipe-engine/src/event_driven_capture.rs:1002-1014",
+      "observation": "非损坏跳过分支记录 dedup，而非 record_persisted_capture。"
+    },
+    {
+      "reference": "restart_acceptance.py:62-79",
+      "observation": "复合判据要求至少两次正向增长及首尾时间戳均有效且推进；本轮两部分均未满足。"
+    }
+  ],
+  "interpretation": "新进程窗口的采集终态按计数表现为去重，与捕获内容未变化一致；不证明用户实际屏幕静止或去重正确性，也不据 healthy 断言写入已通过。第一轮缺失样本的原因不由本轮推断。",
+  "cleanup": {
+    "quit_dialog_cancel": "not_ready",
+    "force_termination_used": false,
+    "settings_written": false,
+    "third_restart_performed": false,
+    "backup_retained": true
+  },
+  "limits": [
+    "单轮入口仅补原序列第二次重启；没有重跑原两轮命令或修改90秒判据。",
+    "持久帧0不单独证明 writer 故障；但本窗口没有新增持久写入证据。",
+    "没有追加只读增长窗口来改判本轮；原件及第一轮失败保持不变。",
+    "音频 disabled；不覆盖音频采集恢复、查询、完整故障认证矩阵、完整档案升级／撤回或 Windows／Linux。",
+    "两次真实进程重启及自动采集恢复均已观测；两次原90秒增长断言均未通过，不能宣称两次完整验收通过。"
+  ]
+}

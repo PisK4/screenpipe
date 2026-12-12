@@ -1,0 +1,87 @@
+{
+  "source_head": "cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8",
+  "prior_evidence_commit": "fd64b17dd",
+  "evidence_branch": "fix/rebrand-ab-acceptance",
+  "platform": "macOS arm64",
+  "temporary_root": "/private/tmp/rb140-restart2-20261212-5yksc7tz",
+  "expected_executable_sha256": "4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b",
+  "live_command": {
+    "argv": [
+      "/opt/homebrew/opt/python@3.14/bin/python3.14",
+      "-I",
+      "/private/tmp/rb140-restart2-20261212-5yksc7tz/run_single_restart.py",
+      "--run-one-restart"
+    ],
+    "cwd": "/private/tmp",
+    "exit_code": 1,
+    "started_at": "2026-12-12T09:43:10.209559+00:00",
+    "finished_at": "2026-12-12T09:44:50.454850+00:00"
+  },
+  "outcomes": {
+    "synthetic_safety_tests": {
+      "legacy": 11,
+      "base_adapter": 5,
+      "single_round_and_retention": 3,
+      "all_passed": true,
+      "product_test_count": 0
+    },
+    "single_remaining_restart": {
+      "old_pid": 94841,
+      "new_pid": 8390,
+      "old_pid_gone": true,
+      "capture_automatically_restored": true,
+      "growth_passed": false,
+      "saved_growth_samples": 9,
+      "positive_growth_transitions": 0,
+      "baseline_timestamp": null
+    },
+    "combined_sequence": "39966→94841→8390：两个真实正常退出重开均自动恢复采集；A原增长失败且异常丢样、B原增长失败并完整留样；不合并判为通过。",
+    "algorithm_changed": false,
+    "growth_seconds": 90,
+    "settings_written": false,
+    "force_termination_used": false,
+    "additional_restarts": 0,
+    "installed_executable_unchanged": true,
+    "existing_backup_retained": true,
+    "T020": "incomplete",
+    "T021": "incomplete"
+  },
+  "privacy_review": {
+    "read_only_metadata_allowlist": true,
+    "captured_content_or_credentials_read": false,
+    "model_calls": false,
+    "common_secret_pattern_findings": [],
+    "scan_not_a_comprehensive_security_audit": true
+  },
+  "archive_sha256": {
+    ".gitattributes": "a451e7f9421e303536301ef6428a4c428ca1b285970fcbf6ce419b4d581c9d53",
+    "algorithm-integrity.json": "13e7138d4d3054bf86a253f43d35ddacdb71a567dcf777563a33ab7938f88111",
+    "attempt-disposition.json": "05828cbcdd0afd0439b29a992ce6b5f3ce0cbc54b081ddf48f2db6f72b33e67e",
+    "intent.json": "db7ae666642e007e63ecc8b26fe6e09a98574b7274eae75abbd7dfc41eb557b2",
+    "live-command-intent.json": "42078bdf94d5c8643163182c532a56d26c0807328782dacfc519fa25acc319b2",
+    "live-command-result.json": "d692ba41d7b4c0a0578e2632caf93ffe5ee951c12aea880bc32ad575fe745c53",
+    "live-command.log": "36c856a6124a59bec84f0a70cbf42025eee0c519b7e0f55f2c064cb313bbbe79",
+    "observe_runtime.py": "a604c93286e61414413ffa10577a7d2f8e06ca5b8e57c1b1d86b41e0519b63a6",
+    "post-attempt-readonly-state.json": "7fda52ffa2471d94b1bcb57d264e447b089a0dc366829104c99ac3ad16b6967f",
+    "restart_acceptance.py": "ee8b0f9bbfc3303e284a1f6d9753868f74aecbda3be8d720290bf84da624dd79",
+    "run_current_restarts.py": "f76f7c6e68d4b1df6061b2aed33ed79f39e97c7f23373bd7390df44c900a1603",
+    "run_single_restart.py": "485d9c1009e7e6d0083e31754250189713cd31f93c98e41dc502f6745336b989",
+    "single-restart-results.json": "f2556899234a28b73a890365e9a73d6ad102a3954c36c4916591cbb7ee1837f4",
+    "synthetic-safety-results.json": "054bb9b37661d8cf2facb89fd0c61e5b1ac049474a1ec1d2c4891d26f83b3bb0",
+    "test_current_restarts.log": "c539844b5938d5d21be26cb90edfe93b8245dce80331b497a2b172b656b19940",
+    "test_current_restarts.py": "0e8a84b01efa4bbf0180d9ae3cfece6e8e7d0495652d6ef03d3184ae6cb8dd2c",
+    "test_restart_acceptance.log": "6dfa1fe8e4bcd67bc71fe298c1851ebab5f16d44e2a7f2580e56fdafecdae8c9",
+    "test_restart_acceptance.py": "22206e85007f40ce15b5e24f364ca4fc583d24e8887a84cf98c5a70d8171927a",
+    "test_single_restart.log": "30900d6fc56cda4ac383e5b8b8bc42cd828ad4cfc3e67656130cb537c08d9f63",
+    "test_single_restart.py": "a0d77181c561c41a8ba8fc19efcaf4224f5cd59902b38fa9589f4a31fdcbebc6"
+  },
+  "limits": [
+    "单轮入口仅补原序列第二次重启；没有重跑原两轮命令或修改90秒判据。",
+    "持久帧0不单独证明 writer 故障；但本窗口没有新增持久写入证据。",
+    "没有追加只读增长窗口来改判本轮；原件及第一轮失败保持不变。",
+    "音频 disabled；不覆盖音频采集恢复、查询、完整故障认证矩阵、完整档案升级／撤回或 Windows／Linux。",
+    "两次真实进程重启及自动采集恢复均已观测；两次原90秒增长断言均未通过，不能宣称两次完整验收通过。",
+    "本批不重写前批文件，不推进官方安装收据 launching，不删除备份，不合并到 Master、不 push 或发布。",
+    "源码语义以记录HEAD下文件哈希为锚；仅静态核对，未执行新产品测试或构建。"
+  ]
+}

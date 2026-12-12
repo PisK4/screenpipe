@@ -1,0 +1,16 @@
+{
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+install-local-locale/apps/screenpipe-app-tauri",
+  "argv": [
+    "/Users/pis/.bun/bin/bun",
+    "--no-env-file",
+    "test",
+    "scripts/install-local-macos.test.ts"
+  ],
+  "environment_overrides": {
+    "TZ": "Asia/Shanghai"
+  },
+  "at": "2026-12-12T08:39:16.411425+00:00",
+  "exit_code": 1,
+  "log_sha256": "98fc9b91fc0b49dedd7dc4f8061ea4483ff494d4bf7d0df4a65c440b62e878dd",
+  "implementation": "复用既有 Date.parse 的最小提取，尚未修复"
+}

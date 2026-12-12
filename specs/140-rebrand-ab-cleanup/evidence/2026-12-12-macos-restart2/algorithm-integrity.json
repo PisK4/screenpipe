@@ -1,0 +1,16 @@
+{
+  "fixed_legacy_source_unchanged": true,
+  "fixed_legacy_sha256": "ee8b0f9bbfc3303e284a1f6d9753868f74aecbda3be8d720290bf84da624dd79",
+  "unchanged_algorithm_source_segment_sha256": {
+    "recording": "6b2db232546aacaa5e7f8bc7277ec6d67c7f7ee79d00e02df57c44ae02f74ba1",
+    "wait_for_exit": "51c7ceb4c1fe06764171e98eb59f87078c83385937317880188fea7c816500c8",
+    "observe_growth": "2145fcd1f2b584eaa856eb1687d4ef1b951215d13cc69168bff84ce60f073ec2",
+    "restart_once": "10c389634872c5abf3d65b70710895802849ae3daec130b8648077267af9b23b"
+  },
+  "single_adapter_sha256": "485d9c1009e7e6d0083e31754250189713cd31f93c98e41dc502f6745336b989",
+  "changes": "新增显式单轮入口；只包装 ready 的成功返回值，追加样本并原子保存结果，随后原样返回；失败时不改写旧函数或90秒判据。",
+  "limits": [
+    "包装层只保存 ready 成功返回的样本；ready 在形成完整样本前抛错时不会制造半样本。",
+    "两次重启只证明实测各自行为，不自动关闭第一轮增长复合断言或 T020／T021。"
+  ]
+}

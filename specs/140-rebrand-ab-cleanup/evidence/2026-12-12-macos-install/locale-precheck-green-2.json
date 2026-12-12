@@ -1,0 +1,16 @@
+{
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+install-local-locale/apps/screenpipe-app-tauri",
+  "argv": [
+    "/Users/pis/.bun/bin/bun",
+    "--no-env-file",
+    "scripts/install-local-macos.ts",
+    "--check"
+  ],
+  "environment_overrides": {
+    "TZ": "Asia/Shanghai",
+    "PATH_toolchain": "1.98.0-aarch64-apple-darwin"
+  },
+  "at": "2026-12-12T08:40:41.857461+00:00",
+  "exit_code": 0,
+  "log_sha256": "7ccf02231461a1a7e2f6b815ea610da5fce1591f1104b14dfa2283ae70d8f5a4"
+}

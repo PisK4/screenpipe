@@ -1,0 +1,17 @@
+{
+  "at": "2026-12-12T10:54:28.535074+00:00",
+  "purpose": "T021 合成 Pipe 配置经过实际产品保存与管理器重开，补 schedule/connections/run_in 等字段保真及坏配置不覆盖；不替代完整档案验收。",
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance",
+  "head": "a88705bdf85b129cb0bfee8a88acbcf68a2a3820",
+  "source": "crates/screenpipe-core/src/pipes/mod.rs",
+  "source_sha256": "41f1e00dbd4f2fc72b4da57e7f7e31df4da253eabc3b33ba057c45ea2331a66e",
+  "test_filter": "pipes::tests::synthetic_pipe_",
+  "cargo_mode": "offline_locked_worktree_local_target",
+  "runtime_isolation": "执行测试前会重定向 HOME/TMPDIR/XDG/PI 配置并拒绝网络；Cargo 收集阶段不执行用例。",
+  "limits": [
+    "不启动 App、调度器、执行器、模型、连接服务或真实端口",
+    "不读取真实录制、凭据、Keychain 或第三方配置",
+    "不复用主 checkout target、不启动 sccache、不改锁文件",
+    "T020/T021 保持未完成，不合并、push 或发布"
+  ]
+}

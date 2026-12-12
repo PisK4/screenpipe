@@ -1,6 +1,14 @@
 # Acceptance：Rebrand A＋B
 
+## 当前状态（2026-12-12）
+
+主体实现已交付，T020／T021 整体验收仍未完成。2026-12-12 本机签名构建、原子替换、冷启动及两次真实重启后的自动采集恢复已有记录；两次原 90 秒增长断言均失败，独立写入窗口通过不改写失败。安装器 locale 修复和本验收分支尚未合入 `Master`，历史安装收据仍 launching。最新实机原件见下方同日安装与两批重启章节，上一批实机证据提交为 `28d6022b0`。后续同一合成档案的 seed → workflow → verify 已通过，见同档案小节；不代替完整 App 或代码撤回后运行验收。
+
+当前状态与下一步分别见 [spec](spec.md#当前状态与收口边界2026-12-12) 与 [plan](plan.md#当前收口顺序2026-12-12)。本次只同步已有 SDD 的过期状态与收口顺序，不新增需求、放宽验收、修改任务勾选或原始证据，也不操作 App、合并、push 或发布。
+
 ## 状态与版本
+
+以下为 2026-12-02 的历史快照；后续补证以上方当前状态及各批原始记录为准。
 
 - 规划日期：2026-12-01；最近证据整合：2026-12-02。
 - 工作分支：`feature/rebrand-ab-cleanup`；代码基线：`8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`；T021 纯解析／源码撤回复核的被测 HEAD：`8ae2a4a5ed93f4c00f1ce72d9c1306dbb6ec9977`；T020 后续 App 构建／no-capture 运行的被测 HEAD：`e3b6ec5fe6fc3d1afc3659b695311a13d0a910d2`。
@@ -758,6 +766,326 @@
 
 - **结论与未覆盖**：E2E 新构建 failed-before-compilation；完整合成档案产品读写／升级／撤回 not-run；两次真实采集恢复重启 blocked；队列 6 项与重启编排 11 项仅为各自合成测试。E1–E8、FR／SC 的既有开放边界不变，不新增完整矩阵通过，不勾 T020／T021，不代表 SDD140 最终交付。未重跑原生、ACP、MCP、跨平台、真实 Provider 或故障矩阵；未 push／发布。
 
+## T020：Parquet 迁移后的 workflow catalog 契约补证（2026-12-12，局部通过）
+
+- **范围与版本**：本次只补前述 `workflow_catalog_retains_automation_evidence_after_parquet_migration` 已收集、未执行的缺口，不恢复 141 的 deferred 项。被测主 checkout 为 `Master@cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8`，前后已跟踪源码无 diff，仅有既存未跟踪研究文件；未读取其正文或修改、暂存它。证据写入同一 HEAD 创建的独立 `fix/rebrand-ab-acceptance` worktree。macOS arm64，`cargo 1.98.0 (797e8a9bc 2026-08-05)`、`rustc 1.98.0 (88d9e12ae 2026-08-18)`。
+- **源码与 runner**：测试文件 SHA-256 `809fa6c61adf9b2a123009088539f786843023bda69c16e080a5882324c12fd7`，与 2026-12-02 Pipe／workflow 路由批次记录一致。新 worktree 没有 target，因此在主 checkout 走 Cargo 离线增量收集，不把来源不明的旧二进制直接当作当前版本证据。Cargo 选择 `target/debug/deps/workflow_catalog_contract_test-4c900098c85692c4`，SHA-256 `9d660265088cc8c6774750eca224a8a8f75445c3142eb460cbc77cd774867ea1`，沙箱执行前后未变。未安装依赖、改锁、启动或修复共享缓存；收集未触发本轮新编译。Cargo 输出含既有 `rust-objcopy` 找不到 `libLLVM.dylib` 及未使用代码等 warning，收集 exit 0；不将 warning 隐去，也未修无关问题。
+- **编译／收集与执行分离**：Cargo 收集在主 checkout、原有开发环境执行；测试体仅在新临时根 `/private/tmp/rb-t020-parquet-7578uj12/` 执行。执行环境通过显式环境字典清空继承变量，独立 HOME／TMPDIR／XDG 目录，只保留系统 PATH 和 `RUST_BACKTRACE=1`。沙箱拒绝全部网络、`/Users/pis` 文件读写（仅允许读取已固定哈希的测试二进制）、`/Library/Keychains` 与三项凭据服务 mach lookup。探针确认合成哨兵读取和回环 bind 均被拒绝，exit 0；这只验证该两项探针，不冒充逐条沙箱规则或请求尝试计数验收。未启动真实 App、采集、监听本地 API 端口、读取真实录制／凭据或调用模型。
+
+**实际命令与结果**（Cargo cwd 为主 checkout；沙箱 cwd 为上述临时根；执行时间为 2026-12-12 08:09:14 UTC）：
+
+```bash
+# 主 checkout；RUSTC_WRAPPER 等三项执行前均未设置，未改编译配置。
+env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER -u CARGO_TARGET_DIR \
+  PATH=/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH \
+  cargo test --offline --locked -p screenpipe-engine \
+  --test workflow_catalog_contract_test \
+  workflow_catalog_retains_automation_evidence_after_parquet_migration -- --exact --list
+
+# 以下两条由显式隔离环境启动；完整 argv／环境见归档 results.json。
+/usr/bin/sandbox-exec -f /private/tmp/rb-t020-parquet-7578uj12/tests.sb \
+  /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/target/debug/deps/workflow_catalog_contract_test-4c900098c85692c4 \
+  workflow_catalog_retains_automation_evidence_after_parquet_migration --exact --list
+/usr/bin/sandbox-exec -f /private/tmp/rb-t020-parquet-7578uj12/tests.sb \
+  /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/target/debug/deps/workflow_catalog_contract_test-4c900098c85692c4 \
+  workflow_catalog_retains_automation_evidence_after_parquet_migration --exact --nocapture
+```
+
+| 阶段 | 退出码 | 实际结果 |
+|---|---|---|
+| Cargo 精确收集 | 0 | 1 test，0 benchmarks，增量检查 0.76s |
+| 同一二进制沙箱精确收集 | 0 | 恰好 1 项，完整名称符合预期 |
+| 同一二进制沙箱精确执行 | 0 | 1 passed／0 failed／1 filtered out，0.38s |
+
+- **编排偏差保留**：首轮命令在 Cargo 命令之后用 zsh 只读变量 `status` 接收退出码，shell exit 1；未取得该轮 Cargo 退出码，不计通过。仅将变量改为 `rc` 后复跑收集并取得 exit 0；同路径收集日志被覆盖，归档只含第二轮日志，不声称保留了首轮原始输出。此错误未进入测试体执行，不是产品红测。
+- **关键断言**：合成 SQLite 数据迁移后为 `HybridParquetV1`，resident `accessibility_tree_json` 已清空，`verify_storage()` 通过；真实进程内 SCServer router 仍从 Parquet 提供预期 automation 节点、坐标和 capture identity。用例还覆盖已有本地认证、历史访问策略、帧身份不匹配、坏 catalog 503，以及发布失败后草稿可重试／拒绝写入不覆写。这是既有用例的首次补跑，不新增测试或产品代码；详情 pipe 请求仍仅断言响应体，不能由本次补跑宣称其 HTTP 200 契约已验收。
+
+**持久证据**：已将脱敏收据、原始测试日志和沙箱规则归档到 `evidence/2026-12-12-parquet-contract/`，不只依赖会被清理的临时根。`manifest.json` 记录 Cargo 命令、工具链、源码／锁文件哈希及其余归档校验值。首次暂存检查因原始日志行尾空格／末尾空行 exit 2，未创建提交；保留日志字节与哈希，仅在本批目录的 `.gitattributes` 为 `*.log` 关闭这两类空白检查，不影响其他目录或源码。
+
+| 归档文件 | SHA-256 |
+|---|---|
+| `manifest.json` | `992caa48b4974f7c1914e3467298b67e02a1e39ec7b763b9a81104adcd759905` |
+| `results.json` | `2d4a9ffb4f0145a92cf3fed223bc27d4380a49455ef454e5e204e4d7b1f88fd0` |
+| `cargo-list.log` | `3f39208b23dae79e34ace8b5221950e7779bd2ceb4e5c3e1cda8d4bd42ab6984` |
+| `sandbox-list.log` | `c82987fcfb2e004b2a7744a417f733604a49de9089e5d32fd36ce360755b06fe` |
+| `sandbox-run.log` | `b0ac7c0b92b1b32654a7140b6be55ec7948d0055d38d518560cd93f037835d22` |
+| `probe.json` | `31b08dad9c92f4741ace856f2af7dd996466fd4600403beb88286fa64ea65dd2` |
+| `tests.sb` | `e9a6d588ff291c9ef7d4876970179a99aa88ac4f45a07f28358392b9eeded2c7` |
+
+- **结论与下一步**：本批只补 FR-010／SC-006 的合成存储与路由局部证据，不与其他批次相加为整体验收；T020／T021 均保持 `[ ]`。未改生产源码、测试、覆盖映射或生成报告，未跑官方 Tauri 构建／绑定／安装或操纵已安装 App。MCP 仍缺独立包所需 SDK／runner，未安装或重试，历史 blocked 事实保留。持续采集写入／查询、两次真实采集恢复重启、writer／资源／token 观测、完整故障／跨接口认证矩阵、完整合成档案升级／撤回及 Windows／Linux 原生仍未关闭；真实 App／录制／安装须另获具体授权并协调原生队列。未合并、push 或发布。
+
+## T020：本机签名安装、持续写入窗口与 MCP 认证补证（2026-12-12，局部通过）
+
+### 授权、来源与隐私边界
+
+- 用户明确授权本机编译安装 App 并进行验收；遇到 MCP 缺包后，另行选择补齐锁定依赖：先离线缓存，缺时下载锁文件指定包，保持 `--frozen-lockfile --ignore-scripts`。本批不是发布，不恢复 141 的 deferred 项，不授权合并或 push。
+- 构建及 MCP 被测源码均为主 checkout 的 `Master@cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8`。`fix/rebrand-ab-acceptance` 在产品代码上与该 HEAD 无差异，只承载验收记录。构建使用原版安装器，SHA-256 为 `a699ed4fc0158e0cae77c2a1a65e20f0d932a7a506e23c50dc172934942a150e`；后述 `34678238ec4bdf99fb656813ef13e3f1922697dd` 只修改外部 Bun 安装脚本、测试和安装文档，不在此次 App 构建中，也未用于重跑完整安装。
+- 平台为 macOS arm64，Bun 1.4.5；MCP 使用已有包级 Node v24.19.0／Vitest 4.0.18。原生构建只走 `app:install:local` → 官方 `tauri:build` → machine-wide native build queue，未裸跑 Tauri／Cargo 或另起编译链；事前与并行会话核实无 App／原生构建时段冲突。
+- App 在真实用户桌面执行已授权采集，不是 no-capture 或合成档案测试。验收只读取允许列出的 `/health`、`/install-state`、进程／签名身份、帧计数与 CPU／RSS 元数据；不读取或归档录制正文、数据库行、真实 API key、OAuth token 或 Keychain 内容，不调用模型。签名身份检查通过官方脚本完成，不提取签名私钥。MCP 使用临时 HOME／TMPDIR／XDG、显式清空的继承环境、合成 key 和 `127.0.0.1` 随机端口；未使用系统沙箱或网络抓包，不能据用例结构宣称系统级零外发。
+
+### 官方安装与安装器缺陷
+
+App 目录为 `/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri`，原始收据根为 `/private/tmp/rb140-app-install-20261212-o0d817kj/`。安装／预检的 PATH 含既有 Rust 1.98 工具链，不升级工具链。
+
+| 阶段／实际命令 | 退出码与结果 | 归档收据／日志 |
+|---|---|---|
+| `bun --no-env-file run app:install:local --check` | 0；原 App 未运行，两标准端口无 listener，选择 `not_running` 冷启动路径 | `install-precheck.json`／`.log`、`before-metadata.json` |
+| 第一次 `bun --no-env-file run app:install:local` | 1；前置 MCP 打包找不到 `@modelcontextprotocol/sdk`，未进入 Rust 编译或替换已安装 App，队列释放 | `install-result.json`、`install.log` |
+| MCP 包目录：`bun --no-env-file install --frozen-lockfile --ignore-scripts --cache-dir /Users/pis/.bun/install/cache --offline` | 1；`zod` 不在离线缓存 | `mcp-deps-results.json`、`mcp-deps-offline.log` |
+| 同目录、同命令去掉 `--offline` | 0；安装 1 个包，未运行依赖安装脚本，`bun.lock`／`package.json` 前后 SHA-256 完全相同；包级 `node_modules` 被忽略 | `mcp-deps-results.json`、`mcp-deps-locked-online.log` |
+| 第二次 `bun --no-env-file run app:install:local` | 1；签名构建、原子交换与冷启动已完成，但安装器最后的进程启动时间交叉核验失败，不能把命令整体改记 exit 0 | `install-2-result.json`、`install-2.log`、`after-install-2-metadata.json` |
+| 安装后原版 `bun --no-env-file run app:install:local --check` | 1；复现“进程启动时间与交接记录不一致” | `post-install-precheck-red.json`／`.log` |
+
+- 第二次构建复用已校验 MCP 产物 `2581a8c7ffeb`，Rust `debug-dev` 编译完成，使用 Fenri Local 签名；官方队列持有约 2 分 4 秒后释放。日志中的既有 warnings、`rust-objcopy` 去调试信息失败及“无公证凭据，跳过 notarization”均保留，不冒充公开发布／公证或第三方分发权利验收通过。
+- 新实例 PID `39966` 同时持有 3030／11435，`/install-state` 与 `/health` 均 HTTP 200：采集意图与运行均为 true，`search_only=false`，`startup.phase=ready`、`status=healthy`、`frame_status=ok`。已安装主程序 SHA-256 为 `4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b`，运行观测前后未变。
+- 失败定位：原版 `ps -o lstart=` 为 `六 12月/12 16:29:30 2026`；Rust 交接身份 `started=1797064170113031` 微秒，即同一进程的 `08:29:30.113031Z`。固定 `LC_ALL=C`、`TZ=UTC` 时同一 PID 返回 `Sat Dec 12 08:29:30 2026`。不是 App 启动失败，而是安装器把不可解析的本地化日期误报为身份时间不一致。
+- 安装收据仍为 `mode=not_running`、`stage=launching`、`backupRemoved=false`；备份 `/Applications/.screenpipe-local-install.5xg7N2/screenpipe.app` 保留，未手改收据、删备份、强杀、自动回滚或再整包重装。后续健康与写入观测不追溯把官方安装状态机改记为 `startup_verified`／`capture_verified`。
+- 原生构建只产生 `src-tauri/gen/schemas/capabilities.json` 的生成差异（多一项 LM Studio deep link），已保存精确 `generated-capabilities.diff` 后仅还原此生成噪声；主 checkout 已跟踪源码回到无 diff，既存未跟踪研究文件未动。
+
+### 安装器 locale 修复：先红后绿
+
+独立分支 `fix/install-local-locale`、提交 `34678238ec4bdf99fb656813ef13e3f1922697dd`，仅三个文件：`scripts/install-local-macos.ts`、对应测试、`docs/macos-dev-builds.md`。只对获取启动时间的 `ps` 子进程固定 `LC_ALL=C`／`TZ=UTC`，严格按字段解析为 UTC；分别报告无法解析和真实时间不匹配，保留 PID／CDHash／UID／可执行路径／原数据根与小于 1000ms 的启动时间校验。
+
+| 实际命令／环境 | 退出码与非零执行数 | 证据 |
+|---|---|---|
+| 修复 worktree 的 App 目录，`TZ=Asia/Shanghai bun --no-env-file test scripts/install-local-macos.test.ts`；先只提取旧 `Date.parse` 实现 | 1；19 passed／2 failed，分别复现宿主时区解释错误和真实中文 `ps` 输出不可解析 | `locale-tests-red.json`／`.log` |
+| 相同命令，应用严格解析与子进程环境修复后 | 0；21 passed／0 failed，含真实中文／非 UTC 宿主环境下的 `ps` 回归；未改变父进程环境 | `locale-tests-green.json`／`.log` |
+| 只读复用主 checkout 已有 TypeScript 和 `@types`，`tsc --noEmit --strict --skipLibCheck --moduleResolution bundler --module esnext --target esnext --types bun --typeRoots <主 checkout App>/node_modules/@types scripts/install-local-macos.ts scripts/install-local-macos.test.ts` | 0；完整可执行路径与 argv 见收据，无新增依赖 | `locale-typecheck.json`／`.log` |
+| 修复 worktree：`TZ=Asia/Shanghai bun --no-env-file scripts/install-local-macos.ts --check` | 首次 1，PATH 缺 `cargo`，不是 locale 回归；按此前安装环境加入既有 Rust 1.98 `bin` 后 0，确认 PID 39966、原数据目录、交接能力及签名，选择 `recording` 路径 | `locale-precheck-green.json`／`.log`、`locale-precheck-green-2.json`／`.log` |
+
+此修复只读预检通过，未用修复版再次执行完整构建／替换；不改变已安装 App 二进制来源。修复差异与三个源码 SHA-256 均在 `locale-fix.diff`、`locale-fix-sources.json` 留存。
+
+### MCP：原缺依赖阻塞项补跑，六个参数化分支通过
+
+cwd 为主 checkout 的 `packages/screenpipe-mcp`。显式 Node 路径为 `/Users/pis/.nvm/versions/node/v24.19.0/bin/node`，runner 为包级 `node_modules/vitest/vitest.mjs`，没有使用会隐式安装依赖的 `bun x`。精确命令如下，完整环境与绝对路径见 `mcp-auth-results.json`：
+
+```bash
+node node_modules/vitest/vitest.mjs list src/http-server.test.ts \
+  -t "authenticates upstream independently of the MCP bearer" --json
+node node_modules/vitest/vitest.mjs run src/http-server.test.ts \
+  -t "authenticates upstream independently of the MCP bearer" \
+  --reporter=verbose --reporter=json --outputFile=<证据根>/mcp-auth-report.json
+```
+
+两条测试命令均 exit 0，先精确收集 6 项，随后 **6 passed／0 failed／27 skipped**；未运行该文件其他用例或整包测试，没有重建 MCP `dist/`。
+
+| 参数化分支 | 断言及结果 |
+|---|---|
+| `local-only ignores generic` | generic key 不代替 local key，合成上游拒绝 403；passed |
+| `local-only accepts explicit key` | 显式 local key 成功，合成检索结果符合预期；passed |
+| `local API key` | local key 优先于 generic key，成功；passed |
+| `API key fallback` | 非 local-only 且没有 local key 时使用 generic key，成功；passed |
+| `missing upstream key` | 缺上游 key，调用拒绝为 `HTTP error: 403`；passed |
+| `invalid upstream key` | 错误上游 key，调用拒绝为 `HTTP error: 403`；passed |
+
+每项均只产生一个 `/search?q=fixture&limit=1&starred_only=true` 上游业务请求，不把 MCP 客户端 bearer 转发给上游；成功分支使用合成上游 key。测试走 `http-server.ts` 的 `makeFetchAPI`，**没有**调用 `client.ts` 的 CLI／Keychain 发现链，也没有验证该链的 stderr 次数、stdio 入口、桌面客户端握手或真实 Provider。
+
+首轮外层编排误把 Vitest 4 的 `skipped` 当作执行项（仅排除了 `pending`），因此编排本身 exit 1、原 `mcp-auth-results.json` 的 `passed=false`；不是六项产品断言失败。原日志／JSON 报告未改写，另用 `mcp-auth-reconciled.json` 按原报告精确核对六项 passed 与 27 项 skipped，未重新执行测试。锁文件／包声明哈希仍未变。历史缺包 blocked 记录保留；仅本次选定六分支已从 not-run 补为局部通过，不能代替完整认证矩阵。
+
+### 有界真实持续写入与资源观测
+
+复用固定 SHA-256 的 `observe_runtime.py`，只变更 label，不覆盖前轮结果：
+
+```bash
+python3 -I <证据根>/observe_runtime.py \
+  --expected-hash 4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b \
+  --seconds 120 --interval 10 --label runtime-cold-start
+python3 -I <证据根>/observe_runtime.py \
+  --expected-hash 4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b \
+  --seconds 120 --interval 10 --label runtime-growth-window
+```
+
+- **第一窗未通过**：08:32:00–08:34:00 UTC，13 次采样，`frames_db_written=3` 恒定、零正向增长，exit 1／`insufficient_persistent_growth`。全程 health 为 healthy，心跳 519→986、去重计数 65→69、attempts 68→72；这些符合静止内容去重／focus-aware idle 的行为，不能由此判 writer 故障，也不能把该窗口写成持续写入通过。后续单点 74 不用于补点修复此失败窗口。
+- **第二窗通过既定增长判据**：08:54:06–08:56:06 UTC，120 秒、13 次有序采样，始终 PID 39966。持久帧依次为 `88, 90, 90, 90, 95, 99, 102, 102, 103, 112, 115, 119, 120`，单调不减，9 次正向增长、净增 32，exit 0。采集意图与运行均为 true，`search_only=false`；每次 `healthy`／`frame_status=ok`／`startup.phase=ready`，writer 未降级、vision write 未停滞，fatal／contention／pool reopen 计数均为 0。`frames_dropped` 与 `pipeline_stall_count` 各样本均为 0。
+- **瞬时残差不得遗漏**：08:54:37 UTC（第 4 点）`silent_loss=1`，下一点回到 0，其余点为 0。此字段来自生命周期累计计数的残差，见 `crates/screenpipe-screen/src/metrics.rs:620-648`；独立 relaxed 读取并非原子窗口统计，不直接证明真实丢帧或其原因，也不能宣称全程零损失。未单独采集 `frames_dropped_timeout`／`frames_dropped_error`。归档首轮额外要求“所有残差恒零”而 exit 1，在写入新摘要前停止；随后拆分掉帧／停滞检查和残差记录，保留未满足项于 `archive-validation-note.json`，未修改原 runner 判据、样本或 passed 值，未重跑到通过。
+- 原脚本末帧时间戳比较使用字符串，不适用于任意跨时区偏移；本批所有偏移均为 `+08:00`，另在 `runtime-growth-summary.json` 按 ISO 时区解析复核首尾从 `16:54:02+08:00` 推进至 `16:56:01+08:00`。核心证据是持久计数与同 PID 连续采样，不宣称跨偏移时间戳工具已验收。
+- CPU 采样范围 7.5%–63.9%，RSS 2,079,856–2,494,944 KiB；是单进程样本范围，不是平均值、资源预算通过、性能对照或无回归证明。音频状态 disabled，不能推广为音频持续写入通过。此窗口未发真实内容查询，不证明单 writer、无新增 token 等待、故障恢复或重启后自动恢复。
+
+### 持久归档、结论与下一步
+
+全部原始日志、收据、观测脚本、源码差异、原 MCP 报告及更正记录归档于 `evidence/2026-12-12-macos-install/`（43 文件）。`manifest.json` 固定全部其余文件 SHA-256、被测 HEAD、修复提交、执行环境与限制；本批 `.gitattributes` 仅为原始日志与差异补丁关闭行尾空白／末尾空行检查，保持原始字节不变，不影响其他目录或源码。首次暂存检查因 `locale-fix.diff` 的补丁上下文空行 exit 2，未提交；仅将本批两项空白属性扩展到 `*.diff`，补丁及日志原字节和 SHA-256 未改。
+
+| 关键归档文件 | SHA-256 |
+|---|---|
+| `manifest.json` | `ab4cdf24aa2f9c98b625b9eb9852be42c794c7d1cefc911429339868513f9878` |
+| `install-2.log` | `50bb5e94926497066516a0bfe0f13c8475d74be470fc3e4f2fe32dfe3bbad31a` |
+| `runtime-growth-window.json` | `9574dcbfeec5d0ba44e636d5da2d537094bbbda4e5896248765a352ded264a51` |
+| `runtime-growth-summary.json` | `5b2795ce8c2a7d236196d04ed10cd95b83d89af4c65c59ceab28f3cbbfae117a` |
+| 原 `mcp-auth-results.json` | `174a5f19b56810fc7449888240dcbde31f10a40d7fca146fb71495ffb3c21ced` |
+| `mcp-auth-report.json` | `b2abeba6094c915e9d893f74a3f6d2dd9cbc0c55b797def4be7670727d1ae08e` |
+
+本批补上 macOS 当前版本签名构建／交换／冷启动的观测、一个有界真实持续写入窗口、安装器 locale 缺陷红绿闭环及 MCP 六分支合成认证。**T020／T021 仍保持 `[ ]`，不相加为整体验收。** 安装器官方收据未闭环；`keep_search_after_quit=true`，普通 Quit 会保留进程，两次真实采集恢复重启尚未执行，不能拿当前 PID 或历史 no-capture 重启替代。需用户先在设置中关闭“退出后仍保持搜索可用”，再做正常退出／重开并核验恢复；未直接改 store、强杀或绕过设置。真实查询、单 writer／token 等待证据、完整故障／认证矩阵、完整合成档案升级／撤回及 Windows／Linux 原生仍未关闭；未读真实录制正文、未合并、push 或发布。
+
+## T020：关闭后台搜索后的真实重启尝试（2026-12-12，未完成）
+
+- **授权与前提**：用户确认已关闭“退出后仍保持搜索可用”。只读核验 PID 39966 的 `keep_search_after_quit=false`，采集意图／运行均为 true，health healthy、startup ready。已安装主程序 SHA-256 仍为 `4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b`，对应 `Master@cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8`。已告知两次正常退出会短暂停录；并行会话确认不依赖 App、不占标准端口。没有授权合并或 push。
+- **工具适配**：旧 `capture_window.py` 临时路径已不存在，旧完整编排绑定旧构建且要求初始暂停／结束恢复设置，故未直接运行旧 `main()`。本批固定复制既有 `restart_acceptance.py`、其 11 项合成安全测试及上批 `observe_runtime.py`，新增 `run_current_restarts.py` 适配当前二进制／元数据接口；复用旧 `restart_once`、正常托盘 Quit／确认框选择及 90 秒增长算法。ISO 时间戳按带时区解析，不使用字符串比较。新适配层 5 项合成测试通过；合计 16 项工具测试不是 App 业务通过数。源码与适配层哈希见 `intent.json`、`reused-tool-sources.json`、`live-command-intent.json`。
+- **精确命令与结果**：原始证据根 `/private/tmp/rb140-two-restarts-20261212-40fj1c65/`，cwd `/private/tmp`；`python3 -I <证据根>/test_restart_acceptance.py` 与 `python3 -I <证据根>/test_current_restarts.py` 均 exit 0。随后 `python3 -I <证据根>/run_current_restarts.py --run-two-restarts` 于 09:29:46–09:31:27 UTC 执行，exit 1，`failed_invariant=persistent_growth_not_verified`。完整 argv、解释器路径、日志及哈希均保留。
+
+| 实际阶段 | 事实与边界 |
+|---|---|
+| 第一轮正常退出／重开 | 已通过托盘 Quit 及确认框正常退出；旧 PID 39966 消失，确认无第二实例及两端口释放后，通过 LaunchServices 打开原安装包，新 PID 94841 不同于旧 PID。没有强杀或点击恢复录制。 |
+| 新进程自动采集恢复 | 最终 `/install-state` 采集意图／运行均为 true、`search_only=false`、后台搜索开关仍 false；双标准端口同属 94841，startup ready、health healthy、frame_status ok、writer 未降级且 vision 写入未停滞。新进程 uptime 91.6 秒时持久帧为 67，attempts 68、dedup 1、dropped／silent_loss／stall 各为 0；只是该时点元数据，不补造完整窗口。 |
+| 第一轮增长复合断言 | 未通过。判据同时要求至少两次计数增长、首尾带时区的末帧时间戳可解析且推进；旧算法仅在断言全部成功后返回 samples，异常路径未将窗口样本写入结果。故本批不能判定具体失败分项，不能归因静止去重、writer 故障或 timestamp 缺失。适配层安全测试未覆盖此异常留样缺口，保留为工具限制。 |
+| 第二轮 | 第一轮失败即停，未执行；不能写成两次重启通过。 |
+| 失败收尾 | 仅尝试取消本工具触发的退出确认框，返回 `not_ready`；没有强杀、重新启动、修改设置／录制意图或覆盖原结果。随后独立只读检查确认 94841 持有两端口、健康／采集正常、程序哈希不变，原安装备份仍保留。 |
+
+初始 612 帧属于旧进程，最终 67 帧属于新进程，两者不得相减或据此宣称计数回退。后续独立窗口不能追溯补齐本次丢失的样本、改写 exit 1 或将第二轮记为执行。未改变 90 秒判据，未重跑两轮以求通过；完整原件与处置说明保存在 `evidence/2026-12-12-macos-restart/`。
+
+### 重启后的独立写入窗口（不改写前述失败）
+
+在同一新 PID 94841 上另行执行只读命令，未再退出／启动 App：
+
+```bash
+python3 -I <证据根>/observe_runtime.py \
+  --expected-hash 4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b \
+  --seconds 120 --interval 10 --label runtime-restart-94841
+```
+
+09:33:40–09:35:40 UTC，exit 0，120 秒／13 个有序样本；持久帧依次 `136, 139, 141, 144, 149, 152, 152, 152, 152, 152, 152, 152, 152`，5 次正向增长、净增 16。始终同一 PID，采集意图／运行双真、后台搜索开关 false、startup ready、healthy／frame_status ok；writer 未降级、vision 未停滞，fatal／contention／pool reopen、dropped／stall 各样本均为 0。末段计数不增而 attempts 与 dedup 各增 2，符合去重行为，但不能反推前述未留样窗口的失败原因。
+
+第 5 个样本（09:34:21 UTC）`silent_loss=1`，下一点归零；保留残差事实，不宣称全程零损失。原工具字符串时间戳比较的限制同前批，本次偏移全为 `+08:00`，摘要另按 ISO 时区解析复核末帧从 `17:33:38+08:00` 推进至 `17:35:24+08:00`。CPU 11.6%–49.8%、RSS 2,019,152–2,253,776 KiB 仅为样本范围；音频 disabled，不推及音频写入或性能预算通过。
+
+此独立窗口证明一次真实重启后的持续写入，**不把原编排 exit 1 改为通过，不补造原 90 秒窗口，不是第二次重启**。本批 24 个归档文件均由独立 `manifest.json` 固定哈希；原始工具、16 项合成安全测试输出、失败收据与后续窗口并列保留，未覆盖历史文件。
+
+| 本批关键归档文件 | SHA-256 |
+|---|---|
+| `manifest.json` | `0953a01ca4fa1097608944528bc8032cde7977a58a09373e3588e7b855ebf6ee` |
+| `runtime-restart-94841.json` | `1c025a76716dd8d275b61485693f614915998dba8d5ae83f569b0c99ad90f2f3` |
+| `post-restart-window-summary.json` | `c994ef49ca0be908a6603c2040836889f078a43e6ada0414f68fe3ba7f07ca66` |
+
+本批只读取允许列出的健康、进程／端口和资源元数据，不读取录制正文、数据库行、真实配置／凭据或 Keychain，不调用模型，不新增构建／安装。它证明一次真正的正常进程重启及其后自动采集恢复和独立写入窗口，但不完成两次持续采集恢复重启验收，也不验证完整档案升级／撤回、单 writer、token 等待、完整认证／故障矩阵或 Windows／Linux。**T020／T021 保持 `[ ]`**；安装器历史收据仍为 launching，备份未删，用户所选后台搜索开关未自动恢复。后续中断性重试前应先补异常留样并明确所需轮次，不改写本批历史。
+
+## T020：剩余一次真实重启与异常留样（2026-12-12，增长验收未通过）
+
+本批延续用户已授权的两次正常退出／重开，仅执行前批尚未执行的第二次；不是重新运行两轮。前批 `fd64b17dd` 中“第二轮未执行”保留为该批事实，不追溯改写。被测仍为 `Master@cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8` 构建的 macOS arm64 App，主程序 SHA-256 为 `4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b`。执行前核对 PID 94841、两个端口归属、采集意图／运行双真、后台搜索开关 false；未重新构建／安装或写设置。
+
+新证据根 `/private/tmp/rb140-restart2-20261212-5yksc7tz/` 中新增 `run_single_restart.py`，仅增加显式单轮入口和 `ready` 成功返回样本的逐次原子落盘；固定的 `restart_acceptance.py` 与原适配层字节不变。`recording`、`wait_for_exit`、`observe_growth`、`restart_once` 的源码片段哈希见 `algorithm-integrity.json`；**90 秒判据未改**。旧工具 11 项、原适配层 5 项及新增单轮／异常留样 3 项合成安全测试均 exit 0，共 19 项，不计产品测试通过数。新增测试覆盖错误模式不创建真实操作对象、第二次读取异常仍保留第一次样本、原增长断言失败后样本仍在磁盘。
+
+实际命令为 `python3 -I <新证据根>/run_single_restart.py --run-one-restart`，cwd `/private/tmp`，09:43:10–09:44:50 UTC，**exit 1**，`persistent_growth_not_verified`。完整 argv、解释器路径、工具及日志哈希均在收据中。
+
+| 分项 | 本批结果与边界 |
+|---|---|
+| 第二次真实进程重启 | PID **94841 → 8390**；旧 PID 正常退出并释放端口后，经 LaunchServices 启动新实例。新实例自动恢复采集，两个标准端口同属它，startup ready、healthy／frame_status ok、writer 未降级且 vision 未停滞。未使用恢复采集控件或强杀。 |
+| 成功返回样本留存 | 共 12 次：旧进程 2 次、新进程原增长窗口 9 次、失败收尾独立读取 1 次。最后一次收尾读数不补入原窗口；`automatic_growth` 仍未返回，但异常前样本已保存在顶层 `samples`。 |
+| 持久帧增长部分 | 原窗口 9 点 `frames_db_written` 全为 **0**，正向转移 0 次，未满足至少 2 次增长。不能把旧进程的 152 帧与新进程计数相减。 |
+| 时间戳部分 | 新进程基线 `last_frame_timestamp=null`，不满足首尾均可解析条件；后续读数为 `17:43:22+08:00`、`17:43:52+08:00`、`17:44:22+08:00`，后续推进不能替代缺失的原基线。故复合断言的两部分均未满足，并非仅计数失败。 |
+| 去重与残差 | 新进程窗口 attempts 为 `1,2,2,2,3,3,4,4,4`，dedup 为 `0,2,2,2,3,3,4,4,4`；首点 `silent_loss=1` 后归零，dropped／stall 各点为 0。与捕获内容未变化而被去重一致，但不证明屏幕实际静止或去重正确性。 |
+| 失败收尾与只读复核 | 取消可能存在的本工具退出确认框返回 `not_ready`，没有再次退出／重开。09:46:18 UTC 只读核对 8390 仍持双端口、采集双真、healthy／ready，计数为 written 0／attempts 7／dedup 7；主程序哈希不变，原安装备份仍在。未追加增长窗口以改判本轮。 |
+
+源码语义已在被测 HEAD 下按文件哈希复核：`metrics.rs:497–516` 的 `record_dedup_skip` 更新的是**进程内** `last_db_write_ts` 与去重计数，不增加 `frames_db_written`，不等于更新数据库行；`metrics.rs:539–556` 才增加实际写入计数。`health.rs:520–528` 用该进程内时间生成 `last_frame_timestamp`，故健康时间戳推进不能证明新增持久写入；`event_driven_capture.rs:1002–1014` 记录对应跳过分支。完整路径、SHA-256 与解释见 `attempt-disposition.json`。这是对本轮元数据的解释，**不套用于第一轮丢失样本的失败原因**。
+
+本批 21 个文件持久归档于 `evidence/2026-12-12-macos-restart2/`，独立 manifest 固定其余 20 个文件哈希；原日志不整理空白，使用本目录 `.gitattributes`。仅保存允许列出的健康／采集意图、进程／端口及资源元数据，不读取录制正文、数据库行、真实配置、Keychain 或凭据，不调用模型。
+
+| 本批关键归档文件 | SHA-256 |
+|---|---|
+| `manifest.json` | `43ba151c18169a5fbde5215a1145bc2c02d41e0fef3b6d1e5a4b4bb3a58d550f` |
+| `single-restart-results.json` | `f2556899234a28b73a890365e9a73d6ad102a3954c36c4916591cbb7ee1837f4` |
+| `attempt-disposition.json` | `05828cbcdd0afd0439b29a992ce6b5f3ce0cbc54b081ddf48f2db6f72b33e67e` |
+
+最新序列为 **39966 → 94841 → 8390**：两次真实正常退出重开及自动采集恢复均已观测，但两次原 90 秒增长断言都未通过；第一轮失败分项未知，第二轮已完整留样并确定两部分不满足。第一轮后的独立 120 秒写入窗口通过，不追溯改写任何失败，也不代表第二轮写入通过。**不得宣称两次完整重启验收通过，T020／T021 保持 `[ ]`**。未执行第三次重启、合并、push 或发布；官方安装收据仍 launching，备份保留，用户后台搜索开关仍关闭且未代为恢复。完整查询／writer／token／故障认证矩阵、完整档案升级／撤回及 Windows／Linux 边界不变。
+
+## T021：Pipe 配置经产品保存与新管理器读取（2026-12-12，局部通过）
+
+- 被测 worktree 为 `fix/rebrand-ab-acceptance`，HEAD `a88705bdf85b129cb0bfee8a88acbcf68a2a3820`；仅在 `crates/screenpipe-core/src/pipes/mod.rs` 的 `#[cfg(test)]` 模块增加两个测试，生产代码及既有测试字节不变。最终被测源文件 SHA-256 为 `3be3feae8ec6bec2a42043fbf9d365649230481bbaf8b91f78c563dd17c9248f`，该文件的 `git diff --binary HEAD -- <路径>` 为 `a1be67e7de82334a71dd1a60089884def3147ae1201ce511cc0d2f4dce249a57`；源码完整性结果见归档 `source-integrity-final.json`。
+- 新增 `pipes::tests::synthetic_pipe_config_survives_product_save_and_manager_reopen`：仅在 `tempfile` 中构造非空合成 `pipe.md`，经 `load_pipes` → `enable_pipe(false)` → `update_config` → 实际序列化／磁盘保存 → 新建 `PipeManager::load_pipes`。比较完整配置 JSON、正文与三个持久化文件快照，覆盖结构化 schedule、connections、permissions、artifacts、trigger、用户 extras、Provider／Agent 引用及启停状态等夹具字段。两次编辑分别设置本机聊天目的地和显式 `null`：源文件保留原作者 `run_in`，本机目的地只进 `.local-run-destinations.json`，新管理器读取后使用本机值；`null` 分支同时断言注册表确实含该任务键，避免将缺失键误判为显式清空。
+- 新增 `pipes::tests::synthetic_pipe_invalid_config_is_not_overwritten_by_product_save`：合成坏 YAML 和未知 `run_in.mode` 均不成为有效任务；`update_config` 报错，原文件字节不变，不生成本机启停或目的地覆盖文件。这不是权限／低盘写失败注入，也不证明所有坏配置分支。
+
+### 命令、隔离与实际结果
+
+平台 macOS arm64，Cargo／Rust 1.98。收集 cwd 为上述 worktree 根，自有 `target`，未共享主 checkout 产物；移除 `RUSTC_WRAPPER`、`RUSTC_WORKSPACE_WRAPPER`、`CARGO_TARGET_DIR`，PATH 前置既有 1.98 工具链。编译和收集命令为：
+
+```text
+cargo test --offline --locked -p screenpipe-core --lib pipes::tests::synthetic_pipe_ -- --list
+```
+
+Cargo 收集 exit 0，恰好两项。实际执行使用该次 Cargo 选中的 `target/debug/deps/screenpipe_core-91a4571935643861`，固定二进制哈希后，在拒绝网络、真实用户目录、Keychain 路径／服务的 `sandbox-exec` 中，对上述两个完整名分别先 `--exact --list --test-threads=1`，再 `--exact --nocapture --test-threads=1`。执行 cwd／HOME／TMPDIR／XDG／SCREENPIPE／PI 目录均为独立合成目录，所有 argv 和环境见每轮 `isolated-results.json`；哨兵拒读及网络 bind 拒绝探针通过，不将其称作全部隔离规则验证或零外发请求尝试审计。
+
+| 轮次 | 源文件 SHA-256 | 实际结果与原因 |
+|---|---|---|
+| 首轮 | `41f1e00dbd4f2fc72b4da57e7f7e31df4da253eabc3b33ba057c45ea2331a66e` | 两项各收集 1、执行 1 passed／0 failed；二进制 `26569411a468db7dba36bc8846c5c6ff6f8dbe43c1f25b50c0ce2821f07ae8b5` |
+| 收紧断言后 | `d4b3b6a3aed5612b9cfc6cf78682c81879f8070679211699dc13023e0722c24c` | 增加注册表键存在性断言，两项仍各 1 passed；二进制 `225fc294e650bd0f88e76b8dcfa5743841801f3aa9248b2c0f3495c09f4d43aa` |
+| 最终源码 | `3be3feae8ec6bec2a42043fbf9d365649230481bbaf8b91f78c563dd17c9248f` | 仅整理新增测试的元组换行后复验，两项各 1 passed／0 failed／730 filtered out；二进制 `df4d5675b8c312ec4273604058136f5cc36e04cf9599fe627cb39b2ce177c9fd` |
+
+三轮都是同两个测试的复验，不相加为六项，也不存在产品缺陷红→绿。后两轮编排复用 `run-isolated.py`，加载模块后将 `ROOT` 指向各自的新子目录再调用 `main()`，未覆盖首轮结果。收集和四条沙箱命令每轮均 exit 0。
+
+- **独立失败保留**：`bun --no-env-file run coverage:core:check` 在 worktree 和未改源码的 `Master@cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8` 均 exit 1，九项缺映射列表完全相同，均位于 engine／audio。现有 manifest 不跟踪 `screenpipe-core`；本检查既不证明本次两项的覆盖归属，也不是本切片引入的失败。未修改映射或重生成报告。
+- 整模块 `rustfmt --check` 因既有格式差异 exit 1，HEAD 模块副本也 exit 1；只整理新增测试，新增片段独立检查最终 exit 0。一次完整性编排因中文 bytes literal 产生 SyntaxError，未执行；一次片段检查包装器因多一个空行 exit 1。仅修正编排／包装器后完成校验，不计产品失败，也不改既有源码格式。
+- **持久证据**：[`evidence/2026-12-12-pipe-config-fidelity/`](evidence/2026-12-12-pipe-config-fidelity/) 共 42 文件，manifest 记录其余 41 文件 SHA-256，manifest 自身为 `06693f77fcca756fa3f00db3d9ee4f082148b799a3ec9933cff6908b4a8255d9`。日志与补丁原字节保留，仅本目录 `.gitattributes` 声明空白检查例外；未包含真实录制正文或凭据。
+- **结论仅为 E1／E6、FR-003／010、SC-002 的 Pipe 配置局部保真**：没有启动 App、调度器、执行器、模型或连接服务；不等于完整合成档案、真实任务执行、App 重启、录制数据库保真或撤回后运行验收。既有两次重启增长失败及 T020 依赖不变，T020／T021 保持 `[ ]`；未合并、push、发布或操作现有 App／安装备份，141 deferred 项不变。
+
+## T020：隔离路由本地认证写入与搜索读回（2026-12-12，局部通过）
+
+- **被测来源**：`fix/rebrand-ab-acceptance@eae5b244611cbeb3e9cd2803a3f9391a6bca9990` 加 `crates/screenpipe-engine/tests/endpoint_test.rs` 中一项测试；最终文件 SHA-256 为 `144fc5beea1d14d12b44139d14a269bb4fb46f0b2b4ff2131deedefeab271a61`，补丁为 `e8bfe6fc0d14346b35eea8ff0309ac81c928ef96c75fe4d030997143a78d995c`。去掉新增测试后，文件与 HEAD 逐字一致，生产代码及既有测试未改。
+- **夹具与实际产品路径**：临时 SQLite、合成转写、禁用视觉与音频的 `SCServer`，调用真实 `try_create_router()`，通过同一 router 的 `/add` 写入并经 `/search` 读回；没有直接调用数据库插入方法。构造函数未接 `secret_store` 或 `oauth_refresher`，只提供合成本地 API key；这说明夹具来源，不等于完整 App 无产品账户依赖已验收。
+- **执行环境**：macOS arm64，Rust／Cargo 1.98；编译 cwd 为本验收 worktree，使用自有 target，不共享 Master 的产物。编译离线且锁定依赖，`ORT_LIB_PATH` 指向既有静态库、`ORT_SKIP_DOWNLOAD=1`，未下载模型、安装依赖或改 Cargo 特性／锁文件。实际执行使用独立 HOME／TMPDIR／XDG／SCREENPIPE／PI 目录，拒绝网络、真实用户目录与 Keychain 路径／服务，仅额外放行读取该 worktree 的 target。合成哨兵拒读和网络 bind 拒绝探针均通过；不把这两项探针写作全部隔离规则验证或零网络请求尝试审计。
+
+最终收集命令（worktree 根）：
+
+```bash
+cargo test --offline --locked -p screenpipe-engine --test endpoint_test tests::isolated_add_search_requires_local_key_without_product_session -- --exact --list
+```
+
+Cargo exit 0、精确收集 1 项。固定选中二进制 `target/debug/deps/endpoint_test-d9bf03925162dbf6` 的 SHA-256 `3ea2e1568b1b81b0769d54a5b1a8257f781f3b97b14809902d59e7d2ccd940e6` 后，归档 `final-endpoint-target/run-isolated.py` 对同名测试先 sandbox exact list，再 exact run；两条命令均 exit 0，实际 **1 passed／0 failed／0 ignored／19 filtered out**，二进制执行前后未变。完整 argv、环境、时间与日志哈希见 `isolated-results.json`。
+
+| 实际断言 | 结果 |
+|---|---|
+| `/add` 缺失 key、合成旧产品 session、错误本地 key | 各 403，不能授权写入 |
+| `/add` 正确本地 Bearer | 200，`success=true` |
+| `/search` 缺失 key、合成旧产品 session、错误本地 key | 各 403，不能授权读取 |
+| `/search` 正确本地 Bearer | 200，`total=1`、恰好一条音频记录，Unicode 转写、`device_name` 与写入夹具一致，`chunk_id>0` |
+
+拒绝写入和成功写入使用同一个随机 marker，因此最终 `total=1` 同时检查拒绝请求未留下可被该查询检索的记录。搜索可见性总上限两秒；若首次空结果，改变不影响本夹具命中的 `limit` 避开结果缓存，不改变认证或结果断言。虚构旧产品 token 被拒只证明本地认证不接受该合成值，不代表真实第三方凭据已被测试。
+
+- **编排处置保留**：首次格式检查因新增数组需要换行 exit 1，未进入 Cargo；仅整理新增格式后通过。最初独立目标 `isolated_add_search_auth_test` 仅编译与精确收集 1 项、未执行；随后将同一测试迁入已登记的 `endpoint_test.rs`，避免新增未映射测试文件。临时增加的覆盖映射行已撤回，最终映射与报告均与 HEAD 逐字一致；原独立源码、收集日志和目标迁移说明保留，不算产品红测或第二项测试通过。
+- **覆盖门禁仍失败**：`bun --no-env-file run coverage:core:check` 在本 worktree 与未改源码的 `Master@cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8` 均 exit 1，九项既有缺映射逐条相同，没有新增第十项。校验在 `validateManifest` 阶段退出，未到报告新鲜度检查；新增测试会增加文件内声明计数，但本批未重生成报告，不宣称覆盖门禁通过，也未修范围外的九项缺口。最终 `endpoint_test.rs` 的 `rustfmt --check --edition 2021` exit 0，`git diff --check` 通过。
+- **持久证据**：[`evidence/2026-12-12-add-search-auth/`](evidence/2026-12-12-add-search-auth/) 共 25 文件，manifest 记录其余 24 文件 SHA-256，自身为 `dfc0f593a6954d4a8bf358709ef5336cc082280b97bb2e1a22ea00e6513acd03`。只归档工具、合成源码、日志、收据与补丁，不归档临时数据库或隔离 HOME；密钥格式扫描无命中。日志／补丁保持原字节，由本目录 `.gitattributes` 声明空白检查例外。
+- **结论仅为 E5、FR-010／SC-006 的路由认证写入→查询局部补证**：真实临时数据库与产品 router 的进程内请求，不是 TCP HTTP、CLI／MCP 或完整 App 端到端测试；不覆盖真实设备持续采集、两次重启原增长判据、运行期单 writer／无新增 token 等待、完整故障／认证矩阵、完整档案或撤回后运行。没有操作正在使用的 App、设置或安装备份；未合并、push、发布或恢复 141 deferred 项，T020／T021 继续 `[ ]`。
+
+### T021 同一合成档案跨组件保存／重开（2026-12-12，本切片通过）
+
+- **执行人与环境**：本会话编码代理；macOS arm64、Rust 1.98、Bun 1.4.5、Node v26.7.0、Vitest 1.6.1。原生收集为 2026-12-12 14:02:35–14:06:33 UTC；seed 为 14:12:57–14:13:56，workflow shared 为 14:15:01–14:15:02，verify 为 14:15:15–14:16:13，三阶段严格串行。被测 worktree `fix/rebrand-ab-acceptance`，HEAD `7a9b0e4e86a1ad73db1f2e17b88c68d892267e14` 加本切片测试差异；不是改过产品逻辑后反复执行到通过。
+- **源码与二进制身份**：仅在 `store.rs` 增加 cfg(test) 子模块声明、新增两项原生测试与一项 Vitest；移除声明后 `store.rs` 与 HEAD 逐字一致。既有测试、生产代码、锁文件、依赖声明、覆盖映射及历史证据未改。补丁与 `source-integrity.json` 见本批归档。
+
+| 被测来源 | SHA-256 |
+|---|---|
+| `apps/screenpipe-app-tauri/src-tauri/src/store.rs` | `eac25216dc411ac3fbfd7397d5537b146de4e7a019935bdc3facfd1f80e7e0f3` |
+| `apps/screenpipe-app-tauri/src-tauri/src/store/synthetic_profile_tests.rs` | `9e345e2438e90b479bdc5cfdb5cc901163fc2dcc4eb6429b8f6951e7cadfbe20` |
+| `apps/screenpipe-app-tauri/lib/workflows/synthetic-profile-storage.test.ts` | `646cc82c5aa4067024581164e435c53874aa203f30755e559d33b406e678d7a6` |
+| Cargo 选定原生二进制 `src-tauri/target/debug-dev/deps/screenpipe_app-9d88f5b800fe84b3` | `8548d16d12002c4612bba1600aa7375c3f51af2718490d443d7590c9fd26ca9f` |
+
+- **夹具与边界**：共享根为 `/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/tmp/rb140-shared-synthetic-profile`，由空目录开始，带精确合成标记，拒绝覆盖已有收据。只使用原生 MockRuntime＋合成 SQLite＋JS plugin-fs IPC 磁盘适配器；settings 与 workflow 生产路径并不同根，此处仅测试映射同根。Provider key、旧产品 token、本地 key 均为虚构夹具常量，不来自真实用户配置／凭据；未访问真实录制、Keychain、剪贴板或模型。
+- **官方入口及隔离**：原生构建和三次 Cargo 调用均经 `test:tauri` 的机器级队列／sccache，没有裸跑 Tauri crate。原生执行由 `CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER` 接入 `native-test-runner.py`，固定最小 HOME／TMPDIR／XDG／数据根并进入 sandbox；workflow 只读复用源码／依赖，在相同隔离 HOME 下由 Node 运行，沿用官方 Vitest config／setup／alias，仅关闭 dotenv／缓存并把临时配置写入证据根。**prebuild 与编译不在执行沙箱内**。探针确认合成哨兵拒读、网络 bind 被拒；workflow 另确认 dotenv 拒读与根外写入被拒。未逐项探测 Keychain 服务规则，也没有全进程禁止目的地请求尝试计数，不把“禁网”写成“请求尝试为 0”。
+
+实际 cwd 均为 worktree 的 `apps/screenpipe-app-tauri`。原生命令如下；完整父进程环境、runner argv、绝对路径及工具原件分别见 `native-collect-result.json`、`native-seed-result.json`、`native-verify-result.json` 和 `native-runner-*.json`：
+
+```bash
+/Users/pis/.bun/bin/bun --no-env-file run test:tauri --offline --locked --bin screenpipe-app store::synthetic_profile_tests:: -- --list --ignored
+/Users/pis/.bun/bin/bun --no-env-file run test:tauri --offline --locked --bin screenpipe-app store::synthetic_profile_tests::seed_shared_synthetic_profile -- --exact --ignored --nocapture --test-threads=1
+# 在两条原生执行之间运行下方 workflow shared 阶段。
+/Users/pis/.bun/bin/bun --no-env-file run test:tauri --offline --locked --bin screenpipe-app store::synthetic_profile_tests::verify_shared_synthetic_profile -- --exact --ignored --nocapture --test-threads=1
+```
+
+workflow shared 的实际子进程 argv（HOME／TMPDIR／XDG 及 `SCREENPIPE_SYNTHETIC_PROFILE_ROOT` 的精确值见 `workflow-shared-node-isolated-result.json`）：
+
+```bash
+/usr/bin/sandbox-exec -f /private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/workflow-tests-v2.sb /opt/homebrew/bin/node /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri/node_modules/vitest/vitest.mjs run --config /private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/workflow-vitest.config.ts --no-cache --maxWorkers=1 --minWorkers=1 --reporter=default --reporter=json --outputFile=/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/workflow-shared.json lib/workflows/synthetic-profile-storage.test.ts
+```
+
+| 阶段／检查 | 实际结果 | 断言与限制 |
+|---|---|---|
+| 原生收集 | exit 0，恰两项 `store::synthetic_profile_tests::{seed,verify}_shared_synthetic_profile`，`2 tests, 0 benchmarks` | 只计收集；三例 runner 拒绝路径自检通过，不计产品测试 |
+| seed | exit 0，1 passed／0 failed／0 ignored／1150 filtered out | `build_store_at`／typed parse／回滚保存／last-good、PipeManager create／enable／update、SqlitePipeStore 历史、DatabaseManager 合成帧／OCR／音频均走产品入口；正常关闭 DB，留 native snapshot |
+| workflow shared | exit 0，1 passed／0 failed，源码未变 | `disk-storage.ts` 产品保存／读取 personal、team、organization、project、未知 portfolio；catalog ID／正文／unknown extra／截图 frameId 保留，dataUrl 按产品规则清空且输入不被改；work profile 两版与备份保真；七个已有原生文件前后 SHA 全等 |
+| verify | exit 0，1 passed／0 failed／0 ignored／1150 filtered out；源码与原生二进制均未变 | 原生 `read_catalog` 完整读回 workflow，frameId 对应同 DB 的帧；settings 再保存／重开、Pipe 配置／设备侧目的地／两条 completed／failed 历史／scheduler、帧／转写完整结果和媒体哈希均保真，四个 workflow 文件不被原生阶段误改；生成 `native-verification.json` |
+| 同档案坏配置保护 | 包含在上述三项测试内，不重复计数 | catalog／profile 坏 primary 回退健康 backup；两者坏时 save 拒绝且原件不覆盖。未知 Provider 协议 typed read 失败，坏 store 与健康 last-good 字节不变。负例结束仅由夹具还原，不计产品自动恢复 |
+| 桌面类型／格式 | `bun --no-env-file run typecheck` exit 0；Rust 1.98 `rustfmt --edition 2021 --check <新原生测试文件>` exit 0 | typecheck 在同一最终测试源码版本执行；只检查新 Rust 文件，不格式化大 store.rs |
+
+- **计数**：本批为两个唯一原生测试名＋一个唯一 Vitest。standalone 沙箱冒烟、前序源码版本的 workflow 通过及收集均不重复累加，也不与既有 37 项或真实 App 场景相加。
+- **编排偏差完整保留**：两次 Bun 沙箱入口都在测试收集前因 `picocolors` 解析失败 exit 1；补父目录只读 metadata 仍无效，同沙箱 `require.resolve` 在 Bun／Node 下均成功。随后仅改为现有 Node 直接运行同一 Vitest，在保留沙箱限制下 standalone／shared 均通过；未定位或宣称 Bun 根因，未改产品断言。首次清理 schema 时 JSON 全等断言失败，在写入和 unlink 前停止；复核唯一差异是生成器同步 `capabilities/main.json` 里既有的 LM Studio URL，并非纯排版等价，留存生成版后按规则还原。MCP 依赖复用软链未命中目录忽略规则的断言失败也保留；预构建结束只 unlink 本会话软链，目标依赖目录保留，未安装依赖或修改锁文件。
+- **持久证据**：[`evidence/2026-12-12-shared-synthetic-profile/`](evidence/2026-12-12-shared-synthetic-profile/) 共 **81 文件**，manifest 记录其余 80 文件 SHA-256，自身为 `18f75cc4577bdeed22ea894ffd705387fe2af94cbe7e7a57054e1d12a9b1f8ab`；归档日志、工具、补丁、合成 store 与 workflow／native 收据，逐文件核验通过。合成数据库、媒体占位文件只记最终哈希，不归档数据库、二进制、依赖或隔离 HOME／缓存；已知秘密格式扫描无命中，不宣称任意秘密识别。`store.bin`／last-good 仅为合成夹具。
+- **结论与未关闭项**：本切片补齐 E1/E5/E6、FR-003／009–011、SC-002 的同档案跨组件读写局部证据，不改为完整 FR／SC 通过。原生 profile 没有产品 reader，只保护原字节；录制由 DatabaseManager 写入，非 HTTP 或真实设备采集，媒体只是占位字节，不计播放／解码通过。完整 App 启动／真实 IPC、授权持续采集与查询、运行期单 writer／无新增 token 等待、完整故障／认证矩阵、代码撤回后运行、Windows／Linux 仍未闭环；两次实机原增长失败及覆盖门禁九项既有缺映射保持原结论。本批未操作现用 App、用户设置或安装备份，未合并、push、发布或恢复 141 deferred；**T020／T021 仍 `[ ]`**。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -770,7 +1098,7 @@
 ## 未关闭边界
 
 - T001–T019、T022–T025 已完成局部实现／逐例处置与受控回归；T020–T021 尚未完成。T020 已完成八组隔离原生回归，37 个唯一测试名通过；另经官方 E2E 构建及自建 no-capture 编排，三个真实 App PID、两次正常退出重开、所选七类设置、原合成历史及 HTTP 认证通过，与单测计数不相加。授权持续采集写入／查询、运行期 writer／资源／token 等待观测、完整故障／跨接口认证矩阵仍 not-run，Windows／Linux 原生环境 blocked，任务保持未勾。首轮夹具失败及早期 no-recording 冒烟进入 UI 采集的偏差均保留，详见 T020；不能宣称全程未接触真实桌面内容。跨进程锁测试不是 App 重启，no-capture 重启不是采集恢复；完整产品验收条件尚未成立。用户后续要求先集成，合并与官方签名构建已完成，但本机重装被旧 App 的 vision_write_stalled 预检阻塞，新版运行验收 not-run，详见 T021 后续集成补注。T019 历史 eval 的 blocked／不适用与真实模型 not-run 边界保留，不计历史行为验证通过。T018 分类发现的两类活消费者缺口已由 T024 先红后绿修复，不延伸为全仓零产品残留或整体验收通过。T007 所需的持续采集及完整保真仍待 T020–021。无完整产品验收、官方 E2E spec 套件通过、安装替换、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
-- T021 已补三项纯解析回归、一次性工作树源码反向差异与 401／403 偏差复核；后续设置档案产品读写测试 1／1 passed，覆盖三轮 MockRuntime 保存／重开、完整设置 JSON／快照及未知协议坏配置字节保护，见 T021 补注。后续另补 workflow catalog 的 mock-fs 往返及 Pipe 历史的临时 SQLite 关闭重开，各新增 1 项并通过，详见 T021 后续持久化补注；这些局部证据不关闭 workflow scopes、Pipe／运行历史、录制数据库等完整合成档案、撤回后运行兼容性和 T020 依赖，任务保持 `[ ]`。已发生的用户授权集成不代表本任务完成；未交给产品读写的其他合成文件 hash 不变仍不计兼容性验收。
+- T021 已补三项纯解析回归、一次性工作树源码反向差异与 401／403 偏差复核；后续设置档案产品读写测试 1／1 passed，覆盖三轮 MockRuntime 保存／重开、完整设置 JSON／快照及未知协议坏配置字节保护，见 T021 补注。workflow catalog 的 mock-fs 往返及 Pipe 历史的临时 SQLite 关闭重开各新增 1 项并通过，见后续持久化补注。同日再补同一合成根 seed → workflow shared → verify，两个唯一原生测试名及一个 Vitest 均 passed，连接设置、workflow scopes／截图 frameId、Pipe 配置／运行历史与录制记录的产品读写，跨阶段文件保护和坏配置不覆盖均通过，详见同档案小节；同根为测试映射，MockRuntime／plugin-fs IPC 适配器不代表完整 App。撤回后运行兼容性、最终 E1–E8／FR／SC 和 T020 依赖仍未闭环，任务保持 `[ ]`。已发生的用户授权集成不代表本任务完成；未交给产品读写的其他合成文件 hash 不变仍不计兼容性验收。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。

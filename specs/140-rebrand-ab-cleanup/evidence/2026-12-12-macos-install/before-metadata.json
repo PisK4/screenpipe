@@ -1,0 +1,20 @@
+{
+  "at": "2026-12-12T08:19:58.556067+00:00",
+  "endpoints": {
+    "http://127.0.0.1:11435/install-state": {
+      "error_type": "URLError"
+    },
+    "http://127.0.0.1:3030/health": {
+      "error_type": "URLError"
+    }
+  },
+  "port_3030": {
+    "exit_code": 1,
+    "pids": []
+  },
+  "port_11435": {
+    "exit_code": 1,
+    "pids": []
+  },
+  "installed_executable_sha256": "adfb81caf29ef45d2f9129d6f5c39248f21d9ce1de3b5701400c67653e70d691"
+}
