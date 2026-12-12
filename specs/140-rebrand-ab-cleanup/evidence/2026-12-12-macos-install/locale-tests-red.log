@@ -1,0 +1,35 @@
+bun test v1.4.5 (a7733435c)
+
+scripts/install-local-macos.test.ts:
+63 |   expect(() => classifyProcessStamp({ exitCode: 2, stdout: "", stderr: "" })).toThrow();
+64 | });
+65 | 
+66 | test("进程启动时间按固定 UTC 格式解析，不依赖宿主时区", () => {
+67 |   expect(parseProcessStartTime("Sat Dec 12 08:29:30 2026"))
+68 |     .toBe(Date.UTC(2026, 11, 12, 8, 29, 30));
+          ^
+error: expect(received).toBe(expected)
+
+Expected: 1797064170000
+Received: 1797035370000
+
+      at <anonymous> (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+install-local-locale/apps/screenpipe-app-tauri/scripts/install-local-macos.test.ts:68:6)
+(fail) 进程启动时间按固定 UTC 格式解析，不依赖宿主时区 [3.47ms]
+80 |     Object.assign(process.env, { LC_ALL: "zh_CN.UTF-8", LANG: "zh_CN.UTF-8", TZ: "Asia/Shanghai" });
+81 |     const result = processStamp(process.pid);
+82 |     expect(result.state).toBe("running");
+83 |     if (result.state !== "running") throw new Error("测试进程意外退出");
+84 |     const startedAt = parseProcessStartTime(result.value);
+85 |     expect(startedAt).toBeDefined();
+                           ^
+error: expect(received).toBeDefined()
+
+Received: undefined
+
+      at <anonymous> (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+install-local-locale/apps/screenpipe-app-tauri/scripts/install-local-macos.test.ts:85:23)
+(fail) 真实 ps 在中文环境和非 UTC 时区仍返回固定 UTC 时间 [3.81ms]
+
+ 19 pass
+ 2 fail
+ 118 expect() calls
+Ran 21 tests across 1 file. [146.00ms]

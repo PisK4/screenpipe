@@ -1,0 +1,15 @@
+{
+  "started_at": "2026-12-12T08:20:19.886242+00:00",
+  "ended_at": "2026-12-12T08:20:20.387260+00:00",
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri",
+  "argv": [
+    "/Users/pis/.bun/bin/bun",
+    "--no-env-file",
+    "run",
+    "app:install:local",
+    "--check"
+  ],
+  "head": "cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8",
+  "exit_code": 0,
+  "log_sha256": "830ca967920b8b3cbea9542f7171d0bc0e5c49d66df176f9c8f08736a505036a"
+}

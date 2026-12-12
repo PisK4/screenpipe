@@ -806,6 +806,108 @@ env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER -u CARGO_TARGET_DIR \
 
 - **结论与下一步**：本批只补 FR-010／SC-006 的合成存储与路由局部证据，不与其他批次相加为整体验收；T020／T021 均保持 `[ ]`。未改生产源码、测试、覆盖映射或生成报告，未跑官方 Tauri 构建／绑定／安装或操纵已安装 App。MCP 仍缺独立包所需 SDK／runner，未安装或重试，历史 blocked 事实保留。持续采集写入／查询、两次真实采集恢复重启、writer／资源／token 观测、完整故障／跨接口认证矩阵、完整合成档案升级／撤回及 Windows／Linux 原生仍未关闭；真实 App／录制／安装须另获具体授权并协调原生队列。未合并、push 或发布。
 
+## T020：本机签名安装、持续写入窗口与 MCP 认证补证（2026-12-12，局部通过）
+
+### 授权、来源与隐私边界
+
+- 用户明确授权本机编译安装 App 并进行验收；遇到 MCP 缺包后，另行选择补齐锁定依赖：先离线缓存，缺时下载锁文件指定包，保持 `--frozen-lockfile --ignore-scripts`。本批不是发布，不恢复 141 的 deferred 项，不授权合并或 push。
+- 构建及 MCP 被测源码均为主 checkout 的 `Master@cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8`。`fix/rebrand-ab-acceptance` 在产品代码上与该 HEAD 无差异，只承载验收记录。构建使用原版安装器，SHA-256 为 `a699ed4fc0158e0cae77c2a1a65e20f0d932a7a506e23c50dc172934942a150e`；后述 `34678238ec4bdf99fb656813ef13e3f1922697dd` 只修改外部 Bun 安装脚本、测试和安装文档，不在此次 App 构建中，也未用于重跑完整安装。
+- 平台为 macOS arm64，Bun 1.4.5；MCP 使用已有包级 Node v24.19.0／Vitest 4.0.18。原生构建只走 `app:install:local` → 官方 `tauri:build` → machine-wide native build queue，未裸跑 Tauri／Cargo 或另起编译链；事前与并行会话核实无 App／原生构建时段冲突。
+- App 在真实用户桌面执行已授权采集，不是 no-capture 或合成档案测试。验收只读取允许列出的 `/health`、`/install-state`、进程／签名身份、帧计数与 CPU／RSS 元数据；不读取或归档录制正文、数据库行、真实 API key、OAuth token 或 Keychain 内容，不调用模型。签名身份检查通过官方脚本完成，不提取签名私钥。MCP 使用临时 HOME／TMPDIR／XDG、显式清空的继承环境、合成 key 和 `127.0.0.1` 随机端口；未使用系统沙箱或网络抓包，不能据用例结构宣称系统级零外发。
+
+### 官方安装与安装器缺陷
+
+App 目录为 `/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri`，原始收据根为 `/private/tmp/rb140-app-install-20261212-o0d817kj/`。安装／预检的 PATH 含既有 Rust 1.98 工具链，不升级工具链。
+
+| 阶段／实际命令 | 退出码与结果 | 归档收据／日志 |
+|---|---|---|
+| `bun --no-env-file run app:install:local --check` | 0；原 App 未运行，两标准端口无 listener，选择 `not_running` 冷启动路径 | `install-precheck.json`／`.log`、`before-metadata.json` |
+| 第一次 `bun --no-env-file run app:install:local` | 1；前置 MCP 打包找不到 `@modelcontextprotocol/sdk`，未进入 Rust 编译或替换已安装 App，队列释放 | `install-result.json`、`install.log` |
+| MCP 包目录：`bun --no-env-file install --frozen-lockfile --ignore-scripts --cache-dir /Users/pis/.bun/install/cache --offline` | 1；`zod` 不在离线缓存 | `mcp-deps-results.json`、`mcp-deps-offline.log` |
+| 同目录、同命令去掉 `--offline` | 0；安装 1 个包，未运行依赖安装脚本，`bun.lock`／`package.json` 前后 SHA-256 完全相同；包级 `node_modules` 被忽略 | `mcp-deps-results.json`、`mcp-deps-locked-online.log` |
+| 第二次 `bun --no-env-file run app:install:local` | 1；签名构建、原子交换与冷启动已完成，但安装器最后的进程启动时间交叉核验失败，不能把命令整体改记 exit 0 | `install-2-result.json`、`install-2.log`、`after-install-2-metadata.json` |
+| 安装后原版 `bun --no-env-file run app:install:local --check` | 1；复现“进程启动时间与交接记录不一致” | `post-install-precheck-red.json`／`.log` |
+
+- 第二次构建复用已校验 MCP 产物 `2581a8c7ffeb`，Rust `debug-dev` 编译完成，使用 Fenri Local 签名；官方队列持有约 2 分 4 秒后释放。日志中的既有 warnings、`rust-objcopy` 去调试信息失败及“无公证凭据，跳过 notarization”均保留，不冒充公开发布／公证或第三方分发权利验收通过。
+- 新实例 PID `39966` 同时持有 3030／11435，`/install-state` 与 `/health` 均 HTTP 200：采集意图与运行均为 true，`search_only=false`，`startup.phase=ready`、`status=healthy`、`frame_status=ok`。已安装主程序 SHA-256 为 `4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b`，运行观测前后未变。
+- 失败定位：原版 `ps -o lstart=` 为 `六 12月/12 16:29:30 2026`；Rust 交接身份 `started=1797064170113031` 微秒，即同一进程的 `08:29:30.113031Z`。固定 `LC_ALL=C`、`TZ=UTC` 时同一 PID 返回 `Sat Dec 12 08:29:30 2026`。不是 App 启动失败，而是安装器把不可解析的本地化日期误报为身份时间不一致。
+- 安装收据仍为 `mode=not_running`、`stage=launching`、`backupRemoved=false`；备份 `/Applications/.screenpipe-local-install.5xg7N2/screenpipe.app` 保留，未手改收据、删备份、强杀、自动回滚或再整包重装。后续健康与写入观测不追溯把官方安装状态机改记为 `startup_verified`／`capture_verified`。
+- 原生构建只产生 `src-tauri/gen/schemas/capabilities.json` 的生成差异（多一项 LM Studio deep link），已保存精确 `generated-capabilities.diff` 后仅还原此生成噪声；主 checkout 已跟踪源码回到无 diff，既存未跟踪研究文件未动。
+
+### 安装器 locale 修复：先红后绿
+
+独立分支 `fix/install-local-locale`、提交 `34678238ec4bdf99fb656813ef13e3f1922697dd`，仅三个文件：`scripts/install-local-macos.ts`、对应测试、`docs/macos-dev-builds.md`。只对获取启动时间的 `ps` 子进程固定 `LC_ALL=C`／`TZ=UTC`，严格按字段解析为 UTC；分别报告无法解析和真实时间不匹配，保留 PID／CDHash／UID／可执行路径／原数据根与小于 1000ms 的启动时间校验。
+
+| 实际命令／环境 | 退出码与非零执行数 | 证据 |
+|---|---|---|
+| 修复 worktree 的 App 目录，`TZ=Asia/Shanghai bun --no-env-file test scripts/install-local-macos.test.ts`；先只提取旧 `Date.parse` 实现 | 1；19 passed／2 failed，分别复现宿主时区解释错误和真实中文 `ps` 输出不可解析 | `locale-tests-red.json`／`.log` |
+| 相同命令，应用严格解析与子进程环境修复后 | 0；21 passed／0 failed，含真实中文／非 UTC 宿主环境下的 `ps` 回归；未改变父进程环境 | `locale-tests-green.json`／`.log` |
+| 只读复用主 checkout 已有 TypeScript 和 `@types`，`tsc --noEmit --strict --skipLibCheck --moduleResolution bundler --module esnext --target esnext --types bun --typeRoots <主 checkout App>/node_modules/@types scripts/install-local-macos.ts scripts/install-local-macos.test.ts` | 0；完整可执行路径与 argv 见收据，无新增依赖 | `locale-typecheck.json`／`.log` |
+| 修复 worktree：`TZ=Asia/Shanghai bun --no-env-file scripts/install-local-macos.ts --check` | 首次 1，PATH 缺 `cargo`，不是 locale 回归；按此前安装环境加入既有 Rust 1.98 `bin` 后 0，确认 PID 39966、原数据目录、交接能力及签名，选择 `recording` 路径 | `locale-precheck-green.json`／`.log`、`locale-precheck-green-2.json`／`.log` |
+
+此修复只读预检通过，未用修复版再次执行完整构建／替换；不改变已安装 App 二进制来源。修复差异与三个源码 SHA-256 均在 `locale-fix.diff`、`locale-fix-sources.json` 留存。
+
+### MCP：原缺依赖阻塞项补跑，六个参数化分支通过
+
+cwd 为主 checkout 的 `packages/screenpipe-mcp`。显式 Node 路径为 `/Users/pis/.nvm/versions/node/v24.19.0/bin/node`，runner 为包级 `node_modules/vitest/vitest.mjs`，没有使用会隐式安装依赖的 `bun x`。精确命令如下，完整环境与绝对路径见 `mcp-auth-results.json`：
+
+```bash
+node node_modules/vitest/vitest.mjs list src/http-server.test.ts \
+  -t "authenticates upstream independently of the MCP bearer" --json
+node node_modules/vitest/vitest.mjs run src/http-server.test.ts \
+  -t "authenticates upstream independently of the MCP bearer" \
+  --reporter=verbose --reporter=json --outputFile=<证据根>/mcp-auth-report.json
+```
+
+两条测试命令均 exit 0，先精确收集 6 项，随后 **6 passed／0 failed／27 skipped**；未运行该文件其他用例或整包测试，没有重建 MCP `dist/`。
+
+| 参数化分支 | 断言及结果 |
+|---|---|
+| `local-only ignores generic` | generic key 不代替 local key，合成上游拒绝 403；passed |
+| `local-only accepts explicit key` | 显式 local key 成功，合成检索结果符合预期；passed |
+| `local API key` | local key 优先于 generic key，成功；passed |
+| `API key fallback` | 非 local-only 且没有 local key 时使用 generic key，成功；passed |
+| `missing upstream key` | 缺上游 key，调用拒绝为 `HTTP error: 403`；passed |
+| `invalid upstream key` | 错误上游 key，调用拒绝为 `HTTP error: 403`；passed |
+
+每项均只产生一个 `/search?q=fixture&limit=1&starred_only=true` 上游业务请求，不把 MCP 客户端 bearer 转发给上游；成功分支使用合成上游 key。测试走 `http-server.ts` 的 `makeFetchAPI`，**没有**调用 `client.ts` 的 CLI／Keychain 发现链，也没有验证该链的 stderr 次数、stdio 入口、桌面客户端握手或真实 Provider。
+
+首轮外层编排误把 Vitest 4 的 `skipped` 当作执行项（仅排除了 `pending`），因此编排本身 exit 1、原 `mcp-auth-results.json` 的 `passed=false`；不是六项产品断言失败。原日志／JSON 报告未改写，另用 `mcp-auth-reconciled.json` 按原报告精确核对六项 passed 与 27 项 skipped，未重新执行测试。锁文件／包声明哈希仍未变。历史缺包 blocked 记录保留；仅本次选定六分支已从 not-run 补为局部通过，不能代替完整认证矩阵。
+
+### 有界真实持续写入与资源观测
+
+复用固定 SHA-256 的 `observe_runtime.py`，只变更 label，不覆盖前轮结果：
+
+```bash
+python3 -I <证据根>/observe_runtime.py \
+  --expected-hash 4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b \
+  --seconds 120 --interval 10 --label runtime-cold-start
+python3 -I <证据根>/observe_runtime.py \
+  --expected-hash 4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b \
+  --seconds 120 --interval 10 --label runtime-growth-window
+```
+
+- **第一窗未通过**：08:32:00–08:34:00 UTC，13 次采样，`frames_db_written=3` 恒定、零正向增长，exit 1／`insufficient_persistent_growth`。全程 health 为 healthy，心跳 519→986、去重计数 65→69、attempts 68→72；这些符合静止内容去重／focus-aware idle 的行为，不能由此判 writer 故障，也不能把该窗口写成持续写入通过。后续单点 74 不用于补点修复此失败窗口。
+- **第二窗通过既定增长判据**：08:54:06–08:56:06 UTC，120 秒、13 次有序采样，始终 PID 39966。持久帧依次为 `88, 90, 90, 90, 95, 99, 102, 102, 103, 112, 115, 119, 120`，单调不减，9 次正向增长、净增 32，exit 0。采集意图与运行均为 true，`search_only=false`；每次 `healthy`／`frame_status=ok`／`startup.phase=ready`，writer 未降级、vision write 未停滞，fatal／contention／pool reopen 计数均为 0。`frames_dropped` 与 `pipeline_stall_count` 各样本均为 0。
+- **瞬时残差不得遗漏**：08:54:37 UTC（第 4 点）`silent_loss=1`，下一点回到 0，其余点为 0。此字段来自生命周期累计计数的残差，见 `crates/screenpipe-screen/src/metrics.rs:620-648`；独立 relaxed 读取并非原子窗口统计，不直接证明真实丢帧或其原因，也不能宣称全程零损失。未单独采集 `frames_dropped_timeout`／`frames_dropped_error`。归档首轮额外要求“所有残差恒零”而 exit 1，在写入新摘要前停止；随后拆分掉帧／停滞检查和残差记录，保留未满足项于 `archive-validation-note.json`，未修改原 runner 判据、样本或 passed 值，未重跑到通过。
+- 原脚本末帧时间戳比较使用字符串，不适用于任意跨时区偏移；本批所有偏移均为 `+08:00`，另在 `runtime-growth-summary.json` 按 ISO 时区解析复核首尾从 `16:54:02+08:00` 推进至 `16:56:01+08:00`。核心证据是持久计数与同 PID 连续采样，不宣称跨偏移时间戳工具已验收。
+- CPU 采样范围 7.5%–63.9%，RSS 2,079,856–2,494,944 KiB；是单进程样本范围，不是平均值、资源预算通过、性能对照或无回归证明。音频状态 disabled，不能推广为音频持续写入通过。此窗口未发真实内容查询，不证明单 writer、无新增 token 等待、故障恢复或重启后自动恢复。
+
+### 持久归档、结论与下一步
+
+全部原始日志、收据、观测脚本、源码差异、原 MCP 报告及更正记录归档于 `evidence/2026-12-12-macos-install/`（43 文件）。`manifest.json` 固定全部其余文件 SHA-256、被测 HEAD、修复提交、执行环境与限制；本批 `.gitattributes` 仅为原始日志与差异补丁关闭行尾空白／末尾空行检查，保持原始字节不变，不影响其他目录或源码。首次暂存检查因 `locale-fix.diff` 的补丁上下文空行 exit 2，未提交；仅将本批两项空白属性扩展到 `*.diff`，补丁及日志原字节和 SHA-256 未改。
+
+| 关键归档文件 | SHA-256 |
+|---|---|
+| `manifest.json` | `ab4cdf24aa2f9c98b625b9eb9852be42c794c7d1cefc911429339868513f9878` |
+| `install-2.log` | `50bb5e94926497066516a0bfe0f13c8475d74be470fc3e4f2fe32dfe3bbad31a` |
+| `runtime-growth-window.json` | `9574dcbfeec5d0ba44e636d5da2d537094bbbda4e5896248765a352ded264a51` |
+| `runtime-growth-summary.json` | `5b2795ce8c2a7d236196d04ed10cd95b83d89af4c65c59ceab28f3cbbfae117a` |
+| 原 `mcp-auth-results.json` | `174a5f19b56810fc7449888240dcbde31f10a40d7fca146fb71495ffb3c21ced` |
+| `mcp-auth-report.json` | `b2abeba6094c915e9d893f74a3f6d2dd9cbc0c55b797def4be7670727d1ae08e` |
+
+本批补上 macOS 当前版本签名构建／交换／冷启动的观测、一个有界真实持续写入窗口、安装器 locale 缺陷红绿闭环及 MCP 六分支合成认证。**T020／T021 仍保持 `[ ]`，不相加为整体验收。** 安装器官方收据未闭环；`keep_search_after_quit=true`，普通 Quit 会保留进程，两次真实采集恢复重启尚未执行，不能拿当前 PID 或历史 no-capture 重启替代。需用户先在设置中关闭“退出后仍保持搜索可用”，再做正常退出／重开并核验恢复；未直接改 store、强杀或绕过设置。真实查询、单 writer／token 等待证据、完整故障／认证矩阵、完整合成档案升级／撤回及 Windows／Linux 原生仍未关闭；未读真实录制正文、未合并、push 或发布。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。

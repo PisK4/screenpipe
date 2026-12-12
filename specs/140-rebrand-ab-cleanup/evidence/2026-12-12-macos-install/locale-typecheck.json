@@ -1,0 +1,27 @@
+{
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+install-local-locale/apps/screenpipe-app-tauri",
+  "argv": [
+    "/Users/pis/.bun/bin/bun",
+    "--no-env-file",
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/node_modules/typescript/bin/tsc",
+    "--noEmit",
+    "--strict",
+    "--skipLibCheck",
+    "--moduleResolution",
+    "bundler",
+    "--module",
+    "esnext",
+    "--target",
+    "esnext",
+    "--types",
+    "bun",
+    "--typeRoots",
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/node_modules/@types",
+    "scripts/install-local-macos.ts",
+    "scripts/install-local-macos.test.ts"
+  ],
+  "at": "2026-12-12T08:44:05.343366+00:00",
+  "exit_code": 0,
+  "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "dependency_reuse": "只读使用主 checkout 已安装的 TypeScript 和 @types；未安装依赖"
+}

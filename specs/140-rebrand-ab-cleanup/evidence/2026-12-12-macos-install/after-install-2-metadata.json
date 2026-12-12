@@ -1,0 +1,50 @@
+{
+  "at": "2026-12-12T08:31:41.032030+00:00",
+  "3030": {
+    "exit_code": 0,
+    "pids": [
+      "39966"
+    ]
+  },
+  "11435": {
+    "exit_code": 0,
+    "pids": [
+      "39966"
+    ]
+  },
+  "state": {
+    "http_status": 200,
+    "pid": 39966,
+    "capture_intended": true,
+    "capture_running": true,
+    "search_only": false,
+    "keep_search_after_quit": true
+  },
+  "health": {
+    "http_status": 200,
+    "status": "healthy",
+    "frame_status": "ok",
+    "vision_reason": "ok",
+    "audio_status": "disabled",
+    "last_frame_timestamp": "2026-12-12T16:31:40+08:00",
+    "vision_db_write_stalled": false,
+    "write_queue_degraded": false,
+    "write_queue_consecutive_fatal": 0,
+    "write_queue_consecutive_contention": 0,
+    "write_pool_reopens": 0,
+    "startup_phase": "ready",
+    "frames_db_written": 3,
+    "reason_codes": []
+  },
+  "installed_executable_sha256": "4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b",
+  "installation_receipt": {
+    "source": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri",
+    "backup": "/Applications/.screenpipe-local-install.5xg7N2/screenpipe.app",
+    "mode": "not_running",
+    "oldHash": "97e888a8b49a9512281d29591437021e02d31004",
+    "newHash": "ef494beddc69800a85c3aaa0c4321cf7939f4c64",
+    "startedAt": "2026-12-12T08:29:28.718Z",
+    "stage": "launching",
+    "backupRemoved": false
+  }
+}

@@ -1,0 +1,26 @@
+[
+  {
+    "name": "buildHttpServer > authenticates upstream independently of the MCP bearer: 'local-only ignores generic'",
+    "file": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/http-server.test.ts"
+  },
+  {
+    "name": "buildHttpServer > authenticates upstream independently of the MCP bearer: 'local-only accepts explicit key'",
+    "file": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/http-server.test.ts"
+  },
+  {
+    "name": "buildHttpServer > authenticates upstream independently of the MCP bearer: 'local API key'",
+    "file": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/http-server.test.ts"
+  },
+  {
+    "name": "buildHttpServer > authenticates upstream independently of the MCP bearer: 'API key fallback'",
+    "file": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/http-server.test.ts"
+  },
+  {
+    "name": "buildHttpServer > authenticates upstream independently of the MCP bearer: 'missing upstream key'",
+    "file": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/http-server.test.ts"
+  },
+  {
+    "name": "buildHttpServer > authenticates upstream independently of the MCP bearer: 'invalid upstream key'",
+    "file": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/src/http-server.test.ts"
+  }
+]

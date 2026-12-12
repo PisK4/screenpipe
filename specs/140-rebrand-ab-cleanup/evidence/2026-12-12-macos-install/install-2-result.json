@@ -1,0 +1,16 @@
+{
+  "head": "cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8",
+  "started_at": "2026-12-12T08:27:23.167311+00:00",
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri",
+  "argv": [
+    "/Users/pis/.bun/bin/bun",
+    "--no-env-file",
+    "run",
+    "app:install:local"
+  ],
+  "prior_attempt": "install-result.json",
+  "dependency_result": "mcp-deps-results.json",
+  "ended_at": "2026-12-12T08:31:00.955373+00:00",
+  "exit_code": 1,
+  "log_sha256": "50bb5e94926497066516a0bfe0f13c8475d74be470fc3e4f2fe32dfe3bbad31a"
+}

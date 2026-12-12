@@ -1,0 +1,785 @@
+$ bun scripts/install-local-macos.ts
+已核验 App 未运行、已安装包签名与签名身份 Fenri Local。
+$ bun scripts/native-build-queue.ts signed
+[native-build-queue] acquired system build slot: signed debug-dev app build
+[native-build-queue] running: bash scripts/build_macos.sh --queue-held
+$ tauri build --bundles app -- --profile debug-dev
+        Info Looking up installed tauri packages to check mismatched versions...
+     Running beforeBuildCommand `bun run build`
+$ bun scripts/gen-skill-content.js && bun scripts/pre_build.js
+[gen-skill-content] wrote apps/screenpipe-app-tauri/lib/generated/screenpipe-skills.ts from crates/screenpipe-core/assets/skills/*/SKILL.md
+[stage-mcp-bundle] 复用已校验产物 2581a8c7ffeb
+cwd /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri
+native dependency ready: ffmpeg-macos-aarch64-osxexperts-7
+native dependency ready: ffprobe-macos-aarch64-osxexperts-7.1
+native dependency ready: ffmpeg-macos-x86_64-osxexperts-8.0
+native dependency ready: ffprobe-macos-x86_64-osxexperts-7.1
+native dependency ready: mlx-metallib-macos-aarch64-v0.2.0
+mlx.metallib resource and runtime link ready at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/.macos-sidecars
+FFMPEG and FFPROBE checks completed
+Moved and renamed ffmpeg binary for externalBin
+verifying macOS sidecars are self-contained...
+  ok: bun-aarch64-apple-darwin (arm64)
+  ok: bun-x86_64-apple-darwin (x86_64)
+  ok: ffmpeg-aarch64-apple-darwin (arm64)
+  ok: ffmpeg-x86_64-apple-darwin (x86_64)
+  ok: ffprobe-aarch64-apple-darwin (arm64)
+  ok: ffprobe-x86_64-apple-darwin (x86_64)
+  ok: mlx.metallib-aarch64-apple-darwin (88 MB metallib)
+  ok: ui_monitor-aarch64-apple-darwin (arm64)
+  ok: ui_monitor-x86_64-apple-darwin (x86_64)
+running aarch64 sidecars in a brew-less sandbox...
+  ok: ffmpeg-aarch64-apple-darwin
+  ok: ffprobe-aarch64-apple-darwin
+Stripping extended attributes from binaries...
+Note: xattr command not available or failed (non-fatal)
+
+Commands to build 🔨:
+bun install
+bun tauri build
+checking bun binary for tauri...
+native dependency ready: bun-macos-aarch64-apple-darwin-v1.3.10
+bun aarch64 binary ready at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/bun-aarch64-apple-darwin
+native dependency ready: bun-macos-x86_64-apple-darwin-v1.3.10
+bun x64 binary ready at /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/bun-x86_64-apple-darwin
+$ bun scripts/build-frontend.js
+[stage-mcp-bundle] 复用已校验产物 2581a8c7ffeb
+[i18n] ja: frontend 0/5259; native 0/347
+::warning::Localization ja has English fallbacks; see localization coverage artifact.
+[i18n] zh-CN: frontend 4985/5259; native 347/347
+::warning::Localization zh-CN has English fallbacks; see localization coverage artifact.
+[build-frontend] no cached build for current inputs — building
+   ▲ Next.js 15.5.21
+
+   Creating an optimized production build ...
+
+warn - The class `duration-[250ms]` is ambiguous and matches multiple utilities.
+warn - If this is content and not a class, replace it with `duration-&lsqb;250ms&rsqb;` to silence this warning.
+ ⚠ Compiled with warnings in 7.5s
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./app/dev/workflows-ux/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./app/dev/workflows-ux/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./app/dev/workflows-ux/page.tsx
+
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+Critical dependency: the request of a dependency is an expression
+
+Import trace for requested module:
+./node_modules/@screenpipe/workflows-ui/src/video-tool.ts
+./node_modules/@screenpipe/workflows-ui/src/index.ts
+./app/dev/workflows-ux/page.tsx
+
+   Skipping linting
+   Checking validity of types ...
+   Collecting page data ...
+   Generating static pages (0/19) ...
+   Generating static pages (4/19) 
+   Generating static pages (9/19) 
+   Generating static pages (14/19) 
+ ✓ Generating static pages (19/19)
+   Finalizing page optimization ...
+   Collecting build traces ...
+   Exporting (0/2) ...
+ ✓ Exporting (2/2)
+
+Route (app)                                 Size  First Load JS
+┌ ○ /                                      132 B         103 kB
+├ ○ /_not-found                            132 B         103 kB
+├ ○ /chat                                5.18 kB        1.28 MB
+├ ○ /dev/ui-controls                     10.8 kB         206 kB
+├ ○ /dev/workflows-ux                      29 kB         583 kB
+├ ○ /home                                 368 kB         2.1 MB
+├ ○ /notification-inbox                  9.72 kB         486 kB
+├ ○ /notification-panel                  19.6 kB         265 kB
+├ ○ /onboarding                          31.6 kB         918 kB
+├ ○ /overlay                             23.2 kB         697 kB
+├ ○ /permission-recovery                  6.8 kB         179 kB
+├ ○ /search                              3.63 kB         441 kB
+├ ○ /settings                             173 kB         720 kB
+├ ○ /shortcut-reminder                   15.3 kB         188 kB
+├ ○ /starred-sessions                    8.65 kB         173 kB
+└ ○ /viewer                              13.3 kB         295 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/4bd1b696-9a184e74945ebe81.js  54.2 kB
+  ├ chunks/7934-2a0549689afe41b9.js      45.9 kB
+  └ other shared chunks (total)          2.71 kB
+
+
+○  (Static)  prerendered as static content
+
+[build-frontend] built and cached: /Users/pis/.cache/screenpipe/frontend-out/919845d6c6103e0e7c718eae53ebc8fe7be3ba0b89cc1bfbfc102ac2eadf114d
+warning: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-core/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-core` (manifest) generated 1 warning
+warning: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-secrets/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-secrets` (manifest) generated 1 warning
+warning: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-a11y/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-a11y` (manifest) generated 1 warning
+warning: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-vault/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-vault` (manifest) generated 1 warning
+warning: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-fs/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-fs` (manifest) generated 1 warning
+warning: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-audio/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-audio` (manifest) generated 1 warning
+warning: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-connect/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-connect` (manifest) generated 1 warning
+warning: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-redact/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-redact` (manifest) generated 1 warning
+warning: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-engine/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-engine` (manifest) generated 1 warning
+warning: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-config/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-config` (manifest) generated 1 warning
+warning: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-events/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-events` (manifest) generated 1 warning
+warning: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-screen/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-screen` (manifest) generated 1 warning
+warning: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-db/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-db` (manifest) generated 1 warning
+warning: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-overlay-win/Cargo.toml: only one of `license` or `license-file` is necessary
+`license` should be used if the package license can be expressed with a standard SPDX expression.
+`license-file` should be used if the package uses a non-standard license.
+See https://doc.rust-lang.org/cargo/reference/manifest.html#the-license-and-license-file-fields for more information.
+warning: `screenpipe-overlay-win` (manifest) generated 1 warning
+   Compiling ort-sys v2.0.0-rc.12
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[94812]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[66897]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: unused import: `McpServersFile`
+  --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-connect/src/mcp_servers.rs:32:35
+   |
+32 | use store::{load_file, save_file, McpServersFile};
+   |                                   ^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: `cpal` (build script) generated 1 warning
+warning: `screenpipe-screen` (build script) generated 1 warning
+warning: `screenpipe-connect` (lib) generated 1 warning (run `cargo fix --lib -p screenpipe-connect` to apply 1 suggestion)
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[39605]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `screenpipe-audio` (build script) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[73811]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/stable-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `screenpipe-sqlite-recovery` (build script) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[39676]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `screenpipe-engine` (build script) generated 1 warning
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[39743]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `screenpipe-app` (build script) generated 1 warning
+   Compiling screenpipe-app v2.7.151 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri)
+   Compiling screenpipe-audio v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-audio)
+   Compiling ort v2.0.0-rc.12
+   Compiling vad-rs v0.2.0 (https://github.com/screenpipe/vad-rs-1.git?rev=260252c122c752c8c2da7e86caff7e706aace025#260252c1)
+   Compiling audiopipe v0.2.0 (https://github.com/EzraEllette/audiopipe.git?rev=eb660d74867a6492ebf68ad4798bdc74d3902fd7#eb660d74)
+   Compiling screenpipe-redact v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-redact)
+   Compiling screenpipe-engine v0.4.58 (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-engine)
+warning: function `model_labels` is never used
+  --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-redact/src/adapters/mod.rs:49:4
+   |
+49 | fn model_labels(mut labels: Vec<String>) -> Vec<String> {
+   |    ^^^^^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: `screenpipe-redact` (lib) generated 1 warning
+warning: unused imports: `BoundsResponse` and `ElementState`
+  --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-engine/src/routes/elements.rs:11:38
+   |
+11 |     wants_automation, wants_outline, BoundsResponse, ElementResponse, ElementState,
+   |                                      ^^^^^^^^^^^^^^                   ^^^^^^^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused import: `degraded_response`
+  --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-engine/src/routes/health.rs:41:39
+   |
+41 | use cache::{cached_health_or_refresh, degraded_response};
+   |                                       ^^^^^^^^^^^^^^^^^
+
+warning: unused import: `related_namespace_key`
+  --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-engine/src/routes/search.rs:69:25
+   |
+69 |     group_related_tags, related_namespace_key, RELATED_TAGS_LIMIT, RELATED_TAGS_TIMEOUT_SECS,
+   |                         ^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `SEARCH_RETRY_AFTER_SECS`
+  --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-engine/src/routes/search.rs:78:32
+   |
+78 |     try_acquire_search_permit, SEARCH_RETRY_AFTER_SECS,
+   |                                ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `query::parse_flexible_bool`
+  --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-engine/src/routes/search.rs:97:5
+   |
+97 | use query::parse_flexible_bool;
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: unused imports: `PaginationQuery`, `default_limit`, `from_comma_separated_string_array`, and `from_comma_separated_string`
+   --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-engine/src/routes/search.rs:99:5
+    |
+ 99 |     default_limit, default_speaker_ids, from_comma_separated_array, from_comma_separated_string,
+    |     ^^^^^^^^^^^^^                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+100 |     from_comma_separated_string_array, KeywordSearchRequest, PaginationQuery, SearchContentType,
+    |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^                        ^^^^^^^^^^^^^^^
+
+warning: unused import: `Instant`
+  --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-engine/src/ui_recorder.rs:16:27
+   |
+16 | use std::time::{Duration, Instant};
+   |                           ^^^^^^^
+
+warning: unused import: `clear_running_flags`
+  --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-engine/src/ui_recorder.rs:27:14
+   |
+27 | use status::{clear_running_flags, record_ui_event_flush, set_ui_recorder_state};
+   |              ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `std::time::Duration`
+ --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-engine/src/ui_recorder/worker.rs:9:5
+  |
+9 | use std::time::Duration;
+  |     ^^^^^^^^^^^^^^^^^^^
+
+warning: unused import: `next_ui_event_recv_timeout_at`
+  --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-engine/src/ui_recorder.rs:37:5
+   |
+37 |     next_ui_event_recv_timeout_at, ScrollBurstTracker,
+   |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `open_browser` is never used
+ --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-engine/src/cli/browser.rs:6:15
+  |
+6 | pub(crate) fn open_browser(url: &str) {
+  |               ^^^^^^^^^^^^
+  |
+  = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `env_value_truthy` is never used
+   --> /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/crates/screenpipe-engine/src/process_priority.rs:127:4
+    |
+127 | fn env_value_truthy(value: &str) -> bool {
+    |    ^^^^^^^^^^^^^^^^
+
+warning: `screenpipe-engine` (lib) generated 12 warnings (run `cargo fix --lib -p screenpipe-engine` to apply 10 suggestions)
+warning: unused variable: `app`
+    --> src/owned_browser.rs:2235:5
+     |
+2235 |     app: &AppHandle,
+     |     ^^^ help: if this is intentional, prefix it with an underscore: `_app`
+     |
+     = note: `#[warn(unused_variables)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused variable: `state`
+    --> src/owned_browser.rs:2237:5
+     |
+2237 |     state: &Arc<OwnedBrowserState>,
+     |     ^^^^^ help: if this is intentional, prefix it with an underscore: `_state`
+
+warning: unused variable: `store_path`
+   --> src/store.rs:910:5
+    |
+910 |     store_path: &Path,
+    |     ^^^^^^^^^^ help: if this is intentional, prefix it with an underscore: `_store_path`
+
+warning: value assigned to `changed` is never read
+    --> src/store.rs:2553:17
+     |
+2553 |                 changed = true;
+     |                 ^^^^^^^^^^^^^^ this value is reassigned later and never used
+...
+2558 |             changed = true;
+     |             -------------- `changed` is overwritten here before the previous value is read
+     |
+     = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `entries_ending_after` is never used
+   --> src/activity_history.rs:371:15
+    |
+371 | pub(crate) fn entries_ending_after(
+    |               ^^^^^^^^^^^^^^^^^^^^
+    |
+    = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `MAX_FILES` is never used
+  --> src/diagnostic_logs.rs:28:7
+   |
+28 | const MAX_FILES: usize = 5;
+   |       ^^^^^^^^^
+
+warning: constant `MAX_FILE_BYTES` is never used
+  --> src/diagnostic_logs.rs:29:7
+   |
+29 | const MAX_FILE_BYTES: usize = 100 * 1024;
+   |       ^^^^^^^^^^^^^^
+
+warning: constant `MAX_BUNDLE_BYTES` is never used
+  --> src/diagnostic_logs.rs:30:7
+   |
+30 | const MAX_BUNDLE_BYTES: usize = 256 * 1024;
+   |       ^^^^^^^^^^^^^^^^
+
+warning: constant `MAX_REDACTED_BUNDLE_BYTES` is never used
+  --> src/diagnostic_logs.rs:31:7
+   |
+31 | const MAX_REDACTED_BUNDLE_BYTES: usize = 512 * 1024;
+   |       ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: constant `REDACTION_TIMEOUT` is never used
+  --> src/diagnostic_logs.rs:32:7
+   |
+32 | const REDACTION_TIMEOUT: Duration = Duration::from_secs(75);
+   |       ^^^^^^^^^^^^^^^^^
+
+warning: struct `DiagnosticDeviceMetadata` is never constructed
+  --> src/diagnostic_logs.rs:35:19
+   |
+35 | pub(crate) struct DiagnosticDeviceMetadata {
+   |                   ^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `device_metadata` is never used
+  --> src/diagnostic_logs.rs:41:15
+   |
+41 | pub(crate) fn device_metadata() -> DiagnosticDeviceMetadata {
+   |               ^^^^^^^^^^^^^^^
+
+warning: function `collect_redacted_from_dirs` is never used
+  --> src/diagnostic_logs.rs:50:14
+   |
+50 | pub async fn collect_redacted_from_dirs(dirs: &[std::path::PathBuf]) -> Result<String, String> {
+   |              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `collect_redacted_from_dirs_at_root` is never used
+  --> src/diagnostic_logs.rs:54:21
+   |
+54 | pub(crate) async fn collect_redacted_from_dirs_at_root(
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `owned_log_files` is never used
+  --> src/diagnostic_logs.rs:62:4
+   |
+62 | fn owned_log_files(files: Vec<LogFile>) -> Vec<LogFile> {
+   |    ^^^^^^^^^^^^^^^
+
+warning: function `is_screenpipe_owned_log_name` is never used
+  --> src/diagnostic_logs.rs:69:4
+   |
+69 | fn is_screenpipe_owned_log_name(name: &str) -> bool {
+   |    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `is_dated_rolling_log` is never used
+  --> src/diagnostic_logs.rs:85:4
+   |
+85 | fn is_dated_rolling_log(name: &str, prefix: &str) -> bool {
+   |    ^^^^^^^^^^^^^^^^^^^^
+
+warning: function `redact_files_with_migration` is never used
+   --> src/diagnostic_logs.rs:118:10
+    |
+118 | async fn redact_files_with_migration(
+    |          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `collect_migration_diagnostics_from_root` is never used
+   --> src/diagnostic_logs.rs:163:21
+    |
+163 | pub(crate) async fn collect_migration_diagnostics_from_root(root: std::path::PathBuf) -> String {
+    |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `bound_redacted_bundle` is never used
+   --> src/diagnostic_logs.rs:217:4
+    |
+217 | fn bound_redacted_bundle(mut text: String) -> String {
+    |    ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `read_tail` is never used
+   --> src/diagnostic_logs.rs:229:10
+    |
+229 | async fn read_tail(path: &Path, limit: usize) -> Result<Vec<u8>, std::io::Error> {
+    |          ^^^^^^^^^
+
+warning: function `build_bundle` is never used
+   --> src/diagnostic_logs.rs:265:10
+    |
+265 | async fn build_bundle(files: &[LogFile]) -> String {
+    |          ^^^^^^^^^^^^
+
+warning: struct `Category` is never constructed
+  --> src/diagnostic_logs/storage.rs:15:8
+   |
+15 | struct Category {
+   |        ^^^^^^^^
+
+warning: struct `Failure` is never constructed
+  --> src/diagnostic_logs/storage.rs:24:8
+   |
+24 | struct Failure {
+   |        ^^^^^^^
+
+warning: struct `Report` is never constructed
+  --> src/diagnostic_logs/storage.rs:32:19
+   |
+32 | pub(super) struct Report {
+   |                   ^^^^^^
+
+warning: methods `failure` and `account` are never used
+  --> src/diagnostic_logs/storage.rs:50:8
+   |
+49 | impl Report {
+   | ----------- methods in this implementation
+50 |     fn failure(&mut self, operation: &'static str, error: io::Error) {
+   |        ^^^^^^^
+...
+69 |     fn account(&mut self, category: &'static str, metadata: &Metadata) {
+   |        ^^^^^^^
+
+warning: function `is_link` is never used
+   --> src/diagnostic_logs/storage.rs:100:4
+    |
+100 | fn is_link(metadata: &Metadata) -> bool {
+    |    ^^^^^^^
+
+warning: function `category` is never used
+   --> src/diagnostic_logs/storage.rs:114:4
+    |
+114 | fn category(path: &Path) -> &'static str {
+    |    ^^^^^^^^
+
+warning: function `collect` is never used
+   --> src/diagnostic_logs/storage.rs:146:15
+    |
+146 | pub(super) fn collect(root: &Path, retention_days: Option<u64>) -> Report {
+    |               ^^^^^^^
+
+warning: static `REGEX` is never used
+  --> src/feedback_redact.rs:18:8
+   |
+18 | static REGEX: OnceCell<Arc<Pipeline>> = OnceCell::const_new();
+   |        ^^^^^
+
+warning: function `feedback_policy` is never used
+  --> src/feedback_redact.rs:23:4
+   |
+23 | fn feedback_policy() -> TextRedactionPolicy {
+   |    ^^^^^^^^^^^^^^^
+
+warning: function `regex_pipeline` is never used
+  --> src/feedback_redact.rs:40:4
+   |
+40 | fn regex_pipeline() -> Arc<Pipeline> {
+   |    ^^^^^^^^^^^^^^
+
+warning: function `redact_one` is never used
+  --> src/feedback_redact.rs:44:10
+   |
+44 | async fn redact_one(primary: &Pipeline, fallback: &Pipeline, chunk: &str) -> String {
+   |          ^^^^^^^^^^
+
+warning: function `redact_diagnostics_locally` is never used
+  --> src/feedback_redact.rs:67:21
+   |
+67 | pub(crate) async fn redact_diagnostics_locally(text: String) -> Result<String, String> {
+   |                     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `spawn_queue_with_prompt_start_timeout` is never used
+   --> src/pi_command_queue.rs:893:15
+    |
+893 | pub(crate) fn spawn_queue_with_prompt_start_timeout(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `try_recovery_relaunch` is never used
+   --> src/process_exit.rs:457:15
+    |
+457 | pub(crate) fn try_recovery_relaunch(app: AppHandle) -> Result<(), String> {
+    |               ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `recording_lifecycle` is never used
+   --> src/search_only.rs:147:8
+    |
+147 | pub fn recording_lifecycle() -> Option<serde_json::Value> {
+    |        ^^^^^^^^^^^^^^^^^^^
+
+warning: function `lifecycle_changed` is never used
+   --> src/search_only.rs:160:14
+    |
+160 | pub async fn lifecycle_changed() {
+    |              ^^^^^^^^^^^^^^^^^
+
+warning: function `get_key_if_encryption_enabled` is never used
+  --> src/secrets.rs:23:8
+   |
+23 | pub fn get_key_if_encryption_enabled() -> KeyResult {
+   |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `read_startup_store` is never used
+   --> src/store.rs:141:15
+    |
+141 | pub(crate) fn read_startup_store(path: &Path) -> Result<Value, String> {
+    |               ^^^^^^^^^^^^^^^^^^
+
+warning: function `save_store_at_with_permission_repair` is never used
+   --> src/store.rs:909:15
+    |
+909 | pub(crate) fn save_store_at_with_permission_repair<R: tauri::Runtime>(
+    |               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `support_recording_settings` is never used
+    --> src/store.rs:1006:15
+     |
+1006 | pub(crate) fn support_recording_settings() -> Value {
+     |               ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `diagnostics` is never used
+   --> src/localization.rs:188:8
+    |
+188 | pub fn diagnostics() -> String {
+    |        ^^^^^^^^^^^
+
+warning: function `diagnostics_for` is never used
+   --> src/localization.rs:193:4
+    |
+193 | fn diagnostics_for(snapshot: &Value, state: &LocaleState) -> String {
+    |    ^^^^^^^^^^^^^^^
+
+warning: function `start_recording_native` is never used
+   --> src/tray.rs:434:8
+    |
+434 | pub fn start_recording_native(app: &AppHandle) {
+    |        ^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `stop_recording_native` is never used
+   --> src/tray.rs:445:8
+    |
+445 | pub fn stop_recording_native(app: &AppHandle) {
+    |        ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `remove_tray` is never used
+   --> src/tray.rs:998:8
+    |
+998 | pub fn remove_tray(app: &AppHandle) {
+    |        ^^^^^^^^^^^
+
+warning: function `enforce_tray_visibility` is never used
+    --> src/tray.rs:1036:8
+     |
+1036 | pub fn enforce_tray_visibility(app: &AppHandle) {
+     |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `using_external_recorder` is never used
+   --> src/workflows_runtime.rs:157:8
+    |
+157 | pub fn using_external_recorder() -> bool {
+    |        ^^^^^^^^^^^^^^^^^^^^^^^
+
+warning: field `status` is never read
+   --> src/health.rs:540:5
+    |
+539 | struct NativeAudioCaptureStatus {
+    |        ------------------------ field in this struct
+540 |     status: String,
+    |     ^^^^^^
+    |
+    = note: `NativeAudioCaptureStatus` has a derived impl for the trait `Debug`, but this is intentionally ignored during dead code analysis
+
+warning: method `bundle_header` is never used
+  --> src/log_files.rs:25:19
+   |
+24 | impl LogFile {
+   | ------------ method in this implementation
+25 |     pub(crate) fn bundle_header(&self) -> String {
+   |                   ^^^^^^^^^^^^^
+
+warning: function `search_state` is never used
+   --> src/native_timeline.rs:427:8
+    |
+427 | pub fn search_state(window_label: &str) -> Option<serde_json::Value> {
+    |        ^^^^^^^^^^^^
+
+warning: function `search_state` is never used
+  --> src/native_timeline.rs:79:12
+   |
+79 |     pub fn search_state(window_label: &str) -> Option<serde_json::Value> {
+   |            ^^^^^^^^^^^^
+
+warning: function `timeline_search_state` is never used
+  --> src/native_timeline.rs:28:16
+   |
+28 |         pub fn timeline_search_state(label: *const c_char) -> *mut c_char;
+   |                ^^^^^^^^^^^^^^^^^^^^^
+
+warning: function `timeline_free_string` is never used
+  --> src/native_timeline.rs:32:16
+   |
+32 |         pub fn timeline_free_string(value: *mut c_char);
+   |                ^^^^^^^^^^^^^^^^^^^^
+
+warning: method `is_high_priority` is never used
+  --> src/notifications/store.rs:96:12
+   |
+85 | impl NotificationHistoryEntry {
+   | ----------------------------- method in this implementation
+...
+96 |     pub fn is_high_priority(&self) -> bool {
+   |            ^^^^^^^^^^^^^^^^
+
+warning: constant `DEFAULT_WEB_BASE` is never used
+  --> src/web_base.rs:17:7
+   |
+17 | const DEFAULT_WEB_BASE: &str = "https://screenpipe.com";
+   |       ^^^^^^^^^^^^^^^^
+
+warning: function `screenpipe_web_base` is never used
+  --> src/web_base.rs:21:8
+   |
+21 | pub fn screenpipe_web_base() -> String {
+   |        ^^^^^^^^^^^^^^^^^^^
+
+warning: function `screenpipe_web_url` is never used
+  --> src/web_base.rs:36:8
+   |
+36 | pub fn screenpipe_web_url(path: &str) -> String {
+   |        ^^^^^^^^^^^^^^^^^^
+
+warning: linker stderr: ld: __eh_frame section too large (max 16MB) to encode dwarf unwind offsets in compact unwind table, performance of exception handling might be affected
+  |
+  = note: `#[warn(linker_messages)]` on by default
+
+warning: stripping debug info with `rust-objcopy` failed: signal: 6 (SIGABRT)
+  |
+  = note: dyld[39504]: Library not loaded: @rpath/libLLVM.dylib
+            Referenced from: <AC0D75A8-23BF-301F-B7CE-3E5CC0C1BC06> /Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/rust-objcopy
+            Reason: tried: '/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/lib/rustlib/aarch64-apple-darwin/bin/../lib/libLLVM.dylib' (no such file), '/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/libLLVM.dylib' (no such file), '/Users/pis/lib/libLLVM.dylib' (no such file), '/usr/local/lib/libLLVM.dylib' (no such file), '/usr/lib/libLLVM.dylib' (no such file, not in dyld cache)
+          
+
+warning: `screenpipe-app` (bin "screenpipe-app") generated 61 warnings (run `cargo fix --bin "screenpipe-app" -p screenpipe-app` to apply 3 suggestions)
+    Finished `debug-dev` profile [unoptimized] target(s) in 1m 28s
+warning: the following packages contain code that will be rejected by a future version of Rust: block v0.1.6
+note: to see what the problems were, use the option `--future-incompat-report`, or run `cargo report future-incompatibilities --id 1`
+       Built application at: /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/screenpipe-app
+    Bundling screenpipe.app (/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/bundle/macos/screenpipe.app)
+     Signing with identity "Fenri Local"
+Signing with identity "Fenri Local"
+Signing /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/bundle/macos/screenpipe.app/Contents/MacOS/bun
+/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/bundle/macos/screenpipe.app/Contents/MacOS/bun: replacing existing signature
+Signing with identity "Fenri Local"
+Signing /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/bundle/macos/screenpipe.app/Contents/MacOS/ffmpeg
+/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/bundle/macos/screenpipe.app/Contents/MacOS/ffmpeg: replacing existing signature
+Signing with identity "Fenri Local"
+Signing /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/bundle/macos/screenpipe.app/Contents/MacOS/ffprobe
+/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/bundle/macos/screenpipe.app/Contents/MacOS/ffprobe: replacing existing signature
+Signing with identity "Fenri Local"
+Signing /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/bundle/macos/screenpipe.app/Contents/MacOS/screenpipe-app
+/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/bundle/macos/screenpipe.app/Contents/MacOS/screenpipe-app: replacing existing signature
+Signing with identity "Fenri Local"
+Signing /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/bundle/macos/screenpipe.app
+/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/bundle/macos/screenpipe.app: replacing existing signature
+        Warn skipping app notarization, no APPLE_ID & APPLE_PASSWORD & APPLE_TEAM_ID or APPLE_API_KEY & APPLE_API_ISSUER & APPLE_API_KEY_PATH environment variables found
+    Finished 1 bundle at:
+        /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/bundle/macos/screenpipe.app
+
+src-tauri/target/debug-dev/bundle/macos/screenpipe.app: replacing existing signature
+Build completed successfully!
+[native-build-queue] released system build slot after 2m 4s
+未找到可信的持久暂停标记；按现有正常启动语义冷启动 App。
+旧 App 备份：/Applications/.screenpipe-local-install.5xg7N2/screenpipe.app
+App 未运行；通过 LaunchServices 启动已安装的新包。
+等待旧实例完成交接、新实例启动并注册交接身份……
+等待旧实例完成交接、新实例启动并注册交接身份……
+等待旧实例完成交接、新实例启动并注册交接身份……
+等待旧实例完成交接、新实例启动并注册交接身份……
+等待旧实例完成交接、新实例启动并注册交接身份……
+等待旧实例完成交接、新实例启动并注册交接身份……
+等待旧实例完成交接、新实例启动并注册交接身份……
+等待旧实例完成交接、新实例启动并注册交接身份……
+等待旧实例完成交接、新实例启动并注册交接身份……
+安装未完成验证，阶段=launching；保留 /Applications/.screenpipe-local-install.5xg7N2，不会强杀或自动回滚活动实例。
+Error: 90 秒内新实例未完成启动/身份验证（Error: 进程启动时间与交接记录不一致）；请查看 ~/.screenpipe/update-install.log 和 App 状态
+error: script "app:install:local" exited with code 1
