@@ -1,6 +1,6 @@
 # 140 验收收口矩阵
 
-> 2026-12-12，更新至 `fix/rebrand-ab-acceptance@7a9b0e4e8` 加同档案测试差异的证据。这里拆解既有 T020／T021，不新增完成标准或任务。`部分通过` 不等于任务通过；原始命令、版本、退出码和限制以 [acceptance.md](acceptance.md) 各批记录为准。
+> 2026-12-13，更新至 `Master@207e3280f` 与撤回探针证据。这里拆解既有 T020／T021，不新增完成标准或任务。`部分通过` 不等于任务通过；原始命令、版本、退出码和限制以 [acceptance.md](acceptance.md) 各批记录为准。
 
 ## T020：保留功能与安全边界
 
@@ -25,7 +25,7 @@
 | 设置坏配置不覆盖原件 | 原设置／Pipe 坏配置回归；同档案未知 Provider 协议 typed read 失败后，坏主文件与健康 last-good 字节不变 | 此合成负例通过；未覆盖所有 OS／权限／低盘故障，健康还原由夹具执行，不计产品自动恢复 |
 | workflow 坏 primary／backup 不覆盖原件 | 同档案 catalog／profile 各测试坏 primary 回退健康 backup、两者坏时 save 拒绝且原件不变 | 此合成负例通过；未证明真实 Tauri IPC 故障，负例后仅由夹具还原健康文件 |
 | 同一合成根跨组件读写 | `evidence/2026-12-12-shared-synthetic-profile/` 三阶段串行各 1 passed；workflow 前后七个原生文件 SHA 全等，原生重开后四个 workflow 文件 SHA 全等 | 本切片通过。测试映射同根，不代表生产目录同根；MockRuntime＋合成 SQLite＋JS IPC 适配器，不代替完整 App 或撤回后运行 |
-| 代码撤回后的运行兼容性 | 隔离反向补丁 `git apply --reverse --index --check` | 只证明差异可反向应用，不是撤回后运行。不得对真实档案演练，不使用 `git reset` 或改写 migration |
+| 代码撤回后的运行兼容性 | `evidence/2026-12-13-rollback-run/`：基线 `8e988da80` 的两个精确撤回探针；原样副本与独立布尔兼容变体；三份日志的 test target 名称一致，执行时二进制字节身份未固定（见更正记录） | 撤回旧基线对原样新档案拒绝 typed settings，固定错误且未覆盖原件；同根 workflow／Pipe／历史／录制内容仍可读。仅把副本 `autoUpdate` 改为布尔值的人工适配变体可读，但旧代码会从退役 `user.token`／`user.name` 推导录制身份；这不等于支持的降级路径。完整 App 启动及 T020 依赖仍未闭环 |
 | E1–E8、FR／SC 最终结论 | `acceptance.md` 各批证据；T020／T021 `[ ]` | 待上述证据整合；T020 未完成时不能宣称 T021 整体完成 |
 
 ## 执行边界

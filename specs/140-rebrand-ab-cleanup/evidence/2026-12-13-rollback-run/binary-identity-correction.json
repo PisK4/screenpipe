@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "correction_for": "execution.json",
+  "original_record_preserved": true,
+  "finding": "execution.json 的 binary_path 误指向 screenpipe_app-98592e9496aaef57.d 依赖信息文件，binary_sha256 也因此是该 .d 文件的哈希；不应解释为测试可执行文件哈希。",
+  "recorded_dep_info": {
+    "path": "/private/tmp/sdd140-t021-rollback-run/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/screenpipe_app-98592e9496aaef57.d",
+    "sha256": "b2204104f1288933518abcf4e879ab529d29373ef890493c364abaf9ca2366cc"
+  },
+  "observed_executable_after_runs": {
+    "path": "/private/tmp/sdd140-t021-rollback-run/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/screenpipe_app-98592e9496aaef57",
+    "sha256_at_correction_time": "29a6f3c5c60678d3f8e4b9eefbb9bca95fa57bf654853e609b6c9569fc819f41",
+    "size_bytes": 260202512,
+    "mtime_ns": 1797091573373262039,
+    "mtime_utc": "2026-12-12T16:06:13.373262+00:00",
+    "mtime_local": "2026-12-13T00:06:13.373262+08:00"
+  },
+  "execution_identity_limit": "探针执行时的可执行文件字节身份未在运行时固定；当前磁盘上的二进制是在探针运行后观测到的，且其 mtime 晚于同名 .d 文件，不能证明当前哈希对应当时执行的字节。收集、A、B 三份日志的 Running unittests 行均显示同一 screenpipe_app-98592e9496aaef57 名称，因此只能据此推断三阶段使用了相同命名的测试目标，不能声称可执行文件哈希已固定。",
+  "test_outcomes_unchanged": "归档日志仍分别记录精确收集 2 项，以及 probe A、probe B 各 1 passed；本更正不改写原日志或执行收据。"
+}
