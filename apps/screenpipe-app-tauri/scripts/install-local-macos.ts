@@ -137,8 +137,24 @@ export function classifyProcessStamp(result: { exitCode: number; stdout: string;
   throw new Error(`无法检查进程状态（${result.exitCode}）：${result.stderr.trim()}`);
 }
 
-function processStamp(pid: number): ProcessStamp {
-  const result = Bun.spawnSync(["/bin/ps", "-p", String(pid), "-o", "lstart="], { stdout: "pipe", stderr: "pipe" });
+// ps 固定输出 C locale／UTC，按字段解析，避免 Date.parse 使用本机时区或宽松纠正坏日期。
+export function parseProcessStartTime(stamp: string): number | undefined {
+  const match = /^(?:Sun|Mon|Tue|Wed|Thu|Fri|Sat)\s+([A-Z][a-z]{2})\s+(\d{1,2}) (\d{2}):(\d{2}):(\d{2}) (\d{4})$/.exec(stamp.trim());
+  if (!match) return undefined;
+  const month = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].indexOf(match[1]);
+  if (month < 0) return undefined;
+  const [, , day, hour, minute, second, year] = match.map(Number);
+  const value = Date.UTC(year, month, day, hour, minute, second);
+  const date = new Date(value);
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month && date.getUTCDate() === day
+    && date.getUTCHours() === hour && date.getUTCMinutes() === minute && date.getUTCSeconds() === second
+    ? value : undefined;
+}
+
+export function processStamp(pid: number): ProcessStamp {
+  const result = Bun.spawnSync(["/bin/ps", "-p", String(pid), "-o", "lstart="], {
+    env: { ...process.env, LC_ALL: "C", TZ: "UTC" }, stdout: "pipe", stderr: "pipe",
+  });
   return classifyProcessStamp({ exitCode: result.exitCode, stdout: new TextDecoder().decode(result.stdout),
     stderr: new TextDecoder().decode(result.stderr) });
 }
@@ -320,8 +336,9 @@ function verifyOwner(pid: number, bundle: Bundle): string {
   requireCondition(identity?.hash === bundle.hash && identity.identifier === bundle.identifier
     && identity.executable === EXECUTABLE && identity.uid === process.getuid!(),
   "旧实例未注册匹配的主动交接身份；请由用户正常退出，不允许强制替换");
-  const launchTime = Date.parse(stamp);
-  requireCondition(Number.isFinite(launchTime) && Math.abs(identity.started / 1000 - launchTime) < 1000,
+  const launchTime = parseProcessStartTime(stamp);
+  requireCondition(launchTime !== undefined, "无法解析进程启动时间；需要 C locale／UTC 的 ps 输出");
+  requireCondition(Math.abs(identity.started / 1000 - launchTime) < 1000,
     "进程启动时间与交接记录不一致");
   const files = command(["/usr/sbin/lsof", "-a", "-p", String(pid), "-Fn"]);
   requireCondition(files.split("\n").some(line => line.startsWith(`n${DATA_ROOT}/storage/`) && line.endsWith("/index.sqlite")),
