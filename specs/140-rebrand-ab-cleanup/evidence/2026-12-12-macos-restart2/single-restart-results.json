@@ -1,0 +1,997 @@
+{
+  "started_at": "2026-12-12T09:43:10.258535+00:00",
+  "passed": false,
+  "rounds_requested": 1,
+  "sequence_round": 2,
+  "prior_attempt_commit": "fd64b17dd",
+  "adapter_sha256": "485d9c1009e7e6d0083e31754250189713cd31f93c98e41dc502f6745336b989",
+  "base_adapter_sha256": "f76f7c6e68d4b1df6061b2aed33ed79f39e97c7f23373bd7390df44c900a1603",
+  "source_tools_sha256": {
+    "restart_acceptance.py": "ee8b0f9bbfc3303e284a1f6d9753868f74aecbda3be8d720290bf84da624dd79",
+    "observe_runtime.py": "a604c93286e61414413ffa10577a7d2f8e06ca5b8e57c1b1d86b41e0519b63a6"
+  },
+  "expected_executable_sha256": "4c0839f770f043bbc2870fc993591e16b5979493b7873697d3746bda3e82bd2b",
+  "growth_seconds": 90,
+  "algorithm_unchanged": true,
+  "samples": [
+    {
+      "pid": 94841,
+      "observed_at": "2026-12-12T09:43:10.880756+00:00",
+      "reading": {
+        "state": {
+          "capture_intended": true,
+          "capture_running": true,
+          "search_only": false,
+          "keep_search_after_quit": false
+        },
+        "frames_db_written": 152,
+        "last_frame_timestamp": "2026-12-12T17:42:42+08:00",
+        "startup_ready": true,
+        "metadata": {
+          "at": "2026-12-12T09:43:10.880706+00:00",
+          "pid": 94841,
+          "capture": {
+            "capture_intended": true,
+            "capture_running": true,
+            "search_only": false,
+            "keep_search_after_quit": false
+          },
+          "health": {
+            "status": "healthy",
+            "frame_status": "ok",
+            "vision_reason": "ok",
+            "audio_status": "disabled",
+            "audio_capture_mode": "disabled",
+            "last_frame_timestamp": "2026-12-12T17:42:42+08:00",
+            "write_queue_degraded": false,
+            "write_queue_consecutive_fatal": 0,
+            "write_queue_consecutive_contention": 0,
+            "write_pool_reopens": 0,
+            "persistent_failure_signals": 0,
+            "vision_db_write_stalled": false,
+            "audio_db_write_stalled": false,
+            "schedule_paused": false,
+            "drm_content_paused": false,
+            "vision_focus_unresolved": false
+          },
+          "startup_phase": "ready",
+          "pipeline": {
+            "uptime_secs": 794.451245,
+            "frames_captured": 152,
+            "frames_db_written": 152,
+            "frames_dropped": 0,
+            "capture_attempts": 177,
+            "capture_loop_heartbeats": 2990,
+            "dedup_skips": 25,
+            "silent_loss": 0,
+            "pipeline_stall_count": 0,
+            "ocr_queue_depth": 0,
+            "video_queue_depth": 0,
+            "avg_db_latency_ms": 132.83552631578948
+          },
+          "pool_stats": {
+            "read_pool_size": 6,
+            "read_pool_idle": 6,
+            "write_pool_size": 2,
+            "write_pool_idle": 2
+          },
+          "resources": {
+            "cpu_percent": 23.3,
+            "rss_kib": 2157824,
+            "elapsed": "13:17"
+          }
+        }
+      }
+    },
+    {
+      "pid": 94841,
+      "observed_at": "2026-12-12T09:43:11.361121+00:00",
+      "reading": {
+        "state": {
+          "capture_intended": true,
+          "capture_running": true,
+          "search_only": false,
+          "keep_search_after_quit": false
+        },
+        "frames_db_written": 152,
+        "last_frame_timestamp": "2026-12-12T17:42:42+08:00",
+        "startup_ready": true,
+        "metadata": {
+          "at": "2026-12-12T09:43:11.361078+00:00",
+          "pid": 94841,
+          "capture": {
+            "capture_intended": true,
+            "capture_running": true,
+            "search_only": false,
+            "keep_search_after_quit": false
+          },
+          "health": {
+            "status": "healthy",
+            "frame_status": "ok",
+            "vision_reason": "ok",
+            "audio_status": "disabled",
+            "audio_capture_mode": "disabled",
+            "last_frame_timestamp": "2026-12-12T17:42:42+08:00",
+            "write_queue_degraded": false,
+            "write_queue_consecutive_fatal": 0,
+            "write_queue_consecutive_contention": 0,
+            "write_pool_reopens": 0,
+            "persistent_failure_signals": 0,
+            "vision_db_write_stalled": false,
+            "audio_db_write_stalled": false,
+            "schedule_paused": false,
+            "drm_content_paused": false,
+            "vision_focus_unresolved": false
+          },
+          "startup_phase": "ready",
+          "pipeline": {
+            "uptime_secs": 795.545303416,
+            "frames_captured": 152,
+            "frames_db_written": 152,
+            "frames_dropped": 0,
+            "capture_attempts": 177,
+            "capture_loop_heartbeats": 2994,
+            "dedup_skips": 25,
+            "silent_loss": 0,
+            "pipeline_stall_count": 0,
+            "ocr_queue_depth": 0,
+            "video_queue_depth": 0,
+            "avg_db_latency_ms": 132.83552631578948
+          },
+          "pool_stats": {
+            "read_pool_size": 6,
+            "read_pool_idle": 6,
+            "write_pool_size": 2,
+            "write_pool_idle": 2
+          },
+          "resources": {
+            "cpu_percent": 27.9,
+            "rss_kib": 2157824,
+            "elapsed": "13:18"
+          }
+        }
+      }
+    },
+    {
+      "pid": 8390,
+      "observed_at": "2026-12-12T09:43:19.665357+00:00",
+      "reading": {
+        "state": {
+          "capture_intended": true,
+          "capture_running": true,
+          "search_only": false,
+          "keep_search_after_quit": false
+        },
+        "frames_db_written": 0,
+        "last_frame_timestamp": null,
+        "startup_ready": true,
+        "metadata": {
+          "at": "2026-12-12T09:43:19.665209+00:00",
+          "pid": 8390,
+          "capture": {
+            "capture_intended": true,
+            "capture_running": true,
+            "search_only": false,
+            "keep_search_after_quit": false
+          },
+          "health": {
+            "status": "healthy",
+            "frame_status": "ok",
+            "vision_reason": "ok",
+            "audio_status": "disabled",
+            "audio_capture_mode": "disabled",
+            "last_frame_timestamp": null,
+            "write_queue_degraded": false,
+            "write_queue_consecutive_fatal": 0,
+            "write_queue_consecutive_contention": 0,
+            "write_pool_reopens": 0,
+            "persistent_failure_signals": 0,
+            "vision_db_write_stalled": false,
+            "audio_db_write_stalled": false,
+            "schedule_paused": false,
+            "drm_content_paused": false,
+            "vision_focus_unresolved": false
+          },
+          "startup_phase": "ready",
+          "pipeline": {
+            "uptime_secs": 0.696991,
+            "frames_captured": 0,
+            "frames_db_written": 0,
+            "frames_dropped": 0,
+            "capture_attempts": 1,
+            "capture_loop_heartbeats": 0,
+            "dedup_skips": 0,
+            "silent_loss": 1,
+            "pipeline_stall_count": 0,
+            "ocr_queue_depth": 0,
+            "video_queue_depth": 0,
+            "avg_db_latency_ms": 0.0
+          },
+          "pool_stats": {
+            "read_pool_size": 4,
+            "read_pool_idle": 4,
+            "write_pool_size": 2,
+            "write_pool_idle": 2
+          },
+          "resources": {
+            "cpu_percent": 69.2,
+            "rss_kib": 372896,
+            "elapsed": "00:03"
+          }
+        }
+      }
+    },
+    {
+      "pid": 8390,
+      "observed_at": "2026-12-12T09:43:30.161820+00:00",
+      "reading": {
+        "state": {
+          "capture_intended": true,
+          "capture_running": true,
+          "search_only": false,
+          "keep_search_after_quit": false
+        },
+        "frames_db_written": 0,
+        "last_frame_timestamp": "2026-12-12T17:43:22+08:00",
+        "startup_ready": true,
+        "metadata": {
+          "at": "2026-12-12T09:43:30.161778+00:00",
+          "pid": 8390,
+          "capture": {
+            "capture_intended": true,
+            "capture_running": true,
+            "search_only": false,
+            "keep_search_after_quit": false
+          },
+          "health": {
+            "status": "healthy",
+            "frame_status": "ok",
+            "vision_reason": "ok",
+            "audio_status": "disabled",
+            "audio_capture_mode": "disabled",
+            "last_frame_timestamp": "2026-12-12T17:43:22+08:00",
+            "write_queue_degraded": false,
+            "write_queue_consecutive_fatal": 0,
+            "write_queue_consecutive_contention": 0,
+            "write_pool_reopens": 0,
+            "persistent_failure_signals": 0,
+            "vision_db_write_stalled": false,
+            "audio_db_write_stalled": false,
+            "schedule_paused": false,
+            "drm_content_paused": false,
+            "vision_focus_unresolved": false
+          },
+          "startup_phase": "ready",
+          "pipeline": {
+            "uptime_secs": 11.1973825,
+            "frames_captured": 0,
+            "frames_db_written": 0,
+            "frames_dropped": 0,
+            "capture_attempts": 2,
+            "capture_loop_heartbeats": 35,
+            "dedup_skips": 2,
+            "silent_loss": 0,
+            "pipeline_stall_count": 0,
+            "ocr_queue_depth": 0,
+            "video_queue_depth": 0,
+            "avg_db_latency_ms": 0.0
+          },
+          "pool_stats": {
+            "read_pool_size": 4,
+            "read_pool_idle": 4,
+            "write_pool_size": 2,
+            "write_pool_idle": 2
+          },
+          "resources": {
+            "cpu_percent": 114.2,
+            "rss_kib": 1554816,
+            "elapsed": "00:14"
+          }
+        }
+      }
+    },
+    {
+      "pid": 8390,
+      "observed_at": "2026-12-12T09:43:40.676630+00:00",
+      "reading": {
+        "state": {
+          "capture_intended": true,
+          "capture_running": true,
+          "search_only": false,
+          "keep_search_after_quit": false
+        },
+        "frames_db_written": 0,
+        "last_frame_timestamp": "2026-12-12T17:43:22+08:00",
+        "startup_ready": true,
+        "metadata": {
+          "at": "2026-12-12T09:43:40.676590+00:00",
+          "pid": 8390,
+          "capture": {
+            "capture_intended": true,
+            "capture_running": true,
+            "search_only": false,
+            "keep_search_after_quit": false
+          },
+          "health": {
+            "status": "healthy",
+            "frame_status": "ok",
+            "vision_reason": "ok",
+            "audio_status": "disabled",
+            "audio_capture_mode": "disabled",
+            "last_frame_timestamp": "2026-12-12T17:43:22+08:00",
+            "write_queue_degraded": false,
+            "write_queue_consecutive_fatal": 0,
+            "write_queue_consecutive_contention": 0,
+            "write_pool_reopens": 0,
+            "persistent_failure_signals": 0,
+            "vision_db_write_stalled": false,
+            "audio_db_write_stalled": false,
+            "schedule_paused": false,
+            "drm_content_paused": false,
+            "vision_focus_unresolved": false
+          },
+          "startup_phase": "ready",
+          "pipeline": {
+            "uptime_secs": 21.712423208,
+            "frames_captured": 0,
+            "frames_db_written": 0,
+            "frames_dropped": 0,
+            "capture_attempts": 2,
+            "capture_loop_heartbeats": 76,
+            "dedup_skips": 2,
+            "silent_loss": 0,
+            "pipeline_stall_count": 0,
+            "ocr_queue_depth": 0,
+            "video_queue_depth": 0,
+            "avg_db_latency_ms": 0.0
+          },
+          "pool_stats": {
+            "read_pool_size": 4,
+            "read_pool_idle": 4,
+            "write_pool_size": 2,
+            "write_pool_idle": 2
+          },
+          "resources": {
+            "cpu_percent": 16.6,
+            "rss_kib": 2058976,
+            "elapsed": "00:24"
+          }
+        }
+      }
+    },
+    {
+      "pid": 8390,
+      "observed_at": "2026-12-12T09:43:51.192617+00:00",
+      "reading": {
+        "state": {
+          "capture_intended": true,
+          "capture_running": true,
+          "search_only": false,
+          "keep_search_after_quit": false
+        },
+        "frames_db_written": 0,
+        "last_frame_timestamp": "2026-12-12T17:43:22+08:00",
+        "startup_ready": true,
+        "metadata": {
+          "at": "2026-12-12T09:43:51.192568+00:00",
+          "pid": 8390,
+          "capture": {
+            "capture_intended": true,
+            "capture_running": true,
+            "search_only": false,
+            "keep_search_after_quit": false
+          },
+          "health": {
+            "status": "healthy",
+            "frame_status": "ok",
+            "vision_reason": "ok",
+            "audio_status": "disabled",
+            "audio_capture_mode": "disabled",
+            "last_frame_timestamp": "2026-12-12T17:43:22+08:00",
+            "write_queue_degraded": false,
+            "write_queue_consecutive_fatal": 0,
+            "write_queue_consecutive_contention": 0,
+            "write_pool_reopens": 0,
+            "persistent_failure_signals": 0,
+            "vision_db_write_stalled": false,
+            "audio_db_write_stalled": false,
+            "schedule_paused": false,
+            "drm_content_paused": false,
+            "vision_focus_unresolved": false
+          },
+          "startup_phase": "ready",
+          "pipeline": {
+            "uptime_secs": 32.227686666,
+            "frames_captured": 0,
+            "frames_db_written": 0,
+            "frames_dropped": 0,
+            "capture_attempts": 2,
+            "capture_loop_heartbeats": 118,
+            "dedup_skips": 2,
+            "silent_loss": 0,
+            "pipeline_stall_count": 0,
+            "ocr_queue_depth": 0,
+            "video_queue_depth": 0,
+            "avg_db_latency_ms": 0.0
+          },
+          "pool_stats": {
+            "read_pool_size": 5,
+            "read_pool_idle": 5,
+            "write_pool_size": 2,
+            "write_pool_idle": 2
+          },
+          "resources": {
+            "cpu_percent": 15.5,
+            "rss_kib": 2069552,
+            "elapsed": "00:35"
+          }
+        }
+      }
+    },
+    {
+      "pid": 8390,
+      "observed_at": "2026-12-12T09:44:01.713148+00:00",
+      "reading": {
+        "state": {
+          "capture_intended": true,
+          "capture_running": true,
+          "search_only": false,
+          "keep_search_after_quit": false
+        },
+        "frames_db_written": 0,
+        "last_frame_timestamp": "2026-12-12T17:43:52+08:00",
+        "startup_ready": true,
+        "metadata": {
+          "at": "2026-12-12T09:44:01.713112+00:00",
+          "pid": 8390,
+          "capture": {
+            "capture_intended": true,
+            "capture_running": true,
+            "search_only": false,
+            "keep_search_after_quit": false
+          },
+          "health": {
+            "status": "healthy",
+            "frame_status": "ok",
+            "vision_reason": "ok",
+            "audio_status": "disabled",
+            "audio_capture_mode": "disabled",
+            "last_frame_timestamp": "2026-12-12T17:43:52+08:00",
+            "write_queue_degraded": false,
+            "write_queue_consecutive_fatal": 0,
+            "write_queue_consecutive_contention": 0,
+            "write_pool_reopens": 0,
+            "persistent_failure_signals": 0,
+            "vision_db_write_stalled": false,
+            "audio_db_write_stalled": false,
+            "schedule_paused": false,
+            "drm_content_paused": false,
+            "vision_focus_unresolved": false
+          },
+          "startup_phase": "ready",
+          "pipeline": {
+            "uptime_secs": 42.258955875,
+            "frames_captured": 0,
+            "frames_db_written": 0,
+            "frames_dropped": 0,
+            "capture_attempts": 3,
+            "capture_loop_heartbeats": 156,
+            "dedup_skips": 3,
+            "silent_loss": 0,
+            "pipeline_stall_count": 0,
+            "ocr_queue_depth": 0,
+            "video_queue_depth": 0,
+            "avg_db_latency_ms": 0.0
+          },
+          "pool_stats": {
+            "read_pool_size": 5,
+            "read_pool_idle": 5,
+            "write_pool_size": 2,
+            "write_pool_idle": 2
+          },
+          "resources": {
+            "cpu_percent": 12.8,
+            "rss_kib": 2069728,
+            "elapsed": "00:45"
+          }
+        }
+      }
+    },
+    {
+      "pid": 8390,
+      "observed_at": "2026-12-12T09:44:12.216191+00:00",
+      "reading": {
+        "state": {
+          "capture_intended": true,
+          "capture_running": true,
+          "search_only": false,
+          "keep_search_after_quit": false
+        },
+        "frames_db_written": 0,
+        "last_frame_timestamp": "2026-12-12T17:43:52+08:00",
+        "startup_ready": true,
+        "metadata": {
+          "at": "2026-12-12T09:44:12.216155+00:00",
+          "pid": 8390,
+          "capture": {
+            "capture_intended": true,
+            "capture_running": true,
+            "search_only": false,
+            "keep_search_after_quit": false
+          },
+          "health": {
+            "status": "healthy",
+            "frame_status": "ok",
+            "vision_reason": "ok",
+            "audio_status": "disabled",
+            "audio_capture_mode": "disabled",
+            "last_frame_timestamp": "2026-12-12T17:43:52+08:00",
+            "write_queue_degraded": false,
+            "write_queue_consecutive_fatal": 0,
+            "write_queue_consecutive_contention": 0,
+            "write_pool_reopens": 0,
+            "persistent_failure_signals": 0,
+            "vision_db_write_stalled": false,
+            "audio_db_write_stalled": false,
+            "schedule_paused": false,
+            "drm_content_paused": false,
+            "vision_focus_unresolved": false
+          },
+          "startup_phase": "ready",
+          "pipeline": {
+            "uptime_secs": 53.251678791,
+            "frames_captured": 0,
+            "frames_db_written": 0,
+            "frames_dropped": 0,
+            "capture_attempts": 3,
+            "capture_loop_heartbeats": 199,
+            "dedup_skips": 3,
+            "silent_loss": 0,
+            "pipeline_stall_count": 0,
+            "ocr_queue_depth": 0,
+            "video_queue_depth": 0,
+            "avg_db_latency_ms": 0.0
+          },
+          "pool_stats": {
+            "read_pool_size": 5,
+            "read_pool_idle": 5,
+            "write_pool_size": 2,
+            "write_pool_idle": 2
+          },
+          "resources": {
+            "cpu_percent": 10.5,
+            "rss_kib": 2070688,
+            "elapsed": "00:56"
+          }
+        }
+      }
+    },
+    {
+      "pid": 8390,
+      "observed_at": "2026-12-12T09:44:22.745217+00:00",
+      "reading": {
+        "state": {
+          "capture_intended": true,
+          "capture_running": true,
+          "search_only": false,
+          "keep_search_after_quit": false
+        },
+        "frames_db_written": 0,
+        "last_frame_timestamp": "2026-12-12T17:44:22+08:00",
+        "startup_ready": true,
+        "metadata": {
+          "at": "2026-12-12T09:44:22.745178+00:00",
+          "pid": 8390,
+          "capture": {
+            "capture_intended": true,
+            "capture_running": true,
+            "search_only": false,
+            "keep_search_after_quit": false
+          },
+          "health": {
+            "status": "healthy",
+            "frame_status": "ok",
+            "vision_reason": "ok",
+            "audio_status": "disabled",
+            "audio_capture_mode": "disabled",
+            "last_frame_timestamp": "2026-12-12T17:44:22+08:00",
+            "write_queue_degraded": false,
+            "write_queue_consecutive_fatal": 0,
+            "write_queue_consecutive_contention": 0,
+            "write_pool_reopens": 0,
+            "persistent_failure_signals": 0,
+            "vision_db_write_stalled": false,
+            "audio_db_write_stalled": false,
+            "schedule_paused": false,
+            "drm_content_paused": false,
+            "vision_focus_unresolved": false
+          },
+          "startup_phase": "ready",
+          "pipeline": {
+            "uptime_secs": 63.717511375,
+            "frames_captured": 0,
+            "frames_db_written": 0,
+            "frames_dropped": 0,
+            "capture_attempts": 4,
+            "capture_loop_heartbeats": 240,
+            "dedup_skips": 4,
+            "silent_loss": 0,
+            "pipeline_stall_count": 0,
+            "ocr_queue_depth": 0,
+            "video_queue_depth": 0,
+            "avg_db_latency_ms": 0.0
+          },
+          "pool_stats": {
+            "read_pool_size": 5,
+            "read_pool_idle": 5,
+            "write_pool_size": 2,
+            "write_pool_idle": 2
+          },
+          "resources": {
+            "cpu_percent": 20.7,
+            "rss_kib": 2071824,
+            "elapsed": "01:06"
+          }
+        }
+      }
+    },
+    {
+      "pid": 8390,
+      "observed_at": "2026-12-12T09:44:33.261096+00:00",
+      "reading": {
+        "state": {
+          "capture_intended": true,
+          "capture_running": true,
+          "search_only": false,
+          "keep_search_after_quit": false
+        },
+        "frames_db_written": 0,
+        "last_frame_timestamp": "2026-12-12T17:44:22+08:00",
+        "startup_ready": true,
+        "metadata": {
+          "at": "2026-12-12T09:44:33.261056+00:00",
+          "pid": 8390,
+          "capture": {
+            "capture_intended": true,
+            "capture_running": true,
+            "search_only": false,
+            "keep_search_after_quit": false
+          },
+          "health": {
+            "status": "healthy",
+            "frame_status": "ok",
+            "vision_reason": "ok",
+            "audio_status": "disabled",
+            "audio_capture_mode": "disabled",
+            "last_frame_timestamp": "2026-12-12T17:44:22+08:00",
+            "write_queue_degraded": false,
+            "write_queue_consecutive_fatal": 0,
+            "write_queue_consecutive_contention": 0,
+            "write_pool_reopens": 0,
+            "persistent_failure_signals": 0,
+            "vision_db_write_stalled": false,
+            "audio_db_write_stalled": false,
+            "schedule_paused": false,
+            "drm_content_paused": false,
+            "vision_focus_unresolved": false
+          },
+          "startup_phase": "ready",
+          "pipeline": {
+            "uptime_secs": 74.296954291,
+            "frames_captured": 0,
+            "frames_db_written": 0,
+            "frames_dropped": 0,
+            "capture_attempts": 4,
+            "capture_loop_heartbeats": 281,
+            "dedup_skips": 4,
+            "silent_loss": 0,
+            "pipeline_stall_count": 0,
+            "ocr_queue_depth": 0,
+            "video_queue_depth": 0,
+            "avg_db_latency_ms": 0.0
+          },
+          "pool_stats": {
+            "read_pool_size": 5,
+            "read_pool_idle": 5,
+            "write_pool_size": 2,
+            "write_pool_idle": 2
+          },
+          "resources": {
+            "cpu_percent": 22.4,
+            "rss_kib": 2082944,
+            "elapsed": "01:17"
+          }
+        }
+      }
+    },
+    {
+      "pid": 8390,
+      "observed_at": "2026-12-12T09:44:43.769697+00:00",
+      "reading": {
+        "state": {
+          "capture_intended": true,
+          "capture_running": true,
+          "search_only": false,
+          "keep_search_after_quit": false
+        },
+        "frames_db_written": 0,
+        "last_frame_timestamp": "2026-12-12T17:44:22+08:00",
+        "startup_ready": true,
+        "metadata": {
+          "at": "2026-12-12T09:44:43.769652+00:00",
+          "pid": 8390,
+          "capture": {
+            "capture_intended": true,
+            "capture_running": true,
+            "search_only": false,
+            "keep_search_after_quit": false
+          },
+          "health": {
+            "status": "healthy",
+            "frame_status": "ok",
+            "vision_reason": "ok",
+            "audio_status": "disabled",
+            "audio_capture_mode": "disabled",
+            "last_frame_timestamp": "2026-12-12T17:44:22+08:00",
+            "write_queue_degraded": false,
+            "write_queue_consecutive_fatal": 0,
+            "write_queue_consecutive_contention": 0,
+            "write_pool_reopens": 0,
+            "persistent_failure_signals": 0,
+            "vision_db_write_stalled": false,
+            "audio_db_write_stalled": false,
+            "schedule_paused": false,
+            "drm_content_paused": false,
+            "vision_focus_unresolved": false
+          },
+          "startup_phase": "ready",
+          "pipeline": {
+            "uptime_secs": 84.603184125,
+            "frames_captured": 0,
+            "frames_db_written": 0,
+            "frames_dropped": 0,
+            "capture_attempts": 4,
+            "capture_loop_heartbeats": 321,
+            "dedup_skips": 4,
+            "silent_loss": 0,
+            "pipeline_stall_count": 0,
+            "ocr_queue_depth": 0,
+            "video_queue_depth": 0,
+            "avg_db_latency_ms": 0.0
+          },
+          "pool_stats": {
+            "read_pool_size": 5,
+            "read_pool_idle": 5,
+            "write_pool_size": 2,
+            "write_pool_idle": 2
+          },
+          "resources": {
+            "cpu_percent": 10.7,
+            "rss_kib": 2083008,
+            "elapsed": "01:27"
+          }
+        }
+      }
+    },
+    {
+      "pid": 8390,
+      "observed_at": "2026-12-12T09:44:50.437816+00:00",
+      "reading": {
+        "state": {
+          "capture_intended": true,
+          "capture_running": true,
+          "search_only": false,
+          "keep_search_after_quit": false
+        },
+        "frames_db_written": 0,
+        "last_frame_timestamp": "2026-12-12T17:44:22+08:00",
+        "startup_ready": true,
+        "metadata": {
+          "at": "2026-12-12T09:44:50.437763+00:00",
+          "pid": 8390,
+          "capture": {
+            "capture_intended": true,
+            "capture_running": true,
+            "search_only": false,
+            "keep_search_after_quit": false
+          },
+          "health": {
+            "status": "healthy",
+            "frame_status": "ok",
+            "vision_reason": "ok",
+            "audio_status": "disabled",
+            "audio_capture_mode": "disabled",
+            "last_frame_timestamp": "2026-12-12T17:44:22+08:00",
+            "write_queue_degraded": false,
+            "write_queue_consecutive_fatal": 0,
+            "write_queue_consecutive_contention": 0,
+            "write_pool_reopens": 0,
+            "persistent_failure_signals": 0,
+            "vision_db_write_stalled": false,
+            "audio_db_write_stalled": false,
+            "schedule_paused": false,
+            "drm_content_paused": false,
+            "vision_focus_unresolved": false
+          },
+          "startup_phase": "ready",
+          "pipeline": {
+            "uptime_secs": 91.472960958,
+            "frames_captured": 0,
+            "frames_db_written": 0,
+            "frames_dropped": 0,
+            "capture_attempts": 4,
+            "capture_loop_heartbeats": 348,
+            "dedup_skips": 4,
+            "silent_loss": 0,
+            "pipeline_stall_count": 0,
+            "ocr_queue_depth": 0,
+            "video_queue_depth": 0,
+            "avg_db_latency_ms": 0.0
+          },
+          "pool_stats": {
+            "read_pool_size": 5,
+            "read_pool_idle": 5,
+            "write_pool_size": 2,
+            "write_pool_idle": 2
+          },
+          "resources": {
+            "cpu_percent": 13.3,
+            "rss_kib": 2083040,
+            "elapsed": "01:34"
+          }
+        }
+      }
+    }
+  ],
+  "round": {
+    "sequence_round": 2,
+    "passed": false,
+    "old_pid": 94841,
+    "quit_requested": true,
+    "old_pid_gone": true,
+    "new_pid": 8390
+  },
+  "settings_written": false,
+  "force_termination_used": false,
+  "captured_content_or_credentials_read": false,
+  "T020_T021_completed": false,
+  "initial": {
+    "state": {
+      "capture_intended": true,
+      "capture_running": true,
+      "search_only": false,
+      "keep_search_after_quit": false
+    },
+    "frames_db_written": 152,
+    "last_frame_timestamp": "2026-12-12T17:42:42+08:00",
+    "startup_ready": true,
+    "metadata": {
+      "at": "2026-12-12T09:43:10.880706+00:00",
+      "pid": 94841,
+      "capture": {
+        "capture_intended": true,
+        "capture_running": true,
+        "search_only": false,
+        "keep_search_after_quit": false
+      },
+      "health": {
+        "status": "healthy",
+        "frame_status": "ok",
+        "vision_reason": "ok",
+        "audio_status": "disabled",
+        "audio_capture_mode": "disabled",
+        "last_frame_timestamp": "2026-12-12T17:42:42+08:00",
+        "write_queue_degraded": false,
+        "write_queue_consecutive_fatal": 0,
+        "write_queue_consecutive_contention": 0,
+        "write_pool_reopens": 0,
+        "persistent_failure_signals": 0,
+        "vision_db_write_stalled": false,
+        "audio_db_write_stalled": false,
+        "schedule_paused": false,
+        "drm_content_paused": false,
+        "vision_focus_unresolved": false
+      },
+      "startup_phase": "ready",
+      "pipeline": {
+        "uptime_secs": 794.451245,
+        "frames_captured": 152,
+        "frames_db_written": 152,
+        "frames_dropped": 0,
+        "capture_attempts": 177,
+        "capture_loop_heartbeats": 2990,
+        "dedup_skips": 25,
+        "silent_loss": 0,
+        "pipeline_stall_count": 0,
+        "ocr_queue_depth": 0,
+        "video_queue_depth": 0,
+        "avg_db_latency_ms": 132.83552631578948
+      },
+      "pool_stats": {
+        "read_pool_size": 6,
+        "read_pool_idle": 6,
+        "write_pool_size": 2,
+        "write_pool_idle": 2
+      },
+      "resources": {
+        "cpu_percent": 23.3,
+        "rss_kib": 2157824,
+        "elapsed": "13:17"
+      }
+    }
+  },
+  "error_type": "CheckFailed",
+  "failed_invariant": "persistent_growth_not_verified",
+  "quit_dialog_cancel": "not_ready",
+  "final_installed_pids": [
+    8390
+  ],
+  "final": {
+    "state": {
+      "capture_intended": true,
+      "capture_running": true,
+      "search_only": false,
+      "keep_search_after_quit": false
+    },
+    "frames_db_written": 0,
+    "last_frame_timestamp": "2026-12-12T17:44:22+08:00",
+    "startup_ready": true,
+    "metadata": {
+      "at": "2026-12-12T09:44:50.437763+00:00",
+      "pid": 8390,
+      "capture": {
+        "capture_intended": true,
+        "capture_running": true,
+        "search_only": false,
+        "keep_search_after_quit": false
+      },
+      "health": {
+        "status": "healthy",
+        "frame_status": "ok",
+        "vision_reason": "ok",
+        "audio_status": "disabled",
+        "audio_capture_mode": "disabled",
+        "last_frame_timestamp": "2026-12-12T17:44:22+08:00",
+        "write_queue_degraded": false,
+        "write_queue_consecutive_fatal": 0,
+        "write_queue_consecutive_contention": 0,
+        "write_pool_reopens": 0,
+        "persistent_failure_signals": 0,
+        "vision_db_write_stalled": false,
+        "audio_db_write_stalled": false,
+        "schedule_paused": false,
+        "drm_content_paused": false,
+        "vision_focus_unresolved": false
+      },
+      "startup_phase": "ready",
+      "pipeline": {
+        "uptime_secs": 91.472960958,
+        "frames_captured": 0,
+        "frames_db_written": 0,
+        "frames_dropped": 0,
+        "capture_attempts": 4,
+        "capture_loop_heartbeats": 348,
+        "dedup_skips": 4,
+        "silent_loss": 0,
+        "pipeline_stall_count": 0,
+        "ocr_queue_depth": 0,
+        "video_queue_depth": 0,
+        "avg_db_latency_ms": 0.0
+      },
+      "pool_stats": {
+        "read_pool_size": 5,
+        "read_pool_idle": 5,
+        "write_pool_size": 2,
+        "write_pool_idle": 2
+      },
+      "resources": {
+        "cpu_percent": 13.3,
+        "rss_kib": 2083040,
+        "elapsed": "01:34"
+      }
+    }
+  },
+  "transient_metadata_errors": [],
+  "finished_at": "2026-12-12T09:44:50.438689+00:00",
+  "exit_code": 1
+}

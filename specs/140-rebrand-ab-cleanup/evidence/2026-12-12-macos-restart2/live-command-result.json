@@ -1,0 +1,15 @@
+{
+  "started_at": "2026-12-12T09:43:10.209559+00:00",
+  "argv": [
+    "/opt/homebrew/opt/python@3.14/bin/python3.14",
+    "-I",
+    "/private/tmp/rb140-restart2-20261212-5yksc7tz/run_single_restart.py",
+    "--run-one-restart"
+  ],
+  "cwd": "/private/tmp",
+  "single_adapter_sha256": "485d9c1009e7e6d0083e31754250189713cd31f93c98e41dc502f6745336b989",
+  "purpose": "只补原两轮授权中剩余一轮；新样本逐次落盘，固定旧算法及90秒判据，第一轮失败原件不变。",
+  "exit_code": 1,
+  "finished_at": "2026-12-12T09:44:50.454850+00:00",
+  "log_sha256": "36c856a6124a59bec84f0a70cbf42025eee0c519b7e0f55f2c064cb313bbbe79"
+}

@@ -1,0 +1,1 @@
+{"passed": false, "error_type": "CheckFailed", "failed_invariant": "persistent_growth_not_verified", "new_pid": null, "exit_code": 1}

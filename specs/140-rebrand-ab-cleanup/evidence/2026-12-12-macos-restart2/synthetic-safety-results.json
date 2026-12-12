@@ -1,0 +1,37 @@
+{
+  "started_at": "2026-12-12T09:42:52.060554+00:00",
+  "live_actions": false,
+  "commands": [
+    {
+      "argv": [
+        "/opt/homebrew/opt/python@3.14/bin/python3.14",
+        "-I",
+        "/private/tmp/rb140-restart2-20261212-5yksc7tz/test_restart_acceptance.py"
+      ],
+      "exit_code": 0,
+      "log": "test_restart_acceptance.log",
+      "log_sha256": "6dfa1fe8e4bcd67bc71fe298c1851ebab5f16d44e2a7f2580e56fdafecdae8c9"
+    },
+    {
+      "argv": [
+        "/opt/homebrew/opt/python@3.14/bin/python3.14",
+        "-I",
+        "/private/tmp/rb140-restart2-20261212-5yksc7tz/test_current_restarts.py"
+      ],
+      "exit_code": 0,
+      "log": "test_current_restarts.log",
+      "log_sha256": "c539844b5938d5d21be26cb90edfe93b8245dce80331b497a2b172b656b19940"
+    },
+    {
+      "argv": [
+        "/opt/homebrew/opt/python@3.14/bin/python3.14",
+        "-I",
+        "/private/tmp/rb140-restart2-20261212-5yksc7tz/test_single_restart.py"
+      ],
+      "exit_code": 0,
+      "log": "test_single_restart.log",
+      "log_sha256": "30900d6fc56cda4ac383e5b8b8bc42cd828ad4cfc3e67656130cb537c08d9f63"
+    }
+  ],
+  "passed": true
+}
