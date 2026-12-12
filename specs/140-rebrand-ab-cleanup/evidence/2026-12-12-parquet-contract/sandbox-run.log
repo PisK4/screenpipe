@@ -1,0 +1,6 @@
+
+running 1 test
+test workflow_catalog_retains_automation_evidence_after_parquet_migration ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 1 filtered out; finished in 0.38s
+

@@ -758,6 +758,54 @@
 
 - **结论与未覆盖**：E2E 新构建 failed-before-compilation；完整合成档案产品读写／升级／撤回 not-run；两次真实采集恢复重启 blocked；队列 6 项与重启编排 11 项仅为各自合成测试。E1–E8、FR／SC 的既有开放边界不变，不新增完整矩阵通过，不勾 T020／T021，不代表 SDD140 最终交付。未重跑原生、ACP、MCP、跨平台、真实 Provider 或故障矩阵；未 push／发布。
 
+## T020：Parquet 迁移后的 workflow catalog 契约补证（2026-12-12，局部通过）
+
+- **范围与版本**：本次只补前述 `workflow_catalog_retains_automation_evidence_after_parquet_migration` 已收集、未执行的缺口，不恢复 141 的 deferred 项。被测主 checkout 为 `Master@cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8`，前后已跟踪源码无 diff，仅有既存未跟踪研究文件；未读取其正文或修改、暂存它。证据写入同一 HEAD 创建的独立 `fix/rebrand-ab-acceptance` worktree。macOS arm64，`cargo 1.98.0 (797e8a9bc 2026-08-05)`、`rustc 1.98.0 (88d9e12ae 2026-08-18)`。
+- **源码与 runner**：测试文件 SHA-256 `809fa6c61adf9b2a123009088539f786843023bda69c16e080a5882324c12fd7`，与 2026-12-02 Pipe／workflow 路由批次记录一致。新 worktree 没有 target，因此在主 checkout 走 Cargo 离线增量收集，不把来源不明的旧二进制直接当作当前版本证据。Cargo 选择 `target/debug/deps/workflow_catalog_contract_test-4c900098c85692c4`，SHA-256 `9d660265088cc8c6774750eca224a8a8f75445c3142eb460cbc77cd774867ea1`，沙箱执行前后未变。未安装依赖、改锁、启动或修复共享缓存；收集未触发本轮新编译。Cargo 输出含既有 `rust-objcopy` 找不到 `libLLVM.dylib` 及未使用代码等 warning，收集 exit 0；不将 warning 隐去，也未修无关问题。
+- **编译／收集与执行分离**：Cargo 收集在主 checkout、原有开发环境执行；测试体仅在新临时根 `/private/tmp/rb-t020-parquet-7578uj12/` 执行。执行环境通过显式环境字典清空继承变量，独立 HOME／TMPDIR／XDG 目录，只保留系统 PATH 和 `RUST_BACKTRACE=1`。沙箱拒绝全部网络、`/Users/pis` 文件读写（仅允许读取已固定哈希的测试二进制）、`/Library/Keychains` 与三项凭据服务 mach lookup。探针确认合成哨兵读取和回环 bind 均被拒绝，exit 0；这只验证该两项探针，不冒充逐条沙箱规则或请求尝试计数验收。未启动真实 App、采集、监听本地 API 端口、读取真实录制／凭据或调用模型。
+
+**实际命令与结果**（Cargo cwd 为主 checkout；沙箱 cwd 为上述临时根；执行时间为 2026-12-12 08:09:14 UTC）：
+
+```bash
+# 主 checkout；RUSTC_WRAPPER 等三项执行前均未设置，未改编译配置。
+env -u RUSTC_WRAPPER -u RUSTC_WORKSPACE_WRAPPER -u CARGO_TARGET_DIR \
+  PATH=/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin:$PATH \
+  cargo test --offline --locked -p screenpipe-engine \
+  --test workflow_catalog_contract_test \
+  workflow_catalog_retains_automation_evidence_after_parquet_migration -- --exact --list
+
+# 以下两条由显式隔离环境启动；完整 argv／环境见归档 results.json。
+/usr/bin/sandbox-exec -f /private/tmp/rb-t020-parquet-7578uj12/tests.sb \
+  /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/target/debug/deps/workflow_catalog_contract_test-4c900098c85692c4 \
+  workflow_catalog_retains_automation_evidence_after_parquet_migration --exact --list
+/usr/bin/sandbox-exec -f /private/tmp/rb-t020-parquet-7578uj12/tests.sb \
+  /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/target/debug/deps/workflow_catalog_contract_test-4c900098c85692c4 \
+  workflow_catalog_retains_automation_evidence_after_parquet_migration --exact --nocapture
+```
+
+| 阶段 | 退出码 | 实际结果 |
+|---|---|---|
+| Cargo 精确收集 | 0 | 1 test，0 benchmarks，增量检查 0.76s |
+| 同一二进制沙箱精确收集 | 0 | 恰好 1 项，完整名称符合预期 |
+| 同一二进制沙箱精确执行 | 0 | 1 passed／0 failed／1 filtered out，0.38s |
+
+- **编排偏差保留**：首轮命令在 Cargo 命令之后用 zsh 只读变量 `status` 接收退出码，shell exit 1；未取得该轮 Cargo 退出码，不计通过。仅将变量改为 `rc` 后复跑收集并取得 exit 0；同路径收集日志被覆盖，归档只含第二轮日志，不声称保留了首轮原始输出。此错误未进入测试体执行，不是产品红测。
+- **关键断言**：合成 SQLite 数据迁移后为 `HybridParquetV1`，resident `accessibility_tree_json` 已清空，`verify_storage()` 通过；真实进程内 SCServer router 仍从 Parquet 提供预期 automation 节点、坐标和 capture identity。用例还覆盖已有本地认证、历史访问策略、帧身份不匹配、坏 catalog 503，以及发布失败后草稿可重试／拒绝写入不覆写。这是既有用例的首次补跑，不新增测试或产品代码；详情 pipe 请求仍仅断言响应体，不能由本次补跑宣称其 HTTP 200 契约已验收。
+
+**持久证据**：已将脱敏收据、原始测试日志和沙箱规则归档到 `evidence/2026-12-12-parquet-contract/`，不只依赖会被清理的临时根。`manifest.json` 记录 Cargo 命令、工具链、源码／锁文件哈希及其余归档校验值。首次暂存检查因原始日志行尾空格／末尾空行 exit 2，未创建提交；保留日志字节与哈希，仅在本批目录的 `.gitattributes` 为 `*.log` 关闭这两类空白检查，不影响其他目录或源码。
+
+| 归档文件 | SHA-256 |
+|---|---|
+| `manifest.json` | `992caa48b4974f7c1914e3467298b67e02a1e39ec7b763b9a81104adcd759905` |
+| `results.json` | `2d4a9ffb4f0145a92cf3fed223bc27d4380a49455ef454e5e204e4d7b1f88fd0` |
+| `cargo-list.log` | `3f39208b23dae79e34ace8b5221950e7779bd2ceb4e5c3e1cda8d4bd42ab6984` |
+| `sandbox-list.log` | `c82987fcfb2e004b2a7744a417f733604a49de9089e5d32fd36ce360755b06fe` |
+| `sandbox-run.log` | `b0ac7c0b92b1b32654a7140b6be55ec7948d0055d38d518560cd93f037835d22` |
+| `probe.json` | `31b08dad9c92f4741ace856f2af7dd996466fd4600403beb88286fa64ea65dd2` |
+| `tests.sb` | `e9a6d588ff291c9ef7d4876970179a99aa88ac4f45a07f28358392b9eeded2c7` |
+
+- **结论与下一步**：本批只补 FR-010／SC-006 的合成存储与路由局部证据，不与其他批次相加为整体验收；T020／T021 均保持 `[ ]`。未改生产源码、测试、覆盖映射或生成报告，未跑官方 Tauri 构建／绑定／安装或操纵已安装 App。MCP 仍缺独立包所需 SDK／runner，未安装或重试，历史 blocked 事实保留。持续采集写入／查询、两次真实采集恢复重启、writer／资源／token 观测、完整故障／跨接口认证矩阵、完整合成档案升级／撤回及 Windows／Linux 原生仍未关闭；真实 App／录制／安装须另获具体授权并协调原生队列。未合并、push 或发布。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
