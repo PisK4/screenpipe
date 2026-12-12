@@ -3001,6 +3001,10 @@ mod fatal_alert_tests {
 }
 
 #[cfg(test)]
+#[path = "store/synthetic_profile_tests.rs"]
+mod synthetic_profile_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
     use serde_json::json;

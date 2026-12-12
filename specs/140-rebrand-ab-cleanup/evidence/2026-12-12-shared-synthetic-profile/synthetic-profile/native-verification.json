@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "root": "/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/tmp/rb140-shared-synthetic-profile",
+  "passed": true,
+  "workflow_files_unchanged": true,
+  "settings_and_last_good_preserved": true,
+  "pipe_config_history_and_recordings_reopened": true,
+  "limits": "测试路径布局、MockRuntime 和合成记录；非 App 启动、真实 IPC、播放或代码撤回后运行。"
+}

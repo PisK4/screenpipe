@@ -4,6 +4,8 @@
 
 本轮已进入实施后的验收收口，不再是只有规划。A／B 主体实现已合入 `Master`；后续本机安装及两次真实重启已按授权执行，自动恢复采集与独立写入窗口已有证据，但两次原增长断言仍失败，T020／T021 未完成。安装器 locale 修复和本次验收分支仍待授权合并；具体状态见 [spec](spec.md#当前状态与收口边界2026-12-12)，下一步见 [plan](plan.md#当前收口顺序2026-12-12)。
 
+同一合成档案的 seed → workflow 保存 → verify 三阶段已通过，覆盖设置、workflow、Pipe 配置／历史及录制记录的共同读写保真。该切片使用 MockRuntime、合成 SQLite 与 plugin-fs IPC 磁盘适配器，不等于完整 App、真实采集、代码撤回后运行或三平台通过；原生命令须显式 `--ignored` 并按三阶段顺序执行，精确环境与证据见 [acceptance 同档案记录](acceptance.md#t021-同一合成档案跨组件保存重开2026-12-12本切片通过)。
+
 以下为原计划阶段的复现顺序，不是当前所有命令均已通过的报告；实际已跑／未跑、失败与限制以 [acceptance.md](acceptance.md) 各批记录为准。命令从实际承担该切片的隔离 worktree 执行，并记录它与被测源码的关系；遵守 `docs/TESTING.md`、`docs/macos-dev-builds.md`。完整命令与对应关系见 [plan.md](plan.md#validation-plan)。
 
 ## 前提

@@ -1,0 +1,24 @@
+[
+  {
+    "args": [],
+    "exit_code": 1,
+    "stdout": "",
+    "stderr": "missing_test_binary\n"
+  },
+  {
+    "args": [
+      "/usr/bin/true"
+    ],
+    "exit_code": 1,
+    "stdout": "",
+    "stderr": "unexpected_native_test_binary\n"
+  },
+  {
+    "args": [
+      "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri/src-tauri/target/rb140-nonexistent-binary"
+    ],
+    "exit_code": 1,
+    "stdout": "",
+    "stderr": "unexpected_native_test_binary\n"
+  }
+]

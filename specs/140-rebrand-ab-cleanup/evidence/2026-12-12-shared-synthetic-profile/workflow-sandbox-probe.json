@@ -1,0 +1,8 @@
+{
+  "exit_code": 0,
+  "stdout": "{\"sentinel_read_blocked\": true, \"dotenv_read_blocked\": true, \"outside_write_blocked\": true, \"network_bind_blocked\": true}\n",
+  "stderr": "",
+  "outside_sentinel": "/private/tmp/rb140-write-denied-ci_aypuh/sentinel.txt",
+  "outside_sentinel_unchanged": true,
+  "limits": "仅探测合成哨兵、dotenv、根外写入及网络 bind；未逐项探测 Keychain 服务规则。"
+}

@@ -1,0 +1,11 @@
+{
+  "argv": [
+    "/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin/rustfmt",
+    "--edition",
+    "2021",
+    "--check",
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri/src-tauri/src/store/synthetic_profile_tests.rs"
+  ],
+  "exit_code": 0,
+  "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

@@ -1,0 +1,15 @@
+{
+  "link": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/packages/screenpipe-mcp/node_modules",
+  "target": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/packages/screenpipe-mcp/node_modules",
+  "reuse": "复用现有锁定依赖；未安装依赖，不声称操作系统强制只读",
+  "hashes_before_and_after_link": {
+    "packages/screenpipe-mcp/bun.lock": "7ee3d2a8413c2d03972c81c097e26b104faba964654761a57074b2408bb9a084",
+    "packages/screenpipe-mcp/package.json": "60835897c8a5741214b096da2017d0dc0f002f4037dba7332020888d327ec125",
+    "apps/screenpipe-app-tauri/src-tauri/Cargo.lock": "ef13952ef5ea239582170002d3e5d7d877b271e19a1bf7e2bd0fb06724302e49",
+    "Cargo.lock": "096a3bb09b6413f3a76ad324e1d82c5d23bdb85757fc6415bdca2df50fbd2507"
+  },
+  "declarations_match_Master": true,
+  "check_ignore_exit": 1,
+  "prior_orchestration_failure": "软链创建后，预期命中 node_modules/ 忽略规则的断言失败；该目录规则不匹配符号链接。无产品测试执行。",
+  "disposition": "暂留本会话创建的未跟踪软链，显式暂存不包含它；预构建结束后核对目标并仅移除该软链，不改全仓忽略规则。"
+}

@@ -1,0 +1,382 @@
+{
+  "settings": {
+    "settings": {
+      "disableAudio": false,
+      "audioTranscriptionEngine": "whisper-large-v3-turbo-quantized",
+      "transcriptionMode": "batch",
+      "audioCaptureMode": "always",
+      "meetingLiveTranscriptionEnabled": true,
+      "meetingLiveTranscriptionProvider": "selected-engine",
+      "audioDevices": [
+        "default"
+      ],
+      "useSystemDefaultAudio": true,
+      "experimentalCoreaudioSystemAudio": false,
+      "experimentalMeetingPiggyback": true,
+      "alwaysRecordBluetoothMic": false,
+      "windowsInputAecEnabled": false,
+      "macosInputVpioEnabled": false,
+      "screenpipeAecEnabled": false,
+      "aecMode": "off",
+      "audioChunkDuration": 30,
+      "filterMusic": false,
+      "batchMaxDurationSecs": null,
+      "vocabularyWords": [],
+      "disableVision": false,
+      "disableScreenshots": false,
+      "focusedWindowScreenshots": false,
+      "enableSemanticContext": true,
+      "semanticContextMode": "memory",
+      "disableTimeline": false,
+      "monitorIds": [
+        "default"
+      ],
+      "useAllMonitors": true,
+      "videoQuality": "balanced",
+      "captureMaxWidth": 0,
+      "screenshotFrameRate": 2,
+      "maxSnapshotWidth": 1920,
+      "disableSnapshotCompaction": false,
+      "disableMeetingDetector": false,
+      "ignoredMeetingApps": [],
+      "idleCaptureIntervalMs": null,
+      "visualCheckIntervalMs": null,
+      "visualChangeThreshold": null,
+      "minCaptureIntervalMs": null,
+      "hdRecordingDefault": "ask",
+      "hdRecordingIntervalMs": 100,
+      "captureOnKeystroke": null,
+      "captureOnClipboard": null,
+      "captureScroll": null,
+      "prioritizeInputLatency": false,
+      "extractionThreadPriority": "below_normal",
+      "pauseExtractionOnInputMs": 150,
+      "ignoredWindows": [
+        "SyntheticApp::private"
+      ],
+      "includedWindows": [],
+      "ignoredUrls": [],
+      "includedUrls": [],
+      "ignoreIncognitoWindows": true,
+      "enhancedIncognitoDetection": false,
+      "pauseOnDrmContent": false,
+      "disableClipboardCapture": true,
+      "disableKeyboardCapture": true,
+      "disableClickCapture": false,
+      "recordWhileLocked": false,
+      "languages": [],
+      "usePiiRemoval": true,
+      "asyncPiiRedaction": false,
+      "requirePiiCompletion": false,
+      "redactAgentSessionSecrets": false,
+      "asyncImagePiiRedaction": false,
+      "piiBackend": "local",
+      "piiRedactionLabels": [
+        "secret"
+      ],
+      "piiRedactionColumns": [
+        "accessibility_text",
+        "accessibility_tree",
+        "window_name",
+        "ui_text_content",
+        "ui_element_value",
+        "ui_window_title",
+        "ui_element_ancestors",
+        "element_text",
+        "element_properties"
+      ],
+      "piiRedactionPseudonyms": false,
+      "userId": "",
+      "userName": null,
+      "openaiCompatibleEndpoint": null,
+      "openaiCompatibleApiKey": null,
+      "openaiCompatibleModel": null,
+      "openaiCompatibleHeaders": null,
+      "openaiCompatibleRawAudio": false,
+      "port": 3030,
+      "powerMode": null,
+      "recordingDetail": "auto",
+      "keepComputerAwake": false,
+      "useChineseMirror": false,
+      "scheduleEnabled": false,
+      "scheduleRules": [],
+      "apiAuth": true,
+      "apiKey": "synthetic-local-api-key",
+      "listenOnLan": false,
+      "aiAgents": [
+        {
+          "id": "synthetic-profile-agent",
+          "prompt": "保留合成用户提示词 café 東京",
+          "provider": "custom",
+          "acpAgent": null,
+          "url": "",
+          "model": "synthetic-profile-model",
+          "defaultAgent": true,
+          "apiKey": null,
+          "maxContextChars": 128000,
+          "maxTokens": 4096,
+          "connectionId": "conn:synthetic-profile",
+          "displayName": "Bob",
+          "avatar": "builtin:r1c1",
+          "specialty": "通用工作助手"
+        }
+      ],
+      "chatDefaultAgentId": "local-ai",
+      "aiConnections": [
+        {
+          "id": "conn:synthetic-profile",
+          "name": "Synthetic provider",
+          "vendor": "custom",
+          "protocol": "openai-completions",
+          "endpoint": "https://synthetic-provider.invalid/v1",
+          "apiKey": "synthetic-provider-key",
+          "createdAt": null,
+          "models": [
+            {
+              "id": "synthetic-profile-model",
+              "enabled": true,
+              "maxTokens": 128,
+              "maxContextChars": 4096,
+              "supportsImages": false,
+              "source": "manual"
+            }
+          ]
+        }
+      ],
+      "isLoading": false,
+      "uiLocale": "zh-CN",
+      "devMode": false,
+      "ocrEngine": "apple-native",
+      "dataDir": "default",
+      "embeddedLLM": {
+        "enabled": false,
+        "model": "ministral-3:latest",
+        "port": 11434
+      },
+      "autoStartEnabled": true,
+      "platform": "unknown",
+      "disabledShortcuts": [],
+      "user": {
+        "id": "synthetic-retired-user",
+        "name": null,
+        "email": null,
+        "image": null,
+        "token": "synthetic-retired-product-token",
+        "clerk_id": null,
+        "api_key": null,
+        "github_username": null,
+        "bio": null,
+        "website": null,
+        "contact": null,
+        "app_entitled": null,
+        "subscription_plan": null,
+        "entitlement": null
+      },
+      "showScreenpipeShortcut": "Super+Ctrl+S",
+      "startRecordingShortcut": "Super+Ctrl+U",
+      "stopRecordingShortcut": "Super+Ctrl+X",
+      "startAudioShortcut": "Super+Ctrl+A",
+      "stopAudioShortcut": "Super+Ctrl+Z",
+      "showChatShortcut": "Control+Super+L",
+      "searchShortcut": "Control+Super+K",
+      "lockVaultShortcut": "Super+Shift+L",
+      "starSessionShortcut": "Control+Super+B",
+      "shortcutOverlaySize": "small",
+      "showShortcutOverlay": true,
+      "shortcutOverlaySnoozedUntil": null,
+      "allowHidingShortcutOverlay": false,
+      "shortcutOverlayAnchor": "top-center",
+      "shortcutOverlayDisplay": "",
+      "updateChannel": "stable",
+      "overlayMode": "fullscreen",
+      "showOverlayInScreenRecording": false,
+      "hideOverlayInScreenRecording": false,
+      "hideAppInScreenShare": true,
+      "chatAlwaysOnTop": true,
+      "showRestartNotifications": false,
+      "stopRecordingOnLowDisk": true,
+      "translucentSidebar": true,
+      "uiTheme": "system",
+      "minimizeToTrayOnClose": false,
+      "headless": false,
+      "headlessRecordOnly": false,
+      "keepSearchAvailableAfterQuit": false,
+      "autoUpdate": {
+        "legacy": [
+          null,
+          false
+        ]
+      },
+      "autoUpdatePipes": true,
+      "syntheticOAuthReference": {
+        "provider": "fixture",
+        "id": "ref:fixture"
+      },
+      "syntheticUnknownNested": {
+        "items": [
+          null,
+          false,
+          {
+            "保留": "原值"
+          }
+        ]
+      },
+      "restartNotificationsDefaultedOff": true
+    },
+    "onboarding": {
+      "isCompleted": true
+    },
+    "syntheticRootExtra": [
+      false,
+      null
+    ]
+  },
+  "pipe_config": {
+    "name": "synthetic-dossier-pipe",
+    "title": "合成档案任务",
+    "schedule": "manual",
+    "enabled": false,
+    "agent": "synthetic-executor",
+    "model": "synthetic-profile-model",
+    "provider": "synthetic-provider",
+    "ai_agent": [
+      "synthetic-profile-agent"
+    ],
+    "connections": [
+      "synthetic-mail",
+      "synthetic-notes"
+    ],
+    "permissions": {
+      "allow": [
+        "Api(GET /search)"
+      ],
+      "deny": [
+        "Api(POST /notify)"
+      ]
+    },
+    "run_in": {
+      "mode": "existing_chat",
+      "chat_id": "synthetic-device-chat"
+    },
+    "artifacts": [
+      {
+        "path": "output/fixture.md",
+        "title": "合成产物",
+        "kind": "markdown"
+      }
+    ],
+    "schedule_config": {
+      "frequency": "weeks",
+      "interval": 2,
+      "days_of_week": [
+        1,
+        3
+      ],
+      "at_hour": 9,
+      "at_minute": 30,
+      "timezone": "Asia/Shanghai"
+    },
+    "user_extension": {
+      "nested": [
+        null,
+        false,
+        "café",
+        "東京"
+      ]
+    }
+  },
+  "pipe_body": "只处理同一合成档案，保留用户正文。",
+  "executions": [
+    {
+      "id": 2,
+      "pipe_name": "synthetic-dossier-pipe",
+      "status": "failed",
+      "trigger_type": "event",
+      "pid": 12345,
+      "model": "synthetic-profile-model",
+      "provider": "synthetic-provider",
+      "started_at": "2026-12-12T14:13:56.811601+00:00",
+      "finished_at": "2026-12-12T14:13:56.811934+00:00",
+      "stdout": "合成输出 café 東京",
+      "stderr": "合成诊断",
+      "exit_code": 1,
+      "error_type": "synthetic-error",
+      "error_message": "合成失败原因",
+      "duration_ms": 0,
+      "session_path": "data/synthetic-session.jsonl",
+      "conversation_id": "pipe:synthetic-dossier:continued",
+      "trigger_event": "synthetic-event",
+      "trigger_key": "failed"
+    },
+    {
+      "id": 1,
+      "pipe_name": "synthetic-dossier-pipe",
+      "status": "completed",
+      "trigger_type": "event",
+      "pid": 12345,
+      "model": "synthetic-profile-model",
+      "provider": "synthetic-provider",
+      "started_at": "2026-12-12T14:13:56.811052+00:00",
+      "finished_at": "2026-12-12T14:13:56.811410+00:00",
+      "stdout": "合成输出 café 東京",
+      "stderr": "合成诊断",
+      "exit_code": 0,
+      "error_type": null,
+      "error_message": null,
+      "duration_ms": 0,
+      "session_path": "data/synthetic-session.jsonl",
+      "conversation_id": "pipe:synthetic-dossier:continued",
+      "trigger_event": "synthetic-event",
+      "trigger_key": "completed"
+    }
+  ],
+  "scheduler": {
+    "last_run_at": "2026-12-12T14:13:56.812036Z",
+    "last_success_at": "2026-12-12T14:13:56.811505Z",
+    "consecutive_failures": 1
+  },
+  "recording_frame_id": 1,
+  "recordings": {
+    "frames": {
+      "1": {
+        "id": 1,
+        "generation": 0,
+        "full_text": "syntheticdossierrecording 合成内容 café 東京",
+        "accessibility_text": null,
+        "accessibility_tree_json": null,
+        "text_json": "[{\"text\":\"合成内容\"}]"
+      }
+    },
+    "audio": [
+      {
+        "Audio": {
+          "audio_chunk_id": 1,
+          "transcription": "syntheticdossierrecording 合成内容 café 東京",
+          "timestamp": "2026-12-12T10:00:00Z",
+          "file_path": "/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/tmp/rb140-shared-synthetic-profile/data/synthetic.wav",
+          "offset_index": 0,
+          "transcription_engine": "synthetic-engine",
+          "tags": [],
+          "device_name": "synthetic-input",
+          "device_type": "Input",
+          "speaker": null,
+          "speaker_label": null,
+          "speaker_source": null,
+          "speaker_confidence": null,
+          "speaker_provisional": false,
+          "start_time": 0.0,
+          "end_time": 1.0,
+          "source": "background",
+          "meeting_id": null,
+          "provider": null,
+          "model": "synthetic-engine"
+        }
+      }
+    ]
+  },
+  "media_sha256": {
+    "data/synthetic-session.jsonl": "7d1590493283a08c68559076cc221c74536d6385aca689224d6863f4c01c94f5",
+    "data/synthetic.mp4": "ee574230dd42b024acb4d46db1cc5d62137690f9a521344c3d40f45f383359da",
+    "data/synthetic.wav": "c847a4833ab48bb7f62e826e382bb89178584885db6410e8c4d880a4357e8c67"
+  }
+}

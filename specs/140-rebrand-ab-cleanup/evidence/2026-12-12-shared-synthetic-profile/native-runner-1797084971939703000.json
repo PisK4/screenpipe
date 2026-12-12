@@ -1,0 +1,27 @@
+{
+  "binary": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/screenpipe_app-9d88f5b800fe84b3",
+  "args": [
+    "store::synthetic_profile_tests::verify_shared_synthetic_profile",
+    "--exact",
+    "--ignored",
+    "--nocapture",
+    "--test-threads=1"
+  ],
+  "runtime_env": {
+    "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+    "LC_ALL": "C",
+    "LANG": "C",
+    "TZ": "UTC",
+    "RUST_BACKTRACE": "1",
+    "HOME": "/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/home",
+    "TMPDIR": "/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/tmp",
+    "XDG_CONFIG_HOME": "/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/config",
+    "XDG_CACHE_HOME": "/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/cache",
+    "XDG_DATA_HOME": "/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/data",
+    "SCREENPIPE_DATA_DIR": "/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/tmp/rb140-shared-synthetic-profile",
+    "SCREENPIPE_PI_AGENT_DIR": "/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/pi",
+    "PI_CODING_AGENT_DIR": "/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/pi",
+    "SCREENPIPE_SYNTHETIC_PROFILE_ROOT": "/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/tmp/rb140-shared-synthetic-profile"
+  },
+  "sandbox": "/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/native-tests.sb"
+}

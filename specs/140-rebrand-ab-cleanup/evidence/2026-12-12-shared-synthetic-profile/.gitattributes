@@ -1,0 +1,3 @@
+# 工具日志和补丁保持原字节及哈希，不整理其空白。
+*.log whitespace=-trailing-space,-blank-at-eof
+*.diff whitespace=-trailing-space,-blank-at-eof

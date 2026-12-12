@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "/Users/pis/.bun/bin/bun",
+    "--no-env-file",
+    "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri/node_modules/vitest/vitest.mjs",
+    "run",
+    "--config",
+    "vitest.config.ts",
+    "lib/workflows/synthetic-profile-storage.test.ts"
+  ],
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri",
+  "started_at": "2026-12-12T14:02:57.953127+00:00",
+  "ended_at": "2026-12-12T14:03:00.991196+00:00",
+  "exit_code": 0,
+  "source_sha256": "646cc82c5aa4067024581164e435c53874aa203f30755e559d33b406e678d7a6",
+  "source_unchanged": true,
+  "log_sha256": "f3238c523c200728ea24a85dd0aaf90f012e3715c1fbe5c0c8af96609e907736"
+}

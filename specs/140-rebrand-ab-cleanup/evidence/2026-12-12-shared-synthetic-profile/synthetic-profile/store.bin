@@ -1,0 +1,232 @@
+{
+  "syntheticRootExtra": [
+    false,
+    null
+  ],
+  "settings": {
+    "disableAudio": false,
+    "audioTranscriptionEngine": "whisper-large-v3-turbo-quantized",
+    "transcriptionMode": "batch",
+    "audioCaptureMode": "always",
+    "meetingLiveTranscriptionEnabled": true,
+    "meetingLiveTranscriptionProvider": "selected-engine",
+    "audioDevices": [
+      "default"
+    ],
+    "useSystemDefaultAudio": true,
+    "experimentalCoreaudioSystemAudio": false,
+    "experimentalMeetingPiggyback": true,
+    "alwaysRecordBluetoothMic": false,
+    "windowsInputAecEnabled": false,
+    "macosInputVpioEnabled": false,
+    "screenpipeAecEnabled": false,
+    "aecMode": "off",
+    "audioChunkDuration": 30,
+    "filterMusic": false,
+    "batchMaxDurationSecs": null,
+    "vocabularyWords": [],
+    "disableVision": false,
+    "disableScreenshots": false,
+    "focusedWindowScreenshots": false,
+    "enableSemanticContext": true,
+    "semanticContextMode": "memory",
+    "disableTimeline": false,
+    "monitorIds": [
+      "default"
+    ],
+    "useAllMonitors": true,
+    "videoQuality": "balanced",
+    "captureMaxWidth": 0,
+    "screenshotFrameRate": 2,
+    "maxSnapshotWidth": 1920,
+    "disableSnapshotCompaction": false,
+    "disableMeetingDetector": false,
+    "ignoredMeetingApps": [],
+    "idleCaptureIntervalMs": null,
+    "visualCheckIntervalMs": null,
+    "visualChangeThreshold": null,
+    "minCaptureIntervalMs": null,
+    "hdRecordingDefault": "ask",
+    "hdRecordingIntervalMs": 100,
+    "captureOnKeystroke": null,
+    "captureOnClipboard": null,
+    "captureScroll": null,
+    "prioritizeInputLatency": false,
+    "extractionThreadPriority": "below_normal",
+    "pauseExtractionOnInputMs": 150,
+    "ignoredWindows": [
+      "SyntheticApp::private"
+    ],
+    "includedWindows": [],
+    "ignoredUrls": [],
+    "includedUrls": [],
+    "ignoreIncognitoWindows": true,
+    "enhancedIncognitoDetection": false,
+    "pauseOnDrmContent": false,
+    "disableClipboardCapture": true,
+    "disableKeyboardCapture": true,
+    "disableClickCapture": false,
+    "recordWhileLocked": false,
+    "languages": [],
+    "usePiiRemoval": true,
+    "asyncPiiRedaction": false,
+    "requirePiiCompletion": false,
+    "redactAgentSessionSecrets": false,
+    "asyncImagePiiRedaction": false,
+    "piiBackend": "local",
+    "piiRedactionLabels": [
+      "secret"
+    ],
+    "piiRedactionColumns": [
+      "accessibility_text",
+      "accessibility_tree",
+      "window_name",
+      "ui_text_content",
+      "ui_element_value",
+      "ui_window_title",
+      "ui_element_ancestors",
+      "element_text",
+      "element_properties"
+    ],
+    "piiRedactionPseudonyms": false,
+    "userId": "",
+    "userName": null,
+    "openaiCompatibleEndpoint": null,
+    "openaiCompatibleApiKey": null,
+    "openaiCompatibleModel": null,
+    "openaiCompatibleHeaders": null,
+    "openaiCompatibleRawAudio": false,
+    "port": 3030,
+    "powerMode": null,
+    "recordingDetail": "auto",
+    "keepComputerAwake": false,
+    "useChineseMirror": false,
+    "scheduleEnabled": false,
+    "scheduleRules": [],
+    "apiAuth": true,
+    "apiKey": "synthetic-local-api-key",
+    "listenOnLan": false,
+    "aiAgents": [
+      {
+        "id": "synthetic-profile-agent",
+        "prompt": "保留合成用户提示词 café 東京",
+        "provider": "custom",
+        "acpAgent": null,
+        "url": "",
+        "model": "synthetic-profile-model",
+        "defaultAgent": true,
+        "apiKey": null,
+        "maxContextChars": 128000,
+        "maxTokens": 4096,
+        "connectionId": "conn:synthetic-profile",
+        "displayName": "Bob",
+        "avatar": "builtin:r1c1",
+        "specialty": "通用工作助手"
+      }
+    ],
+    "chatDefaultAgentId": "local-ai",
+    "aiConnections": [
+      {
+        "id": "conn:synthetic-profile",
+        "name": "Synthetic provider",
+        "vendor": "custom",
+        "protocol": "openai-completions",
+        "endpoint": "https://synthetic-provider.invalid/v1",
+        "apiKey": "synthetic-provider-key",
+        "models": [
+          {
+            "id": "synthetic-profile-model",
+            "enabled": true,
+            "maxTokens": 128,
+            "maxContextChars": 4096,
+            "supportsImages": false,
+            "source": "manual"
+          }
+        ],
+        "createdAt": null
+      }
+    ],
+    "isLoading": false,
+    "uiLocale": "zh-CN",
+    "devMode": false,
+    "ocrEngine": "apple-native",
+    "dataDir": "default",
+    "embeddedLLM": {
+      "enabled": false,
+      "model": "ministral-3:latest",
+      "port": 11434
+    },
+    "autoStartEnabled": true,
+    "platform": "unknown",
+    "disabledShortcuts": [],
+    "user": {
+      "id": "synthetic-retired-user",
+      "name": null,
+      "email": null,
+      "image": null,
+      "token": "synthetic-retired-product-token",
+      "clerk_id": null,
+      "api_key": null,
+      "github_username": null,
+      "bio": null,
+      "website": null,
+      "contact": null,
+      "app_entitled": null,
+      "subscription_plan": null,
+      "entitlement": null
+    },
+    "showScreenpipeShortcut": "Super+Ctrl+S",
+    "startRecordingShortcut": "Super+Ctrl+U",
+    "stopRecordingShortcut": "Super+Ctrl+X",
+    "startAudioShortcut": "Super+Ctrl+A",
+    "stopAudioShortcut": "Super+Ctrl+Z",
+    "showChatShortcut": "Control+Super+L",
+    "searchShortcut": "Control+Super+K",
+    "lockVaultShortcut": "Super+Shift+L",
+    "starSessionShortcut": "Control+Super+B",
+    "shortcutOverlaySize": "small",
+    "showShortcutOverlay": true,
+    "shortcutOverlaySnoozedUntil": null,
+    "allowHidingShortcutOverlay": false,
+    "shortcutOverlayAnchor": "top-center",
+    "shortcutOverlayDisplay": "",
+    "updateChannel": "stable",
+    "overlayMode": "fullscreen",
+    "showOverlayInScreenRecording": false,
+    "hideOverlayInScreenRecording": false,
+    "hideAppInScreenShare": true,
+    "chatAlwaysOnTop": true,
+    "showRestartNotifications": false,
+    "stopRecordingOnLowDisk": true,
+    "translucentSidebar": true,
+    "uiTheme": "system",
+    "autoUpdatePipes": true,
+    "syntheticOAuthReference": {
+      "provider": "fixture",
+      "id": "ref:fixture"
+    },
+    "syntheticUnknownNested": {
+      "items": [
+        null,
+        false,
+        {
+          "保留": "原值"
+        }
+      ]
+    },
+    "restartNotificationsDefaultedOff": true,
+    "autoUpdate": {
+      "legacy": [
+        null,
+        false
+      ]
+    },
+    "minimizeToTrayOnClose": false,
+    "headless": false,
+    "headlessRecordOnly": false,
+    "keepSearchAvailableAfterQuit": true
+  },
+  "onboarding": {
+    "isCompleted": true
+  }
+}

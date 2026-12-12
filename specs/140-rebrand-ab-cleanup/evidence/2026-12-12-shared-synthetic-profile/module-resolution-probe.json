@@ -1,0 +1,14 @@
+[
+  {
+    "runtime": "/Users/pis/.bun/bin/bun",
+    "exit_code": 0,
+    "stdout": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/node_modules/picocolors/picocolors.js\n",
+    "stderr": ""
+  },
+  {
+    "runtime": "/opt/homebrew/bin/node",
+    "exit_code": 0,
+    "stdout": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/node_modules/picocolors/picocolors.js\n",
+    "stderr": ""
+  }
+]

@@ -1,0 +1,15 @@
+diff --git a/apps/screenpipe-app-tauri/src-tauri/src/store.rs b/apps/screenpipe-app-tauri/src-tauri/src/store.rs
+index 34dafee6e..710194d29 100644
+--- a/apps/screenpipe-app-tauri/src-tauri/src/store.rs
++++ b/apps/screenpipe-app-tauri/src-tauri/src/store.rs
+@@ -3000,6 +3000,10 @@ mod fatal_alert_tests {
+     }
+ }
+ 
++#[cfg(test)]
++#[path = "store/synthetic_profile_tests.rs"]
++mod synthetic_profile_tests;
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;

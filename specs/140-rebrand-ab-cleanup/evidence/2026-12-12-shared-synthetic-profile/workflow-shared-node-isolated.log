@@ -1,0 +1,12 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+[7m[1m[36m RUN [39m[22m[27m [36mv1.6.1[39m [90m/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri[39m
+
+ [32m✓[39m lib/workflows/synthetic-profile-storage.test.ts [2m ([22m[2m1 test[22m[2m)[22m[90m 14[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m   Start at [22m 14:15:01
+[2m   Duration [22m 840ms[2m (transform 379ms, setup 54ms, collect 525ms, tests 14ms, environment 120ms, prepare 27ms)[22m
+
+JSON report written to /private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/workflow-shared.json

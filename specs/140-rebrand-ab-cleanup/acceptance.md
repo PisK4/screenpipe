@@ -2,7 +2,7 @@
 
 ## 当前状态（2026-12-12）
 
-主体实现已交付，T020／T021 整体验收仍未完成。2026-12-12 本机签名构建、原子替换、冷启动及两次真实重启后的自动采集恢复已有记录；两次原 90 秒增长断言均失败，独立写入窗口通过不改写失败。安装器 locale 修复和本验收分支尚未合入 `Master`，历史安装收据仍 launching。最新实机原件见下方同日安装与两批重启章节，最近证据提交为 `28d6022b0`。
+主体实现已交付，T020／T021 整体验收仍未完成。2026-12-12 本机签名构建、原子替换、冷启动及两次真实重启后的自动采集恢复已有记录；两次原 90 秒增长断言均失败，独立写入窗口通过不改写失败。安装器 locale 修复和本验收分支尚未合入 `Master`，历史安装收据仍 launching。最新实机原件见下方同日安装与两批重启章节，上一批实机证据提交为 `28d6022b0`。后续同一合成档案的 seed → workflow → verify 已通过，见同档案小节；不代替完整 App 或代码撤回后运行验收。
 
 当前状态与下一步分别见 [spec](spec.md#当前状态与收口边界2026-12-12) 与 [plan](plan.md#当前收口顺序2026-12-12)。本次只同步已有 SDD 的过期状态与收口顺序，不新增需求、放宽验收、修改任务勾选或原始证据，也不操作 App、合并、push 或发布。
 
@@ -1042,6 +1042,50 @@ Cargo exit 0、精确收集 1 项。固定选中二进制 `target/debug/deps/end
 - **持久证据**：[`evidence/2026-12-12-add-search-auth/`](evidence/2026-12-12-add-search-auth/) 共 25 文件，manifest 记录其余 24 文件 SHA-256，自身为 `dfc0f593a6954d4a8bf358709ef5336cc082280b97bb2e1a22ea00e6513acd03`。只归档工具、合成源码、日志、收据与补丁，不归档临时数据库或隔离 HOME；密钥格式扫描无命中。日志／补丁保持原字节，由本目录 `.gitattributes` 声明空白检查例外。
 - **结论仅为 E5、FR-010／SC-006 的路由认证写入→查询局部补证**：真实临时数据库与产品 router 的进程内请求，不是 TCP HTTP、CLI／MCP 或完整 App 端到端测试；不覆盖真实设备持续采集、两次重启原增长判据、运行期单 writer／无新增 token 等待、完整故障／认证矩阵、完整档案或撤回后运行。没有操作正在使用的 App、设置或安装备份；未合并、push、发布或恢复 141 deferred 项，T020／T021 继续 `[ ]`。
 
+### T021 同一合成档案跨组件保存／重开（2026-12-12，本切片通过）
+
+- **执行人与环境**：本会话编码代理；macOS arm64、Rust 1.98、Bun 1.4.5、Node v26.7.0、Vitest 1.6.1。原生收集为 2026-12-12 14:02:35–14:06:33 UTC；seed 为 14:12:57–14:13:56，workflow shared 为 14:15:01–14:15:02，verify 为 14:15:15–14:16:13，三阶段严格串行。被测 worktree `fix/rebrand-ab-acceptance`，HEAD `7a9b0e4e86a1ad73db1f2e17b88c68d892267e14` 加本切片测试差异；不是改过产品逻辑后反复执行到通过。
+- **源码与二进制身份**：仅在 `store.rs` 增加 cfg(test) 子模块声明、新增两项原生测试与一项 Vitest；移除声明后 `store.rs` 与 HEAD 逐字一致。既有测试、生产代码、锁文件、依赖声明、覆盖映射及历史证据未改。补丁与 `source-integrity.json` 见本批归档。
+
+| 被测来源 | SHA-256 |
+|---|---|
+| `apps/screenpipe-app-tauri/src-tauri/src/store.rs` | `eac25216dc411ac3fbfd7397d5537b146de4e7a019935bdc3facfd1f80e7e0f3` |
+| `apps/screenpipe-app-tauri/src-tauri/src/store/synthetic_profile_tests.rs` | `9e345e2438e90b479bdc5cfdb5cc901163fc2dcc4eb6429b8f6951e7cadfbe20` |
+| `apps/screenpipe-app-tauri/lib/workflows/synthetic-profile-storage.test.ts` | `646cc82c5aa4067024581164e435c53874aa203f30755e559d33b406e678d7a6` |
+| Cargo 选定原生二进制 `src-tauri/target/debug-dev/deps/screenpipe_app-9d88f5b800fe84b3` | `8548d16d12002c4612bba1600aa7375c3f51af2718490d443d7590c9fd26ca9f` |
+
+- **夹具与边界**：共享根为 `/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/tmp/rb140-shared-synthetic-profile`，由空目录开始，带精确合成标记，拒绝覆盖已有收据。只使用原生 MockRuntime＋合成 SQLite＋JS plugin-fs IPC 磁盘适配器；settings 与 workflow 生产路径并不同根，此处仅测试映射同根。Provider key、旧产品 token、本地 key 均为虚构夹具常量，不来自真实用户配置／凭据；未访问真实录制、Keychain、剪贴板或模型。
+- **官方入口及隔离**：原生构建和三次 Cargo 调用均经 `test:tauri` 的机器级队列／sccache，没有裸跑 Tauri crate。原生执行由 `CARGO_TARGET_AARCH64_APPLE_DARWIN_RUNNER` 接入 `native-test-runner.py`，固定最小 HOME／TMPDIR／XDG／数据根并进入 sandbox；workflow 只读复用源码／依赖，在相同隔离 HOME 下由 Node 运行，沿用官方 Vitest config／setup／alias，仅关闭 dotenv／缓存并把临时配置写入证据根。**prebuild 与编译不在执行沙箱内**。探针确认合成哨兵拒读、网络 bind 被拒；workflow 另确认 dotenv 拒读与根外写入被拒。未逐项探测 Keychain 服务规则，也没有全进程禁止目的地请求尝试计数，不把“禁网”写成“请求尝试为 0”。
+
+实际 cwd 均为 worktree 的 `apps/screenpipe-app-tauri`。原生命令如下；完整父进程环境、runner argv、绝对路径及工具原件分别见 `native-collect-result.json`、`native-seed-result.json`、`native-verify-result.json` 和 `native-runner-*.json`：
+
+```bash
+/Users/pis/.bun/bin/bun --no-env-file run test:tauri --offline --locked --bin screenpipe-app store::synthetic_profile_tests:: -- --list --ignored
+/Users/pis/.bun/bin/bun --no-env-file run test:tauri --offline --locked --bin screenpipe-app store::synthetic_profile_tests::seed_shared_synthetic_profile -- --exact --ignored --nocapture --test-threads=1
+# 在两条原生执行之间运行下方 workflow shared 阶段。
+/Users/pis/.bun/bin/bun --no-env-file run test:tauri --offline --locked --bin screenpipe-app store::synthetic_profile_tests::verify_shared_synthetic_profile -- --exact --ignored --nocapture --test-threads=1
+```
+
+workflow shared 的实际子进程 argv（HOME／TMPDIR／XDG 及 `SCREENPIPE_SYNTHETIC_PROFILE_ROOT` 的精确值见 `workflow-shared-node-isolated-result.json`）：
+
+```bash
+/usr/bin/sandbox-exec -f /private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/workflow-tests-v2.sb /opt/homebrew/bin/node /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri/node_modules/vitest/vitest.mjs run --config /private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/workflow-vitest.config.ts --no-cache --maxWorkers=1 --minWorkers=1 --reporter=default --reporter=json --outputFile=/private/var/folders/ml/fp6q35y16cdc2_mf4qv0zrw80000gn/T/rb140-profile-20261212-4u14galz/runtime/workflow-shared.json lib/workflows/synthetic-profile-storage.test.ts
+```
+
+| 阶段／检查 | 实际结果 | 断言与限制 |
+|---|---|---|
+| 原生收集 | exit 0，恰两项 `store::synthetic_profile_tests::{seed,verify}_shared_synthetic_profile`，`2 tests, 0 benchmarks` | 只计收集；三例 runner 拒绝路径自检通过，不计产品测试 |
+| seed | exit 0，1 passed／0 failed／0 ignored／1150 filtered out | `build_store_at`／typed parse／回滚保存／last-good、PipeManager create／enable／update、SqlitePipeStore 历史、DatabaseManager 合成帧／OCR／音频均走产品入口；正常关闭 DB，留 native snapshot |
+| workflow shared | exit 0，1 passed／0 failed，源码未变 | `disk-storage.ts` 产品保存／读取 personal、team、organization、project、未知 portfolio；catalog ID／正文／unknown extra／截图 frameId 保留，dataUrl 按产品规则清空且输入不被改；work profile 两版与备份保真；七个已有原生文件前后 SHA 全等 |
+| verify | exit 0，1 passed／0 failed／0 ignored／1150 filtered out；源码与原生二进制均未变 | 原生 `read_catalog` 完整读回 workflow，frameId 对应同 DB 的帧；settings 再保存／重开、Pipe 配置／设备侧目的地／两条 completed／failed 历史／scheduler、帧／转写完整结果和媒体哈希均保真，四个 workflow 文件不被原生阶段误改；生成 `native-verification.json` |
+| 同档案坏配置保护 | 包含在上述三项测试内，不重复计数 | catalog／profile 坏 primary 回退健康 backup；两者坏时 save 拒绝且原件不覆盖。未知 Provider 协议 typed read 失败，坏 store 与健康 last-good 字节不变。负例结束仅由夹具还原，不计产品自动恢复 |
+| 桌面类型／格式 | `bun --no-env-file run typecheck` exit 0；Rust 1.98 `rustfmt --edition 2021 --check <新原生测试文件>` exit 0 | typecheck 在同一最终测试源码版本执行；只检查新 Rust 文件，不格式化大 store.rs |
+
+- **计数**：本批为两个唯一原生测试名＋一个唯一 Vitest。standalone 沙箱冒烟、前序源码版本的 workflow 通过及收集均不重复累加，也不与既有 37 项或真实 App 场景相加。
+- **编排偏差完整保留**：两次 Bun 沙箱入口都在测试收集前因 `picocolors` 解析失败 exit 1；补父目录只读 metadata 仍无效，同沙箱 `require.resolve` 在 Bun／Node 下均成功。随后仅改为现有 Node 直接运行同一 Vitest，在保留沙箱限制下 standalone／shared 均通过；未定位或宣称 Bun 根因，未改产品断言。首次清理 schema 时 JSON 全等断言失败，在写入和 unlink 前停止；复核唯一差异是生成器同步 `capabilities/main.json` 里既有的 LM Studio URL，并非纯排版等价，留存生成版后按规则还原。MCP 依赖复用软链未命中目录忽略规则的断言失败也保留；预构建结束只 unlink 本会话软链，目标依赖目录保留，未安装依赖或修改锁文件。
+- **持久证据**：[`evidence/2026-12-12-shared-synthetic-profile/`](evidence/2026-12-12-shared-synthetic-profile/) 共 **81 文件**，manifest 记录其余 80 文件 SHA-256，自身为 `18f75cc4577bdeed22ea894ffd705387fe2af94cbe7e7a57054e1d12a9b1f8ab`；归档日志、工具、补丁、合成 store 与 workflow／native 收据，逐文件核验通过。合成数据库、媒体占位文件只记最终哈希，不归档数据库、二进制、依赖或隔离 HOME／缓存；已知秘密格式扫描无命中，不宣称任意秘密识别。`store.bin`／last-good 仅为合成夹具。
+- **结论与未关闭项**：本切片补齐 E1/E5/E6、FR-003／009–011、SC-002 的同档案跨组件读写局部证据，不改为完整 FR／SC 通过。原生 profile 没有产品 reader，只保护原字节；录制由 DatabaseManager 写入，非 HTTP 或真实设备采集，媒体只是占位字节，不计播放／解码通过。完整 App 启动／真实 IPC、授权持续采集与查询、运行期单 writer／无新增 token 等待、完整故障／认证矩阵、代码撤回后运行、Windows／Linux 仍未闭环；两次实机原增长失败及覆盖门禁九项既有缺映射保持原结论。本批未操作现用 App、用户设置或安装备份，未合并、push、发布或恢复 141 deferred；**T020／T021 仍 `[ ]`**。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。
@@ -1054,7 +1098,7 @@ Cargo exit 0、精确收集 1 项。固定选中二进制 `target/debug/deps/end
 ## 未关闭边界
 
 - T001–T019、T022–T025 已完成局部实现／逐例处置与受控回归；T020–T021 尚未完成。T020 已完成八组隔离原生回归，37 个唯一测试名通过；另经官方 E2E 构建及自建 no-capture 编排，三个真实 App PID、两次正常退出重开、所选七类设置、原合成历史及 HTTP 认证通过，与单测计数不相加。授权持续采集写入／查询、运行期 writer／资源／token 等待观测、完整故障／跨接口认证矩阵仍 not-run，Windows／Linux 原生环境 blocked，任务保持未勾。首轮夹具失败及早期 no-recording 冒烟进入 UI 采集的偏差均保留，详见 T020；不能宣称全程未接触真实桌面内容。跨进程锁测试不是 App 重启，no-capture 重启不是采集恢复；完整产品验收条件尚未成立。用户后续要求先集成，合并与官方签名构建已完成，但本机重装被旧 App 的 vision_write_stalled 预检阻塞，新版运行验收 not-run，详见 T021 后续集成补注。T019 历史 eval 的 blocked／不适用与真实模型 not-run 边界保留，不计历史行为验证通过。T018 分类发现的两类活消费者缺口已由 T024 先红后绿修复，不延伸为全仓零产品残留或整体验收通过。T007 所需的持续采集及完整保真仍待 T020–021。无完整产品验收、官方 E2E spec 套件通过、安装替换、网络抓包、真实 OAuth／Composio、24h 长跑或三平台发布证据。
-- T021 已补三项纯解析回归、一次性工作树源码反向差异与 401／403 偏差复核；后续设置档案产品读写测试 1／1 passed，覆盖三轮 MockRuntime 保存／重开、完整设置 JSON／快照及未知协议坏配置字节保护，见 T021 补注。后续另补 workflow catalog 的 mock-fs 往返及 Pipe 历史的临时 SQLite 关闭重开，各新增 1 项并通过，详见 T021 后续持久化补注；这些局部证据不关闭 workflow scopes、Pipe／运行历史、录制数据库等完整合成档案、撤回后运行兼容性和 T020 依赖，任务保持 `[ ]`。已发生的用户授权集成不代表本任务完成；未交给产品读写的其他合成文件 hash 不变仍不计兼容性验收。
+- T021 已补三项纯解析回归、一次性工作树源码反向差异与 401／403 偏差复核；后续设置档案产品读写测试 1／1 passed，覆盖三轮 MockRuntime 保存／重开、完整设置 JSON／快照及未知协议坏配置字节保护，见 T021 补注。workflow catalog 的 mock-fs 往返及 Pipe 历史的临时 SQLite 关闭重开各新增 1 项并通过，见后续持久化补注。同日再补同一合成根 seed → workflow shared → verify，两个唯一原生测试名及一个 Vitest 均 passed，连接设置、workflow scopes／截图 frameId、Pipe 配置／运行历史与录制记录的产品读写，跨阶段文件保护和坏配置不覆盖均通过，详见同档案小节；同根为测试映射，MockRuntime／plugin-fs IPC 适配器不代表完整 App。撤回后运行兼容性、最终 E1–E8／FR／SC 和 T020 依赖仍未闭环，任务保持 `[ ]`。已发生的用户授权集成不代表本任务完成；未交给产品读写的其他合成文件 hash 不变仍不计兼容性验收。
 - 现有 N3 57 项失败、137 的 FR-010／SC-005／代码回退未验收，保持原状态；本轮没有复跑或关闭。
 - C01 过渡、C08、S09 与下载来源等依赖仍受既有定案约束；A／B 规划完成不是整体 Rebrand 完成，更不表示所有旧官方依赖已消失。
 - 无身份／数据根／keychain／scheme／包名迁移；无用户数据修改。最终名称与发布归属不在本轮决定。

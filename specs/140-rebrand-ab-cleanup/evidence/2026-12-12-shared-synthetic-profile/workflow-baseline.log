@@ -1,0 +1,11 @@
+[33mThe CJS build of Vite's Node API is deprecated. See https://vite.dev/guide/troubleshooting.html#vite-cjs-node-api-deprecated for more details.[39m
+
+ RUN  v1.6.1 /Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/apps/screenpipe-app-tauri
+
+ ✓ lib/workflows/guide-storage.test.ts  (12 tests) 5ms
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  21:24:11
+   Duration  1.03s (transform 389ms, setup 65ms, collect 521ms, tests 5ms, environment 229ms, prepare 27ms)
+

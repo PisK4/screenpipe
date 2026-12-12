@@ -1,0 +1,5 @@
+{
+  "exit_code": 0,
+  "stdout": "{\"/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri\": {\"errno\": 1}, \"/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/node_modules\": {\"stat\": 16877, \"readable\": true}, \"/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/node_modules/picocolors\": {\"stat\": 16877, \"readable\": true}, \"/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/apps/screenpipe-app-tauri/node_modules/picocolors/package.json\": {\"stat\": 33188, \"readable\": true}, \"dependency_name\": \"picocolors\"}\n",
+  "stderr": ""
+}
