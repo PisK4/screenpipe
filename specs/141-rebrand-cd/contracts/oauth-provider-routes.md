@@ -1,5 +1,7 @@
 # Connector OAuth 路线合同
 
+> **2026-12-12 处置**：T003–T006 的全量迁移移出本轮，实际需要某 provider 时才单独恢复；下方为原基线与迁移条件，不是当前执行队列。旧 broker 仍是原项目的运行服务依赖，不能与普通上游下载等同或声称已解除。已实现的自带 app／直连机制及后续逐家证据见 [tasks.md](../tasks.md#当前处置2026-12-12)；既有 token、实例和授权保护不变，不为收敛静默删改配置。
+
 本表以 `f928bab7f4f9d297081f80024f34e9909774b18d` 源码为基线。当前代码内的 client_id 都属于旧 Screenpipe OAuth app；它们随客户端公开，**不是新路线已注册、获准或可用的证明**。切换路线需要逐家注册/配置新 OAuth app，并核对 callback 与 token endpoint；未取得新 client 和供应商后台配置前均为 **blocked**。任何新路径都不自动把旧 refresh token 迁移到新 client。
 
 | Provider | 当前 callback | 当前 client_id 的源码归属 | 当前 exchange / refresh | 旧 token 处理 | Revoke | 新路线前置与状态 |
