@@ -5,7 +5,7 @@ import { afterEach, expect, test } from "bun:test";
 import { existsSync, lstatSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { captureStageRequired, classifyInstallMode, classifyProcessStamp, clearInstallHandoff, frameGrowth, intentStageRequired, localInstallEnvironment, parseSignature, persistedFrames, parseRunningProcesses, readPersistedPause, removeVerifiedBackup, requirementVerifyArgs, runningCopies, runningScreenpipeInstances, shouldRelaunchThroughLaunchServices, startupVerified, swapBundles, validateReplacement, writeInstallHandoff } from "./install-local-macos";
+import { captureStageRequired, classifyInstallMode, classifyProcessStamp, clearInstallHandoff, frameGrowth, intentStageRequired, localInstallEnvironment, parseProcessStartTime, processStamp, parseSignature, persistedFrames, parseRunningProcesses, readPersistedPause, removeVerifiedBackup, requirementVerifyArgs, runningCopies, runningScreenpipeInstances, shouldRelaunchThroughLaunchServices, startupVerified, swapBundles, validateReplacement, writeInstallHandoff } from "./install-local-macos";
 
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
@@ -61,6 +61,37 @@ test("进程检查失败不能被当作已退出", () => {  expect(classifyProce
   expect(() => classifyProcessStamp({ exitCode: 1, stdout: "", stderr: "ps: Invalid process id\n" })).toThrow();
   expect(() => classifyProcessStamp({ exitCode: 0, stdout: "  \n", stderr: "" })).toThrow();
   expect(() => classifyProcessStamp({ exitCode: 2, stdout: "", stderr: "" })).toThrow();
+});
+
+test("进程启动时间按固定 UTC 格式解析，不依赖宿主时区", () => {
+  expect(parseProcessStartTime("Sat Dec 12 08:29:30 2026"))
+    .toBe(Date.UTC(2026, 11, 12, 8, 29, 30));
+  expect(parseProcessStartTime("Tue Dec  1 00:00:00 2026"))
+    .toBe(Date.UTC(2026, 11, 1, 0, 0, 0));
+  for (const value of ["六 12月/12 16:29:30 2026", "garbage", "Sat Foo 12 08:29:30 2026",
+    "Sat Feb 30 08:29:30 2026", "Sat Dec 12 24:29:30 2026", "Sat Dec 12 08:29:60 2026"]) {
+    expect(parseProcessStartTime(value)).toBeUndefined();
+  }
+});
+
+test.skipIf(process.platform !== "darwin")("真实 ps 在中文环境和非 UTC 时区仍返回固定 UTC 时间", () => {
+  const original = { LC_ALL: process.env.LC_ALL, LANG: process.env.LANG, TZ: process.env.TZ };
+  try {
+    Object.assign(process.env, { LC_ALL: "zh_CN.UTF-8", LANG: "zh_CN.UTF-8", TZ: "Asia/Shanghai" });
+    const result = processStamp(process.pid);
+    expect(result.state).toBe("running");
+    if (result.state !== "running") throw new Error("测试进程意外退出");
+    const startedAt = parseProcessStartTime(result.value);
+    expect(startedAt).toBeDefined();
+    expect(Math.abs(Date.now() - process.uptime() * 1000 - startedAt!)).toBeLessThan(5000);
+    expect(process.env.LC_ALL).toBe("zh_CN.UTF-8");
+    expect(process.env.TZ).toBe("Asia/Shanghai");
+  } finally {
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+  }
 });
 
 test("进程枚举区分交接 helper、已启动实例和其他用户进程", () => {
