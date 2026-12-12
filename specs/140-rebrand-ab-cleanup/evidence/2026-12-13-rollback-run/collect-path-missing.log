@@ -1,0 +1,54 @@
+$ bun scripts/native-build-queue.ts test --offline --locked --bin screenpipe-app store::synthetic_profile_rollback_tests:: -- --list --ignored
+[native-build-queue] acquired system build slot: queued native app tests
+[native-build-queue] running: bun scripts/pre_build.js
+cwd /private/tmp/sdd140-t021-rollback-run/apps/screenpipe-app-tauri/src-tauri
+restoring native dependency from cache: ffmpeg-macos-aarch64-osxexperts-7
+restoring native dependency from cache: ffprobe-macos-aarch64-osxexperts-7.1
+restoring native dependency from cache: ffmpeg-macos-x86_64-osxexperts-8.0
+restoring native dependency from cache: ffprobe-macos-x86_64-osxexperts-7.1
+restoring native dependency from cache: mlx-metallib-macos-aarch64-v0.2.0
+mlx.metallib resource and runtime link ready at /private/tmp/sdd140-t021-rollback-run/apps/screenpipe-app-tauri/.macos-sidecars
+FFMPEG and FFPROBE checks completed
+Moved and renamed ffmpeg binary for externalBin
+verifying macOS sidecars are self-contained...
+  ok: ffmpeg-aarch64-apple-darwin (arm64)
+  ok: ffmpeg-x86_64-apple-darwin (x86_64)
+  ok: ffprobe-aarch64-apple-darwin (arm64)
+  ok: ffprobe-x86_64-apple-darwin (x86_64)
+  ok: mlx.metallib-aarch64-apple-darwin (88 MB metallib)
+  ok: ui_monitor-aarch64-apple-darwin (arm64)
+  ok: ui_monitor-x86_64-apple-darwin (x86_64)
+running aarch64 sidecars in a brew-less sandbox...
+  ok: ffmpeg-aarch64-apple-darwin
+  ok: ffprobe-aarch64-apple-darwin
+Stripping extended attributes from binaries...
+Extended attributes stripped successfully
+
+Commands to build 🔨:
+bun install
+bun tauri build
+checking bun binary for tauri...
+restoring native dependency from cache: bun-macos-aarch64-apple-darwin-v1.3.10
+bun aarch64 binary ready at /private/tmp/sdd140-t021-rollback-run/apps/screenpipe-app-tauri/src-tauri/bun-aarch64-apple-darwin
+restoring native dependency from cache: bun-macos-x86_64-apple-darwin-v1.3.10
+bun x64 binary ready at /private/tmp/sdd140-t021-rollback-run/apps/screenpipe-app-tauri/src-tauri/bun-x86_64-apple-darwin
+[native-build-queue] running: cargo test -p screenpipe-app --manifest-path src-tauri/Cargo.toml --profile debug-dev --offline --locked --bin screenpipe-app store::synthetic_profile_rollback_tests:: -- --list --ignored
+[native-build-queue] released system build slot after 3s
+276 |   return env;
+277 | }
+278 | 
+279 | async function run(command: string[], env: Record<string, string>): Promise<number> {
+280 |   console.log(`[native-build-queue] running: ${command.join(" ")}`);
+281 |   const child = Bun.spawn(command, {
+                          ^
+error: Executable not found in $PATH: "cargo"
+  path: "cargo",
+ errno: -2,
+  code: "ENOENT"
+
+      at run (/private/tmp/sdd140-t021-rollback-run/apps/screenpipe-app-tauri/scripts/native-build-queue.ts:281:21)
+      at perform (/private/tmp/sdd140-t021-rollback-run/apps/screenpipe-app-tauri/scripts/native-build-queue.ts:352:14)
+      at async performLocked (/private/tmp/sdd140-t021-rollback-run/apps/screenpipe-app-tauri/scripts/native-build-queue.ts:380:18)
+
+Bun v1.4.5 (macOS arm64)
+error: script "test:tauri" exited with code 1

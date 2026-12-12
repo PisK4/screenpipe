@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "created_at": "2026-12-12T16:11:01.096915+00:00",
+  "rollback_base": "8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6",
+  "master_head": "207e3280f3d4f0462b39b023d766c4a3f961cd36",
+  "worktree": "/private/tmp/sdd140-t021-rollback-run",
+  "cwd": "apps/screenpipe-app-tauri",
+  "commands": {
+    "collect": [
+      "bun",
+      "--no-env-file",
+      "run",
+      "test:tauri",
+      "--offline",
+      "--locked",
+      "--bin",
+      "screenpipe-app",
+      "store::synthetic_profile_rollback_tests::",
+      "--",
+      "--list",
+      "--ignored"
+    ],
+    "probe_a": [
+      "bun",
+      "--no-env-file",
+      "run",
+      "test:tauri",
+      "--offline",
+      "--locked",
+      "--bin",
+      "screenpipe-app",
+      "store::synthetic_profile_rollback_tests::probe_a_original_new_written_profile",
+      "--",
+      "--exact",
+      "--ignored",
+      "--nocapture",
+      "--test-threads=1"
+    ],
+    "probe_b": [
+      "bun",
+      "--no-env-file",
+      "run",
+      "test:tauri",
+      "--offline",
+      "--locked",
+      "--bin",
+      "screenpipe-app",
+      "store::synthetic_profile_rollback_tests::probe_b_boolean_compat_variant",
+      "--",
+      "--exact",
+      "--ignored",
+      "--nocapture",
+      "--test-threads=1"
+    ]
+  },
+  "exit_codes": {
+    "collect": 0,
+    "collect_path_missing": 1,
+    "probe_a": 0,
+    "probe_b": 0
+  },
+  "collected_tests": [
+    "store::synthetic_profile_rollback_tests::probe_a_original_new_written_profile",
+    "store::synthetic_profile_rollback_tests::probe_b_boolean_compat_variant"
+  ],
+  "binary_path": "/private/tmp/sdd140-t021-rollback-run/apps/screenpipe-app-tauri/src-tauri/target/debug-dev/deps/screenpipe_app-98592e9496aaef57.d",
+  "binary_sha256": "b2204104f1288933518abcf4e879ab529d29373ef890493c364abaf9ca2366cc",
+  "source_sha256": {
+    "store.rs": "8ef345f70fb0a4d131f7f89f9bc1fea3e3af283355607bee6de983eba5973cc3",
+    "synthetic_profile_rollback_tests.rs": "2f3158ac40ab2d20230d6ea77031bcf4339fac0e781108192566a10b12bec011"
+  },
+  "fixture_roots": {
+    "probe_a": "/private/tmp/screenpipe-140-rollback-20261212",
+    "probe_b": "/private/tmp/screenpipe-140-rollback-bool-20261212"
+  },
+  "fixture_policy": "复制自既有合成档案；不归档 store.bin／db.sqlite；B 只修改副本 store.bin 的 autoUpdate 为 false，autoUpdatePipes 保持 true。",
+  "limits": [
+    "旧基线 MockRuntime 与产品读入口，不是完整 App 启动或支持的降级路径。",
+    "A 原样新档案 typed settings 被拒；B 是人工字段适配变体，不能称原档案兼容。",
+    "不启动采集、Pipe 调度器、执行器、连接服务，不播放媒体，不接触真实用户数据、凭据或 Keychain。"
+  ],
+  "orchestration_deviations": [
+    "首次收集因 PATH 未含 cargo/rustc 在 prebuild 后以 ENOENT 退出；未进入测试，保留原日志。",
+    "旧基线 package.json 与当前仅脚本项不同、bun.lock 相同；Cargo.lock 有依赖差异，使用旧树自己的 --offline --locked，未修改锁文件。"
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "archive_sha256": {
+    ".gitattributes": "c9ef6d93b5a9b31764135b14d77e99fbd24fb3d505c040e1afa3e97b64c5903e",
+    "collect-path-missing.exit": "4355a46b19d348dc2f57c046f8ef63d4538ebb936000f3c9ee954a27460dd865",
+    "collect-path-missing.log": "aba37f9b16f25b8e65ab0b7ad3f4360e3b3a9edd3dde2ae9b55e1aafa64b18fd",
+    "collect.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "collect.log": "f3d51d877f2dc8689c9917447d3c0a0dde21103abcf060016f4ac9809c68f291",
+    "execution.json": "37a336a71dad5bc1fbe000c4ccca6235ca839889065ae6ea1b318becdaae12b5",
+    "native-test-runner.py": "67f0f479eaa0ff98367645cd8dd3962312fb604c64de1100bbc67d79d43ed45b",
+    "native-tests.sb": "6f2372c97ddf081359ea65cafac4ae3205bd0f0778e3896c9f4e2693b49d84fa",
+    "probe-a.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "probe-a.log": "b302db687f714c0e6e207929ba90e41885b1a7a61181371bced374a14b4d3d9c",
+    "probe-b.exit": "9a271f2a916b0b6ee6cecb2426f0b3206ef074578be55d9bc94f6f3fe3ab86aa",
+    "probe-b.log": "a6a018233a2f70d5cbf82de6c7bab4c0b9da20b9a09aa83df31763957345923d",
+    "rollback-probe-a-result.json": "691a6235d1f7e6d2c2e03134dce1acb4810623e3819f5c616fa121ce6c4973b1",
+    "rollback-probe-b-result.json": "cb2d49622dbc90e33f6c7342aaa21e4ddbfa8ffcb7e4fc3200e1e7c9e971da5c",
+    "secret-format-scan.json": "153e2a40ffb84d5218a2926a7efb28372c928f0005e05c4e4db2faab1561763e",
+    "store.rs.diff": "086951c6b161008cd64aa5fc5506c519664be7fa64a256a6a7e71cc605e6f081",
+    "synthetic_profile_rollback_tests.rs": "2f3158ac40ab2d20230d6ea77031bcf4339fac0e781108192566a10b12bec011",
+    "synthetic_profile_rollback_tests.rs.diff": "2fdbce762a575e6f4f9fe95726a17c8580de4a614a5e2fb877067da12a4f2e7f",
+    "binary-identity-correction.json": "86ab9884836c21c603dc5ce0820533a994474e265458487f9328c971c3fe39e3"
+  },
+  "archive_file_count_including_manifest": 20,
+  "excluded": [
+    "synthetic store.bin and last-good files",
+    "SQLite db.sqlite and coordination sidecars",
+    "native test binary and target directory",
+    "runtime HOME/XDG/cache directories",
+    "node_modules and dependency symlinks"
+  ],
+  "limits": [
+    "旧基线 MockRuntime 与产品读入口，不是完整 App 启动或支持的降级路径。",
+    "A 原样新档案 typed settings 被拒；B 是人工字段适配变体，不能称原档案兼容。",
+    "不启动采集、Pipe 调度器、执行器、连接服务，不播放媒体，不接触真实用户数据、凭据或 Keychain。"
+  ]
+}

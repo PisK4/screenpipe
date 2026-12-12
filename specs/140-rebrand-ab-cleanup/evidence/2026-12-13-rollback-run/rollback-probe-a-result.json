@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "observations_verified": true,
+  "settings": {
+    "typed_load": "rejected",
+    "error": "AI_SETTINGS_INVALID: Repair Settings before starting AI.",
+    "compatible": false
+  },
+  "non_retired_content_reopened": true,
+  "protected_files_unchanged": true,
+  "protected_sha256": {
+    "data/synthetic-session.jsonl": "7d1590493283a08c68559076cc221c74536d6385aca689224d6863f4c01c94f5",
+    "data/synthetic.mp4": "ee574230dd42b024acb4d46db1cc5d62137690f9a521344c3d40f45f383359da",
+    "data/synthetic.wav": "c847a4833ab48bb7f62e826e382bb89178584885db6410e8c4d880a4357e8c67",
+    "native-snapshot.json": "201b3c7f7997c9e166384191278b3391406163eaeecf1a47e69be49707b541c7",
+    "native-verification.json": "22a570dfc1236266c908b22854edb82f833424c0bb5930ea0c2b9f363a9d86e5",
+    "pipes/.local-overrides.json": "3aee59b9021ba8587a4c482e51da7248c2314c44097f3892876760ecee89f7a0",
+    "pipes/.local-run-destinations.json": "d9e07f3fc463981a8ce242ddfbb65e000e279aa44127f4c61000c0457946786c",
+    "pipes/synthetic-dossier-pipe/pipe.md": "5f412431f3559b229dbcaab87de61a79b50f6af336a0f976e692cb39648fa67c",
+    "store.bin": "353b9dc81f4f88986f6fa6161dd27785b88ac23831938b5671ce96fe6a552e8d",
+    "store.bin.last-good": "353b9dc81f4f88986f6fa6161dd27785b88ac23831938b5671ce96fe6a552e8d",
+    "store.bin.last-good.prev": "a69d6309b4ade9ce4e57196c49c1ddcf79bad723baafb5a873c8ff7917f27148",
+    "synthetic-profile-marker.json": "83dc037c05339ca25dd3e2f8fe92f768cc9bd23e00638da2b9679cb7253a45d4",
+    "workflow-receipt.json": "38b210526af6ac076af7cbedf355518c2b97f5ee2e8fa572a769a53986ecd76a",
+    "workflows/catalog.backup.json": "f987747d576beeb15cb4c9bc160a2ebd2f1ef0f4b598d0a43a527c93f73113c8",
+    "workflows/catalog.json": "ce11369bafb74367586eb09925f1c87c6d478c0c7958a937652ceac4f4506e62",
+    "workflows/profile.backup.json": "9dae8e349897a647d3421dab90067c38f898e12a79315b826ed07753826ee780",
+    "workflows/profile.json": "9e000e309ceb612b43beb19d91410ab4c7385f2de40f5458b1a34e18228911b9"
+  },
+  "limits": "旧基线的 MockRuntime 与产品存储读入口；不是完整 App 或支持的降级路径。设置被拒不等于整档案兼容通过。"
+}

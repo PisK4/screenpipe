@@ -1,8 +1,8 @@
 # Acceptance：Rebrand A＋B
 
-## 当前状态（2026-12-12）
+## 当前状态（2026-12-13）
 
-主体实现已交付，T020／T021 整体验收仍未完成。2026-12-12 本机签名构建、原子替换、冷启动及两次真实重启后的自动采集恢复已有记录；两次原 90 秒增长断言均失败，独立写入窗口通过不改写失败。安装器 locale 修复与验收分支已分别以 `--no-ff` 合入 `Master`：`b87113883`、`6a10b7ec9`；第二个合并包含验收分支的完整历史和证据归档。**安装器修复未用于完整安装**，历史收据仍 launching；合并不改判为通过。最新实机原件见下方同日安装与两批重启章节，上一批实机证据提交为 `28d6022b0`。后续同一合成档案的 seed → workflow → verify 已通过，见同档案小节；不代替完整 App 或代码撤回后运行验收。
+主体实现已交付，T020／T021 整体验收仍未完成。2026-12-12 本机签名构建、原子替换、冷启动及两次真实重启后的自动采集恢复已有记录；两次原 90 秒增长断言均失败，独立写入窗口通过不改写失败。安装器 locale 修复与验收分支已分别以 `--no-ff` 合入 `Master`：`b87113883`、`6a10b7ec9`；第二个合并包含验收分支的完整历史和证据归档。**安装器修复未用于完整安装**，历史收据仍 launching；合并不改判为通过。最新实机原件见下方同日安装与两批重启章节，上一批实机证据提交为 `28d6022b0`。同一合成档案 seed → workflow → verify 已通过；2026-12-13 又完成旧基线撤回读探针，结果显示原样新档案设置被旧代码拒绝，人工布尔变体可读但不构成支持的降级路径。详见下方相应小节；T020／T021 仍未完成。
 
 当前状态与下一步分别见 [spec](spec.md#当前状态与收口边界2026-12-12) 与 [plan](plan.md#当前收口顺序2026-12-12)。本次只同步已有 SDD 的过期状态与收口顺序，不新增需求、放宽验收、修改任务勾选或原始证据，也不操作 App、合并、push 或发布。
 
@@ -1085,6 +1085,17 @@ workflow shared 的实际子进程 argv（HOME／TMPDIR／XDG 及 `SCREENPIPE_SY
 - **编排偏差完整保留**：两次 Bun 沙箱入口都在测试收集前因 `picocolors` 解析失败 exit 1；补父目录只读 metadata 仍无效，同沙箱 `require.resolve` 在 Bun／Node 下均成功。随后仅改为现有 Node 直接运行同一 Vitest，在保留沙箱限制下 standalone／shared 均通过；未定位或宣称 Bun 根因，未改产品断言。首次清理 schema 时 JSON 全等断言失败，在写入和 unlink 前停止；复核唯一差异是生成器同步 `capabilities/main.json` 里既有的 LM Studio URL，并非纯排版等价，留存生成版后按规则还原。MCP 依赖复用软链未命中目录忽略规则的断言失败也保留；预构建结束只 unlink 本会话软链，目标依赖目录保留，未安装依赖或修改锁文件。
 - **持久证据**：[`evidence/2026-12-12-shared-synthetic-profile/`](evidence/2026-12-12-shared-synthetic-profile/) 共 **81 文件**，manifest 记录其余 80 文件 SHA-256，自身为 `18f75cc4577bdeed22ea894ffd705387fe2af94cbe7e7a57054e1d12a9b1f8ab`；归档日志、工具、补丁、合成 store 与 workflow／native 收据，逐文件核验通过。合成数据库、媒体占位文件只记最终哈希，不归档数据库、二进制、依赖或隔离 HOME／缓存；已知秘密格式扫描无命中，不宣称任意秘密识别。`store.bin`／last-good 仅为合成夹具。
 - **结论与未关闭项**：本切片补齐 E1/E5/E6、FR-003／009–011、SC-002 的同档案跨组件读写局部证据，不改为完整 FR／SC 通过。原生 profile 没有产品 reader，只保护原字节；录制由 DatabaseManager 写入，非 HTTP 或真实设备采集，媒体只是占位字节，不计播放／解码通过。完整 App 启动／真实 IPC、授权持续采集与查询、运行期单 writer／无新增 token 等待、完整故障／认证矩阵、代码撤回后运行、Windows／Linux 仍未闭环；两次实机原增长失败及覆盖门禁九项既有缺映射保持原结论。本批未操作现用 App、用户设置或安装备份，未合并、push、发布或恢复 141 deferred；**T020／T021 仍 `[ ]`**。
+
+### T021 代码撤回后的运行探针（2026-12-13，局部证据）
+
+- **基线与环境**：旧代码基线 `8e988da80b6bcf3d2dbb2ef1ad334a26c32d57a6`，macOS arm64、Rust 1.98，临时 detached worktree `/private/tmp/sdd140-t021-rollback-run`。仅在复制的合成档案上运行旧产品存储读入口；原生测试采用旧版本 `MockRuntime`，录制库为合成 SQLite，workflow／Pipe／历史来自此前归档的合成档案。未启动完整 App、采集、调度器或执行器，未访问真实档案、凭据或 Keychain。
+- **源码与二进制身份**：探针源码 `apps/screenpipe-app-tauri/src-tauri/src/store/synthetic_profile_rollback_tests.rs` SHA-256 `2f3158ac40ab2d20230d6ea77031bcf4339fac0e781108192566a10b12bec011`；隔离旧树 `store.rs` 接线由 `#[cfg(test)]` 模块声明组成，接线和探针补丁一并归档。执行收据原先把同名 `.d` 依赖信息文件的 SHA 当作二进制哈希，现以 [`binary-identity-correction.json`](evidence/2026-12-13-rollback-run/binary-identity-correction.json) 更正：事后观察到的可执行文件为 `src-tauri/target/debug-dev/deps/screenpipe_app-98592e9496aaef57`，SHA-256 `29a6f3c5c60678d3f8e4b9eefbb9bca95fa57bf654853e609b6c9569fc819f41`，mtime 为 `2026-12-12T16:06:13.373262Z`，晚于同名 `.d`；测试运行时未固定可执行文件字节身份，故当前哈希不证明当时执行的字节。收集、A、B 日志的测试目标名称一致，只能推断名称相同，不能称二进制哈希已固定。
+- **精确命令与结果**：cwd 均为 `/private/tmp/sdd140-t021-rollback-run/apps/screenpipe-app-tauri`；官方入口 `bun --no-env-file run test:tauri --offline --locked --bin screenpipe-app`。收集参数 `store::synthetic_profile_rollback_tests:: -- --list --ignored`，exit 0，精确收集 2 项。探针 A 参数 `store::synthetic_profile_rollback_tests::probe_a_original_new_written_profile -- --exact --ignored --nocapture --test-threads=1`，exit 0，1 passed／0 failed／1163 filtered out。探针 B 参数 `store::synthetic_profile_rollback_tests::probe_b_boolean_compat_variant -- --exact --ignored --nocapture --test-threads=1`，exit 0，1 passed／0 failed／1163 filtered out。两项均由旧树自己的官方 `test:tauri` 队列执行；测试子进程使用 sandbox，拒绝网络、Keychain 路径及 securityd 服务。token cache 未播种并返回 `None`；未探测或联系账户服务。构建与 prebuild 不在测试进程沙箱内。
+- **探针 A——原样档案**：直接读取复制自 2026-12-12 合成归档的原始 `store.bin`／last-good。旧 typed settings reader 拒绝新形状，固定错误为 `AI_SETTINGS_INVALID: Repair Settings before starting AI.`；store 与 last-good 哈希不变。相同根里的 workflow catalog／profile、Pipe 配置、本机目的地、两条执行历史／scheduler、合成帧与音频仍由旧产品读入口成功读取，且受保护文件哈希不变。该结果是“原样新档案的设置不能被这版旧代码读取”，不是兼容通过。
+- **探针 B——人工布尔变体**：从同一归档另行复制新根，只把副本 `store.bin` 的 `autoUpdate` 对象改为布尔 `false`，`autoUpdatePipes` 保持 `true`；未写回归档原件。旧 typed reader 接受，完整 typed round-trip 相等，`pending_migration=false`。Agent／Provider endpoint／locale／本地认证／ignoredWindows／未知嵌套字段、catalog 与截图 frameId、Pipe 与目的地、执行状态／scheduler、帧及转写均与快照一致；查询／关闭／重开后副本保护文件哈希不变。**这只是经人工调整退役字段的兼容变体，不等于产品支持的降级路径或旧代码能原样读取新档案。**
+- **预期分叉**：旧版 `to_recording_settings()` 会从合成旧 `user.token` 推导 `user_id`，并在 `user_name` 为空时回退到合成 `user.name`；进程 token cache 未播种，未调用任何官方账户服务。这是代码撤回后退役身份映射重新生效的实测差异，不作为探针失败，也不代表网络请求发生。
+- **编排偏差与证据**：第一次官方队列收集在 prebuild 完成后因环境 `PATH` 未含 `cargo` 而以 `ENOENT` 退出，未进入编译／测试；修正 PATH 后离线锁定收集与两项运行均通过，锁文件未改。结果、两次收集日志、A／B 日志、退出码、沙箱策略、测试源码和 diff 均在 [`evidence/2026-12-13-rollback-run/`](evidence/2026-12-13-rollback-run/)，manifest SHA-256 `5979ddf8826be714e661126c989b8fa721cf773bda207350e3655e690a5583d5`（20 文件）；其中二进制身份字段误取同名 `.d` 的错误已另存更正记录；未将 store.bin、last-good 或 SQLite 数据库再次复制进证据归档。
+- **结论边界**：本批补上旧代码产品读入口对合成副本的实际运行证据，并同时记录原样设置拒绝与人工兼容变体；不证明完整旧 App 启动、受支持的升级／降级路径、真实设备采集、调度器／执行器运行或跨平台兼容。T020 的真实采集写入／查询、运行期单 writer／token 等待、完整故障／认证矩阵与 Windows／Linux，以及 T020 对 T021 的依赖仍未闭环；**T020／T021 继续 `[ ]`**。没有重跑真实 App、第三次重启、安装或发布。
 
 ## 实施时每次记录的必填项
 
