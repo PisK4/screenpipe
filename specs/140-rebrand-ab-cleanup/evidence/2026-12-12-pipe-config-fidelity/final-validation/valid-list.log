@@ -1,0 +1,3 @@
+pipes::tests::synthetic_pipe_config_survives_product_save_and_manager_reopen: test
+
+1 test, 0 benchmarks

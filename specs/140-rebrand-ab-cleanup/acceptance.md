@@ -985,6 +985,35 @@ python3 -I <证据根>/observe_runtime.py \
 
 最新序列为 **39966 → 94841 → 8390**：两次真实正常退出重开及自动采集恢复均已观测，但两次原 90 秒增长断言都未通过；第一轮失败分项未知，第二轮已完整留样并确定两部分不满足。第一轮后的独立 120 秒写入窗口通过，不追溯改写任何失败，也不代表第二轮写入通过。**不得宣称两次完整重启验收通过，T020／T021 保持 `[ ]`**。未执行第三次重启、合并、push 或发布；官方安装收据仍 launching，备份保留，用户后台搜索开关仍关闭且未代为恢复。完整查询／writer／token／故障认证矩阵、完整档案升级／撤回及 Windows／Linux 边界不变。
 
+## T021：Pipe 配置经产品保存与新管理器读取（2026-12-12，局部通过）
+
+- 被测 worktree 为 `fix/rebrand-ab-acceptance`，HEAD `a88705bdf85b129cb0bfee8a88acbcf68a2a3820`；仅在 `crates/screenpipe-core/src/pipes/mod.rs` 的 `#[cfg(test)]` 模块增加两个测试，生产代码及既有测试字节不变。最终被测源文件 SHA-256 为 `3be3feae8ec6bec2a42043fbf9d365649230481bbaf8b91f78c563dd17c9248f`，该文件的 `git diff --binary HEAD -- <路径>` 为 `a1be67e7de82334a71dd1a60089884def3147ae1201ce511cc0d2f4dce249a57`；源码完整性结果见归档 `source-integrity-final.json`。
+- 新增 `pipes::tests::synthetic_pipe_config_survives_product_save_and_manager_reopen`：仅在 `tempfile` 中构造非空合成 `pipe.md`，经 `load_pipes` → `enable_pipe(false)` → `update_config` → 实际序列化／磁盘保存 → 新建 `PipeManager::load_pipes`。比较完整配置 JSON、正文与三个持久化文件快照，覆盖结构化 schedule、connections、permissions、artifacts、trigger、用户 extras、Provider／Agent 引用及启停状态等夹具字段。两次编辑分别设置本机聊天目的地和显式 `null`：源文件保留原作者 `run_in`，本机目的地只进 `.local-run-destinations.json`，新管理器读取后使用本机值；`null` 分支同时断言注册表确实含该任务键，避免将缺失键误判为显式清空。
+- 新增 `pipes::tests::synthetic_pipe_invalid_config_is_not_overwritten_by_product_save`：合成坏 YAML 和未知 `run_in.mode` 均不成为有效任务；`update_config` 报错，原文件字节不变，不生成本机启停或目的地覆盖文件。这不是权限／低盘写失败注入，也不证明所有坏配置分支。
+
+### 命令、隔离与实际结果
+
+平台 macOS arm64，Cargo／Rust 1.98。收集 cwd 为上述 worktree 根，自有 `target`，未共享主 checkout 产物；移除 `RUSTC_WRAPPER`、`RUSTC_WORKSPACE_WRAPPER`、`CARGO_TARGET_DIR`，PATH 前置既有 1.98 工具链。编译和收集命令为：
+
+```text
+cargo test --offline --locked -p screenpipe-core --lib pipes::tests::synthetic_pipe_ -- --list
+```
+
+Cargo 收集 exit 0，恰好两项。实际执行使用该次 Cargo 选中的 `target/debug/deps/screenpipe_core-91a4571935643861`，固定二进制哈希后，在拒绝网络、真实用户目录、Keychain 路径／服务的 `sandbox-exec` 中，对上述两个完整名分别先 `--exact --list --test-threads=1`，再 `--exact --nocapture --test-threads=1`。执行 cwd／HOME／TMPDIR／XDG／SCREENPIPE／PI 目录均为独立合成目录，所有 argv 和环境见每轮 `isolated-results.json`；哨兵拒读及网络 bind 拒绝探针通过，不将其称作全部隔离规则验证或零外发请求尝试审计。
+
+| 轮次 | 源文件 SHA-256 | 实际结果与原因 |
+|---|---|---|
+| 首轮 | `41f1e00dbd4f2fc72b4da57e7f7e31df4da253eabc3b33ba057c45ea2331a66e` | 两项各收集 1、执行 1 passed／0 failed；二进制 `26569411a468db7dba36bc8846c5c6ff6f8dbe43c1f25b50c0ce2821f07ae8b5` |
+| 收紧断言后 | `d4b3b6a3aed5612b9cfc6cf78682c81879f8070679211699dc13023e0722c24c` | 增加注册表键存在性断言，两项仍各 1 passed；二进制 `225fc294e650bd0f88e76b8dcfa5743841801f3aa9248b2c0f3495c09f4d43aa` |
+| 最终源码 | `3be3feae8ec6bec2a42043fbf9d365649230481bbaf8b91f78c563dd17c9248f` | 仅整理新增测试的元组换行后复验，两项各 1 passed／0 failed／730 filtered out；二进制 `df4d5675b8c312ec4273604058136f5cc36e04cf9599fe627cb39b2ce177c9fd` |
+
+三轮都是同两个测试的复验，不相加为六项，也不存在产品缺陷红→绿。后两轮编排复用 `run-isolated.py`，加载模块后将 `ROOT` 指向各自的新子目录再调用 `main()`，未覆盖首轮结果。收集和四条沙箱命令每轮均 exit 0。
+
+- **独立失败保留**：`bun --no-env-file run coverage:core:check` 在 worktree 和未改源码的 `Master@cb1f43f8a95f1af7f70b611cb9f89d76e273ccc8` 均 exit 1，九项缺映射列表完全相同，均位于 engine／audio。现有 manifest 不跟踪 `screenpipe-core`；本检查既不证明本次两项的覆盖归属，也不是本切片引入的失败。未修改映射或重生成报告。
+- 整模块 `rustfmt --check` 因既有格式差异 exit 1，HEAD 模块副本也 exit 1；只整理新增测试，新增片段独立检查最终 exit 0。一次完整性编排因中文 bytes literal 产生 SyntaxError，未执行；一次片段检查包装器因多一个空行 exit 1。仅修正编排／包装器后完成校验，不计产品失败，也不改既有源码格式。
+- **持久证据**：[`evidence/2026-12-12-pipe-config-fidelity/`](evidence/2026-12-12-pipe-config-fidelity/) 共 42 文件，manifest 记录其余 41 文件 SHA-256，manifest 自身为 `06693f77fcca756fa3f00db3d9ee4f082148b799a3ec9933cff6908b4a8255d9`。日志与补丁原字节保留，仅本目录 `.gitattributes` 声明空白检查例外；未包含真实录制正文或凭据。
+- **结论仅为 E1／E6、FR-003／010、SC-002 的 Pipe 配置局部保真**：没有启动 App、调度器、执行器、模型或连接服务；不等于完整合成档案、真实任务执行、App 重启、录制数据库保真或撤回后运行验收。既有两次重启增长失败及 T020 依赖不变，T020／T021 保持 `[ ]`；未合并、push、发布或操作现有 App／安装备份，141 deferred 项不变。
+
 ## 实施时每次记录的必填项
 
 1. 时间与执行人／环境；被测完整 SHA、相关未提交 diff／文件列表。

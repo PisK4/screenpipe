@@ -1,0 +1,21 @@
+{
+  "started_at": "2026-12-12T11:08:54.429575+00:00",
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance",
+  "argv": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "-p",
+    "screenpipe-core",
+    "--lib",
+    "pipes::tests::synthetic_pipe_",
+    "--",
+    "--list"
+  ],
+  "reason": "仅整理新增测试的 connections 元组换行；最终提交字节再次收集和执行，不修改已有生产格式。",
+  "source_sha256": "3be3feae8ec6bec2a42043fbf9d365649230481bbaf8b91f78c563dd17c9248f",
+  "ended_at": "2026-12-12T11:09:03.798129+00:00",
+  "exit_code": 0,
+  "log_sha256": "9051ebe64d3d25ddb91d8cedda3695dc4c5161d4e5ad8bfdb906c70387152e4d"
+}

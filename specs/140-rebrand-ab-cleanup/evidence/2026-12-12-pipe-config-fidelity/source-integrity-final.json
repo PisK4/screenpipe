@@ -1,0 +1,26 @@
+{
+  "at": "2026-12-12T11:10:38.413771+00:00",
+  "head": "a88705bdf85b129cb0bfee8a88acbcf68a2a3820",
+  "source": "crates/screenpipe-core/src/pipes/mod.rs",
+  "source_sha256": "3be3feae8ec6bec2a42043fbf9d365649230481bbaf8b91f78c563dd17c9248f",
+  "baseline_source_sha256": "0521ffcb606db13f5af00faedf0df6b70261c19dcb12a6425a013b19a5f191ae",
+  "patch_sha256": "a1be67e7de82334a71dd1a60089884def3147ae1201ce511cc0d2f4dce249a57",
+  "production_and_existing_tests_byte_identical": true,
+  "added_lines": 163,
+  "added_tests_format_command": [
+    "/Users/pis/.rustup/toolchains/1.98.0-aarch64-apple-darwin/bin/rustfmt",
+    "--check",
+    "--edition",
+    "2021",
+    "--config",
+    "skip_children=true",
+    "/private/tmp/rb140-pipe-fidelity-20261212-hs06muym/added-tests-format-final.rs"
+  ],
+  "added_tests_format_exit": 0,
+  "baseline_module_format_exit": 1,
+  "whole_module_rustfmt_failed_before_local_tuple_formatting": true,
+  "limits": "只整理新增测试；现有模块格式差异及子模块差异不修改。",
+  "orchestration_note": "首个完整性检查因 Python bytes literal 含中文产生 SyntaxError，未执行；本次仅修正字符串编码，不影响产品测试结果。",
+  "previous_format_check_note": "独立检查包装器在末尾多插入一个空行；仅在新包装文件去掉该空行，仓库源码和已执行二进制不变。",
+  "previous_integrity_sha256": "55a8c9448d7e088b54237adef9179976f923bfa0180a74e7b205067497c901eb"
+}

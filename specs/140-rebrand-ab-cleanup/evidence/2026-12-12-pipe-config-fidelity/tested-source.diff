@@ -1,0 +1,174 @@
+diff --git a/crates/screenpipe-core/src/pipes/mod.rs b/crates/screenpipe-core/src/pipes/mod.rs
+index af9a3d68c..9e7d52470 100644
+--- a/crates/screenpipe-core/src/pipes/mod.rs
++++ b/crates/screenpipe-core/src/pipes/mod.rs
+@@ -14653,6 +14653,169 @@ Run the scheduled task.
+         );
+     }
+ 
++    #[tokio::test]
++    async fn synthetic_pipe_config_survives_product_save_and_manager_reopen() {
++        // 合成档案只经过产品读写；不启动调度器、执行器或连接服务。
++        let root = tempfile::tempdir().unwrap();
++        let pipes_dir = root.path().join("pipes");
++        let name = "synthetic-profile-pipe";
++        let pipe_dir = pipes_dir.join(name);
++        std::fs::create_dir_all(&pipe_dir).unwrap();
++        let source = r#"---
++title: 合成任务 café 東京
++schedule: manual
++enabled: true
++agent: synthetic-executor
++model: synthetic-model
++provider: synthetic-provider
++effort: medium
++ai_agent: [synthetic-primary, synthetic-fallback]
++connections: [synthetic-calendar, synthetic-notes]
++permissions:
++  allow: ["Api(GET /search)", "Content(ocr, audio)"]
++  deny: ["Api(POST /notify)", "Window(*private*)"]
++  time: "09:00-17:00"
++  days: Mon-Fri
++timeout: 420
++history: false
++run_in:
++  mode: existing_chat
++  chat_id: synthetic-authored-chat
++source_slug: synthetic-provenance
++installed_version: 7
++source_hash: synthetic-content-hash
++subagent: true
++privacy_filter: true
++artifacts:
++  - path: output/fixture.md
++    title: 合成产物
++    kind: markdown
++trigger:
++  events: [synthetic-event]
++  custom: [合成条件]
++schedule_config:
++  frequency: weeks
++  interval: 2
++  days_of_week: [1, 3]
++  at_hour: 9
++  at_minute: 30
++  timezone: Asia/Shanghai
++  starting: "2026-12-01T00:00:00Z"
++  ending: "2027-12-01T00:00:00Z"
++  max_occurrences: 12
++user_extension:
++  labels: [café, 東京]
++  nested: {keep: true, count: 3}
++---
++
++只处理合成数据；保留 café 与 東京。
++"#;
++        let pipe_md = pipe_dir.join("pipe.md");
++        std::fs::write(&pipe_md, source).unwrap();
++        let (mut expected, expected_body) = parse_frontmatter(source).unwrap();
++        expected.name = name.into();
++        let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
++        manager.load_pipes().await.unwrap();
++        assert_eq!(
++            serde_json::to_value(manager.get_pipe(name).await.unwrap().config).unwrap(),
++            serde_json::to_value(&expected).unwrap()
++        );
++        assert_eq!(std::fs::read_to_string(&pipe_md).unwrap(), source);
++
++        manager.enable_pipe(name, false).await.unwrap();
++        expected.enabled = false;
++        expected.title = Some("更新标题 café 東京".into());
++        expected.connections = vec!["synthetic-mail".into(), "synthetic-notes".into()];
++        let authored_destination = expected.run_in.clone();
++        let destination_path = pipes_dir.join(LOCAL_RUN_DESTINATIONS_FILE);
++        for chat_id in [Some("synthetic-device-chat"), None] {
++            let destination = chat_id.map(|id| PipeRunIn {
++                mode: PipeRunInMode::ExistingChat,
++                chat_id: id.into(),
++            });
++            manager
++                .update_config(
++                    name,
++                    HashMap::from([
++                        ("title".into(), serde_json::json!(expected.title)),
++                        (
++                            "connections".into(),
++                            serde_json::json!(expected.connections),
++                        ),
++                        ("run_in".into(), serde_json::to_value(&destination).unwrap()),
++                    ]),
++                )
++                .await
++                .unwrap();
++            expected.run_in = destination;
++            let written = std::fs::read_to_string(&pipe_md).unwrap();
++            let (mut stored, body) = parse_frontmatter(&written).unwrap();
++            assert_eq!(body, expected_body);
++            assert_eq!(stored.run_in, authored_destination);
++            assert!(!written.contains("synthetic-device-chat"));
++            stored.name = name.into();
++            stored.run_in = expected.run_in.clone();
++            assert_eq!(
++                serde_json::to_value(stored).unwrap(),
++                serde_json::to_value(&expected).unwrap()
++            );
++            let local: serde_json::Value =
++                serde_json::from_slice(&std::fs::read(&destination_path).unwrap()).unwrap();
++            assert!(local.as_object().unwrap().contains_key(name));
++            assert_eq!(local[name], serde_json::to_value(&expected.run_in).unwrap());
++            let snapshot = [
++                std::fs::read(&pipe_md).unwrap(),
++                std::fs::read(&destination_path).unwrap(),
++                std::fs::read(pipes_dir.join(LOCAL_OVERRIDES_FILE)).unwrap(),
++            ];
++            // 新建管理器实际重读磁盘，不把带防抖的 reload 当成重开验证。
++            let reopened = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
++            reopened.load_pipes().await.unwrap();
++            let status = reopened.get_pipe(name).await.unwrap();
++            assert_eq!(
++                serde_json::to_value(status.config).unwrap(),
++                serde_json::to_value(&expected).unwrap()
++            );
++            assert_eq!(status.prompt_body, expected_body);
++            assert!(!status.is_running);
++            assert_eq!(
++                snapshot,
++                [
++                    std::fs::read(&pipe_md).unwrap(),
++                    std::fs::read(&destination_path).unwrap(),
++                    std::fs::read(pipes_dir.join(LOCAL_OVERRIDES_FILE)).unwrap(),
++                ]
++            );
++        }
++        assert!(!pipes_dir.join(".local-run-destinations.json.tmp").exists());
++        assert!(!pipes_dir.join(".local-overrides.json.tmp").exists());
++    }
++
++    #[tokio::test]
++    async fn synthetic_pipe_invalid_config_is_not_overwritten_by_product_save() {
++        let root = tempfile::tempdir().unwrap();
++        let pipes_dir = root.path().join("pipes");
++        let name = "synthetic-invalid-pipe";
++        std::fs::create_dir_all(pipes_dir.join(name)).unwrap();
++        let pipe_md = pipes_dir.join(name).join("pipe.md");
++        let manager = PipeManager::new(pipes_dir.clone(), HashMap::new(), None, 0);
++        for invalid in [
++            "---\nschedule: [unclosed\n---\n\n合成坏配置 café 東京",
++            "---\nschedule: manual\nrun_in: {mode: unknown_mode, chat_id: synthetic-chat}\n---\n\n合成未知目的地",
++        ] {
++            std::fs::write(&pipe_md, invalid).unwrap();
++            manager.load_pipes().await.unwrap();
++            assert!(manager.get_pipe(name).await.is_none());
++            assert!(manager
++                .update_config(name, HashMap::from([("title".into(), serde_json::json!("不应写入"))]))
++                .await
++                .is_err());
++            assert_eq!(std::fs::read_to_string(&pipe_md).unwrap(), invalid);
++            assert!(!pipes_dir.join(LOCAL_OVERRIDES_FILE).exists());
++            assert!(!pipes_dir.join(LOCAL_RUN_DESTINATIONS_FILE).exists());
++        }
++    }
++
+     // -- 旧英文 fixture 识别与迁移（specs/038 data-model 4.3）-----------------
+ 
+     fn legacy_fixture(name: &str) -> &'static str {

@@ -1,0 +1,21 @@
+{
+  "started_at": "2026-12-12T10:58:11.382072+00:00",
+  "argv": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "-p",
+    "screenpipe-core",
+    "--lib",
+    "pipes::tests::synthetic_pipe_",
+    "--",
+    "--list"
+  ],
+  "cwd": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance",
+  "reason": "首轮两项通过后收紧本机目的地 null 断言，要求 key 确实存在，避免缺失索引也返回 null；不改生产代码。",
+  "source_sha256": "d4b3b6a3aed5612b9cfc6cf78682c81879f8070679211699dc13023e0722c24c",
+  "ended_at": "2026-12-12T10:58:19.965332+00:00",
+  "exit_code": 0,
+  "log_sha256": "2230d843a9124bde2e683c4e3a3866863c96fa814a8d2f9649aaa2454b536429"
+}

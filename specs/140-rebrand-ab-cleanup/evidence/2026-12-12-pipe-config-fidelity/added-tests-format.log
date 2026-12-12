@@ -1,0 +1,7 @@
+Diff in /private/tmp/rb140-pipe-fidelity-20261212-hs06muym/added-tests-format.rs:162:
+             assert!(!pipes_dir.join(LOCAL_RUN_DESTINATIONS_FILE).exists());
+         }
+     }
+[31m-
+(B[m }
+ 

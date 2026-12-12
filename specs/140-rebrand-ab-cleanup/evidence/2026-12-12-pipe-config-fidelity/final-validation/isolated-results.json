@@ -1,0 +1,107 @@
+{
+  "started_at": "2026-12-12T10:58:20.014823+00:00",
+  "cwd": "/private/tmp/rb140-pipe-fidelity-20261212-hs06muym/final-validation",
+  "source_worktree": "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance",
+  "binary": "target/debug/deps/screenpipe_core-91a4571935643861",
+  "binary_sha256_before": "225fc294e650bd0f88e76b8dcfa5743841801f3aa9248b2c0f3495c09f4d43aa",
+  "source_sha256": "d4b3b6a3aed5612b9cfc6cf78682c81879f8070679211699dc13023e0722c24c",
+  "env": {
+    "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
+    "LC_ALL": "C",
+    "TZ": "UTC",
+    "RUST_BACKTRACE": "1",
+    "HOME": "/private/tmp/rb140-pipe-fidelity-20261212-hs06muym/final-validation/home",
+    "TMPDIR": "/private/tmp/rb140-pipe-fidelity-20261212-hs06muym/final-validation/tmp",
+    "XDG_CONFIG_HOME": "/private/tmp/rb140-pipe-fidelity-20261212-hs06muym/final-validation/config",
+    "XDG_CACHE_HOME": "/private/tmp/rb140-pipe-fidelity-20261212-hs06muym/final-validation/cache",
+    "XDG_DATA_HOME": "/private/tmp/rb140-pipe-fidelity-20261212-hs06muym/final-validation/data",
+    "SCREENPIPE_DATA_DIR": "/private/tmp/rb140-pipe-fidelity-20261212-hs06muym/final-validation/screenpipe",
+    "SCREENPIPE_PI_AGENT_DIR": "/private/tmp/rb140-pipe-fidelity-20261212-hs06muym/final-validation/pi-config",
+    "PI_CODING_AGENT_DIR": "/private/tmp/rb140-pipe-fidelity-20261212-hs06muym/final-validation/pi-config"
+  },
+  "commands": [
+    {
+      "label": "valid-list",
+      "argv": [
+        "/usr/bin/sandbox-exec",
+        "-f",
+        "/private/tmp/rb140-pipe-fidelity-20261212-hs06muym/final-validation/tests.sb",
+        "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/target/debug/deps/screenpipe_core-91a4571935643861",
+        "pipes::tests::synthetic_pipe_config_survives_product_save_and_manager_reopen",
+        "--exact",
+        "--list",
+        "--test-threads=1"
+      ],
+      "started_at": "2026-12-12T10:58:20.015498+00:00",
+      "test": "pipes::tests::synthetic_pipe_config_survives_product_save_and_manager_reopen",
+      "exit_code": 0,
+      "ended_at": "2026-12-12T10:58:20.035914+00:00",
+      "log": "valid-list.log",
+      "log_sha256": "f317ffaa7290585f3b2d54fb0b53688ccdb57acbfe77f49bdc15a435e249f598",
+      "expected_count_verified": true
+    },
+    {
+      "label": "valid-run",
+      "argv": [
+        "/usr/bin/sandbox-exec",
+        "-f",
+        "/private/tmp/rb140-pipe-fidelity-20261212-hs06muym/final-validation/tests.sb",
+        "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/target/debug/deps/screenpipe_core-91a4571935643861",
+        "pipes::tests::synthetic_pipe_config_survives_product_save_and_manager_reopen",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "started_at": "2026-12-12T10:58:20.035963+00:00",
+      "test": "pipes::tests::synthetic_pipe_config_survives_product_save_and_manager_reopen",
+      "exit_code": 0,
+      "ended_at": "2026-12-12T10:58:20.056268+00:00",
+      "log": "valid-run.log",
+      "log_sha256": "f481e8996e7708f8e38b28a4fc5b5f92af253c43730601f20d80d4601726d190",
+      "expected_count_verified": true
+    },
+    {
+      "label": "invalid-list",
+      "argv": [
+        "/usr/bin/sandbox-exec",
+        "-f",
+        "/private/tmp/rb140-pipe-fidelity-20261212-hs06muym/final-validation/tests.sb",
+        "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/target/debug/deps/screenpipe_core-91a4571935643861",
+        "pipes::tests::synthetic_pipe_invalid_config_is_not_overwritten_by_product_save",
+        "--exact",
+        "--list",
+        "--test-threads=1"
+      ],
+      "started_at": "2026-12-12T10:58:20.056319+00:00",
+      "test": "pipes::tests::synthetic_pipe_invalid_config_is_not_overwritten_by_product_save",
+      "exit_code": 0,
+      "ended_at": "2026-12-12T10:58:20.076876+00:00",
+      "log": "invalid-list.log",
+      "log_sha256": "b85b2bc9e1a8bee4b3f4c1cefda140519415ad1c48bb9c0b323cbcfc8f7c4342",
+      "expected_count_verified": true
+    },
+    {
+      "label": "invalid-run",
+      "argv": [
+        "/usr/bin/sandbox-exec",
+        "-f",
+        "/private/tmp/rb140-pipe-fidelity-20261212-hs06muym/final-validation/tests.sb",
+        "/Users/pis/workspace_intelligence/creator-intelligence/repos-external/screenpipe/.claude/worktrees/fix+rebrand-ab-acceptance/target/debug/deps/screenpipe_core-91a4571935643861",
+        "pipes::tests::synthetic_pipe_invalid_config_is_not_overwritten_by_product_save",
+        "--exact",
+        "--nocapture",
+        "--test-threads=1"
+      ],
+      "started_at": "2026-12-12T10:58:20.076922+00:00",
+      "test": "pipes::tests::synthetic_pipe_invalid_config_is_not_overwritten_by_product_save",
+      "exit_code": 0,
+      "ended_at": "2026-12-12T10:58:20.096860+00:00",
+      "log": "invalid-run.log",
+      "log_sha256": "f2eb8ab442cd13a738f4e670406c162f722824361daae3d06850dd6d8c4979f7",
+      "expected_count_verified": true
+    }
+  ],
+  "passed": true,
+  "ended_at": "2026-12-12T10:58:20.096901+00:00",
+  "binary_unchanged": true
+}
